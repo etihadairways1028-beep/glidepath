@@ -13,6 +13,8 @@ import { ChartsScreen } from "./screens/Charts";
 import { RemoteScreen } from "./screens/Remote";
 import { ToolsScreen } from "./screens/Tools";
 import { ChecklistsScreen } from "./screens/Checklists";
+import { BriefingScreen } from "./screens/Briefing";
+
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon, Mark } from "./components/ui";
 import { activeBridge, BridgeClient, adoptLocalToken, consumePairingLink, detectBridgeUrl, isStandalone, setActiveBridge } from "./data/bridge";
@@ -87,7 +89,7 @@ if (typeof window !== "undefined") {
     requestAnimationFrame(() => { const m = document.getElementById("main"); if (m) m.scrollTop = back ? scrollMemory.get(to) ?? 0 : 0; if (!back) window.scrollTo(0, 0); });
   });
 }
-const TITLES: Record<string, string> = { home: "", map: "Live map", flight: "Flight", remote: "Remote", logbook: "Logbook", review: "Flight review", copilot: "Copilot", charts: "Charts", checklists: "Checklists", performance: "Performance", approach: "Landing helper", tools: "Pilot tools", cockpit: "EFB", weather: "Weather", airports: "Airports", glance: "Glance", career: "Career", challenge: "Landing challenge", account: "Account", settings: "Settings", updates: "Updates", support: "Support" };
+const TITLES: Record<string, string> = { home: "", map: "Live map", flight: "Flight", remote: "Remote", logbook: "Logbook", review: "Flight review", copilot: "Copilot", charts: "Charts", checklists: "Checklists", briefing: "Briefing", performance: "Performance", approach: "Landing helper", tools: "Pilot tools", cockpit: "EFB", weather: "Weather", airports: "Airports", glance: "Glance", career: "Career", challenge: "Landing challenge", account: "Account", settings: "Settings", updates: "Updates", support: "Support" };
 
 /* ---------- hash router (works on GitHub Pages and on the Bridge) ---------- */
 export function useRoute(): string[] {
@@ -163,6 +165,7 @@ const NAV: Array<{ id: string; label: string; icon: () => ReactNode; mobile: boo
   { id: "charts", label: "Charts", icon: Icon.chart, mobile: true },
   { id: "performance", label: "Performance", icon: Icon.perf, mobile: false },
   { id: "approach", label: "Landing helper", icon: Icon.approach, mobile: false },
+  { id: "briefing", label: "Briefing", icon: Icon.briefing, mobile: false },
   { id: "checklists", label: "Checklists", icon: Icon.checklist, mobile: false },
   { id: "tools", label: "Pilot tools", icon: Icon.calc, mobile: false },
   { id: "cockpit", label: "EFB", icon: Icon.panel, mobile: false },
@@ -318,6 +321,7 @@ export function App() {
     case "copilot": body = <CopilotScreen />; break;
     case "cockpit": body = <CockpitScreen initial={rest[0]} />; break;
     case "checklists": body = <ChecklistsScreen />; break;
+    case "briefing": body = <BriefingScreen />; break;
     case "performance": body = <PerformanceScreen />; break;
     case "approach": body = <ApproachScreen />; break;
     case "tools": body = <ToolsScreen />; break;

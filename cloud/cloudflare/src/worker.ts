@@ -10,7 +10,7 @@
  * guesses. Ten wrong passwords lock that email for 15 minutes.
  */
 import { esc } from "./mails";
-import { parseSimbrief, simbriefUrl } from "../../../packages/protocol/src/simbrief";
+import { ofpText, parseSimbrief, simbriefUrl } from "../../../packages/protocol/src/simbrief";
 import { composeMonthlyBrief } from "../../../packages/flight-engine/src/brief";
 import { sendGmail } from "./gmail";
 import { addTrail, cleanLive, cleanName, leaderboard, monthRange, shareId } from "./social";
@@ -249,6 +249,27 @@ async function simbrief(url: URL, ctx?: ExecutionContext): Promise<Response> {
   return new Response(text, { headers: { ...CORS, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
 }
 
+/** The pilot's latest OFP as plain text (for the Briefing screen), with its id so the app can keep notes per flight. */
+async function simbriefOfp(url: URL, ctx?: ExecutionContext): Promise<Response> {
+  const user = (url.searchParams.get("user") ?? "").trim();
+  if (!/^[A-Za-z0-9_.-]{2,40}$/.test(user)) return fail(400, "Type your SimBrief username or Pilot ID.");
+  const upstream = simbriefUrl(user);
+  const key = new Request(upstream + "&gp=ofp");
+  const cache = (globalThis as unknown as { caches?: { default: Cache } }).caches?.default;
+  const hit = cache ? await cache.match(key) : undefined;
+  if (hit) return new Response(hit.body, { headers: { ...CORS, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
+  const r = await fetch(upstream, { headers: { "User-Agent": "Glidepath (https://glidepath-ad9.pages.dev)" } });
+  let j: unknown;
+  try { j = await r.json(); } catch { return fail(502, "SimBrief didn't answer. Try again in a minute."); }
+  const text = ofpText(j);
+  if (!text) return fail(404, "No OFP found for that SimBrief name. Generate a flight on SimBrief first.");
+  const ofpId = String((j as { params?: { request_id?: unknown } })?.params?.request_id ?? "");
+  const body = JSON.stringify({ ofpId, text });
+  const out = new Response(body, { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=60" } });
+  if (cache) { const put = cache.put(key, out.clone()); if (ctx) ctx.waitUntil(put); else await put; }
+  return new Response(body, { headers: { ...CORS, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
+}
+
 async function route(req: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
   const url = new URL(req.url);
   const p = url.pathname.replace(/\/+$/, "") || "/";
@@ -263,6 +284,7 @@ async function route(req: Request, env: Env, ctx?: ExecutionContext): Promise<Re
   // its METAR/TAF answers through (read-only, inputs checked, cached at the edge for a few minutes).
   if (p.startsWith("/wx/") && req.method === "GET") return weather(url, ctx);
   if (p === "/simbrief" && req.method === "GET") return simbrief(url, ctx);
+  if (p === "/simbrief/ofp" && req.method === "GET") return simbriefOfp(url, ctx);
 
   // Web Push: the public key devices subscribe with.
   if (p === "/push/key" && req.method === "GET") {

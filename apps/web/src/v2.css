@@ -575,3 +575,35 @@ html:root .acct .pfp { font-size: 15px; }
   html:root :is(.more-tile, .b-card, .b-tile, .launch-app) { transition: transform .45s cubic-bezier(.2, 1.3, .4, 1), translate .45s cubic-bezier(.2, 1.4, .4, 1); }
   html:root :is(.btn, .chip, .v2-pill) { transition: translate .4s cubic-bezier(.2, 1.4, .4, 1), scale .35s cubic-bezier(.3, 1.6, .4, 1), box-shadow .25s, filter .25s; }
 }
+
+/* ---- Briefing: OFP paper, Pencil ink, loadsheet, fuel receipt ---- */
+.ic-briefing { --c1: #FFB45E; --c2: #E8742E; }
+.ink { display: grid; gap: 10px; }
+.ink-bar { position: sticky; top: 8px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 999px; justify-self: start; }
+.ink-tool { width: 38px; height: 38px; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; }
+.ink-tool svg { width: 21px; height: 21px; }
+.ink-tool.on { background: rgba(255,255,255,.28); box-shadow: inset 0 1px 1px rgba(255,255,255,.8), 0 4px 10px -4px rgba(0,0,0,.4); }
+.ink-tool:disabled { opacity: .35; cursor: default; }
+.ink-dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,.7); cursor: pointer; padding: 0; }
+.ink-dot.on { box-shadow: 0 0 0 2.5px #4C8DFF; }
+.ink-sep { width: 1px; height: 24px; background: rgba(127,127,127,.35); margin: 0 4px; }
+.ink-finger { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; padding: 0 8px; }
+.ink-wrap { position: relative; width: 100%; overflow: hidden; }
+.ink-page { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.ink-svg { position: absolute; inset: 0; touch-action: pan-y; cursor: crosshair; }
+.ink-svg.finger { touch-action: none; }
+.ink-hint { font-size: 12.5px; margin: 0; }
+.ofp-paper { width: 760px; background: #fbfaf6; color: #1b1e24; border-radius: 14px; box-shadow: 0 18px 40px -20px rgba(0,0,0,.55), inset 0 0 0 1px rgba(0,0,0,.06); padding: 26px 30px; }
+.ofp-page { margin: 0; font: 500 12.5px/1.42 ui-monospace, "SF Mono", Menlo, Consolas, monospace; white-space: pre; overflow: hidden; color: inherit; }
+.ofp-page + .ofp-page { border-top: 1px dashed rgba(0,0,0,.22); margin-top: 22px; padding-top: 22px; }
+.doc-paper { background: #fbfaf6; color: #1b1e24; border-radius: 14px; box-shadow: 0 18px 40px -20px rgba(0,0,0,.55), inset 0 0 0 1px rgba(0,0,0,.06); padding: 22px 26px; max-width: 560px; }
+pre.doc-paper { font: 600 13.5px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; white-space: pre; overflow-x: auto; margin: 0; }
+.receipt { font-size: 14.5px; }
+.rc-head { display: flex; justify-content: space-between; align-items: baseline; letter-spacing: .06em; margin-bottom: 12px; }
+.rc-head span { font: 600 12px ui-monospace, Menlo, monospace; opacity: .65; }
+.rc-row { display: flex; justify-content: space-between; gap: 16px; padding: 5px 0; }
+.rc-row span { opacity: .7; }
+.rc-row b { font-variant-numeric: tabular-nums; text-align: right; }
+.rc-row.big { font-size: 19px; padding: 9px 0; }
+.receipt hr { border: 0; border-top: 1px dashed rgba(0,0,0,.25); margin: 10px 0; }
+.rc-foot { font-size: 12.5px; opacity: .65; }

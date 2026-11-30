@@ -10,6 +10,7 @@ import "./apple.css";
 import "./system.css";
 import "./v2.css";
 import { installHover, installPop, installRipple } from "./hover";
+import { startFuelWatch } from "./data/fuelReceipt";
 installHover();
 installRipple();
 installPop();
@@ -17,6 +18,7 @@ installPop();
 // iPad and iPhone Safari only show the pressed (:active) look when the page listens for touches.
 document.addEventListener("touchstart", () => {}, { passive: true });
 applyLook();
+startFuelWatch();
 createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);
 
 // Offline app shell, only where browsers allow service workers (the hosted https site).

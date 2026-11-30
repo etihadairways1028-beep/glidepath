@@ -83,3 +83,27 @@ export function parseSimbrief(j: any, now = Date.now()): FlightPlan {
     ofpUrl: j?.files?.directory && j?.files?.pdf?.link ? `${String(j.files.directory)}${String(j.files.pdf.link)}` : null,
   };
 }
+
+/**
+ * SimBrief's OFP (text.plan_html) as plain text, ready to show in a fixed-width font.
+ * Tags are dropped and entities decoded, so nothing from SimBrief runs in the app;
+ * page breaks become form feeds ("\f") so the app can draw a divider there.
+ */
+export function ofpText(j: unknown): string | null {
+  const html = (j as { text?: { plan_html?: unknown } })?.text?.plan_html;
+  if (typeof html !== "string" || !html.trim()) return null;
+  const t = html
+    .replace(/<h2[^>]*page-break[^>]*>[\s\S]*?<\/h2>/gi, "\n\f\n")
+    .replace(/<br\s*\/?>(\r?\n)?/gi, "\n")
+    .replace(/<\/(p|div|tr|h\d|li)>/gi, "\n")
+    .replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, "")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_m, n: string) => String.fromCharCode(Number(n)))
+    .replace(/&amp;/g, "&")
+    .replace(/\r/g, "")
+    .replace(/[ \t]+$/gm, "")
+    .replace(/\n{4,}/g, "\n\n\n")
+    .trim();
+  return t.slice(0, 400_000);
+}
