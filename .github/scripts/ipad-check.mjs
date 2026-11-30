@@ -93,7 +93,7 @@ try {
   ok("Paired through the relay, not a PC address", !!s1.pcRelay && !s1.bridgeUrl, `pcRelay=${!!s1.pcRelay} bridgeUrl=${s1.bridgeUrl || "-"}`);
   ok("Service worker controls the page (offline copy)", await pg.evaluate(async () => { await navigator.serviceWorker?.ready; return !!navigator.serviceWorker?.controller || !!(await navigator.serviceWorker?.getRegistration()); }));
   await pg.evaluate(() => { location.hash = "#/settings"; }); await sleep(2000);
-  const about = await text(pg);
+  const about = await pg.evaluate(() => document.body.textContent.replace(/\s+/g, " "));
   ok("Settings says this is the website version", /This copy\s*Website version/.test(about), (/This copy[^.]*/.exec(about) || [""])[0]);
   ok("Running build 1.8.3 or newer", /build 1\.(8\.[3-9]|9|\d{2})/.test(about), (/build [\d.]+/.exec(about) || [""])[0]);
 
