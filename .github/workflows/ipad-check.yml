@@ -1,0 +1,21 @@
+# Live end-to-end check of the iPad flow against the published app: pair by code with a real
+# Bridge, close the Bridge, reopen the app (online and offline), start the Bridge again.
+name: Check the iPad flow
+on:
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: mkdir -p /tmp/pp && cd /tmp/pp && npm init -y >/dev/null && npm i puppeteer-core@23
+      - run: cp .github/scripts/ipad-check.mjs /tmp/pp/ && node /tmp/pp/ipad-check.mjs
+        env: { OUT: ipad-check }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: ipad-check, path: ipad-check, if-no-files-found: ignore }
