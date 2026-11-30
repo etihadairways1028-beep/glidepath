@@ -7,7 +7,8 @@
  * ChartFox (free, sign in with VATSIM) or Navigraph Charts (your subscription),
  * because no free worldwide chart service allows other apps to show them.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+const ChartInk = lazy(() => import("../components/ChartInk"));
 import { activeBridge } from "../data/bridge";
 import { useApp } from "../data/store";
 import { useLive } from "../data/derive";
@@ -60,6 +61,7 @@ export function ChartsFor({ icao, compact = false }: { icao: string; compact?: b
   const [err, setErr] = useState<string | null>(null);
   const [kind, setKind] = useState<Kind>("airport");
   const [open, setOpen] = useState<Chart | null>(null);
+  const [ink, setInk] = useState(false);
   const code = icao.toUpperCase();
 
   useEffect(() => {
@@ -108,8 +110,26 @@ export function ChartsFor({ icao, compact = false }: { icao: string; compact?: b
           </div>
           <div className="ch-view">
             {open ? (<>
-              <div className="between ch-view-top"><b>{open.name}</b><a className="btn small primary" href={open.url} target="_blank" rel="noreferrer">Open full screen</a></div>
-              <ChartFrame key={open.url} c={open} cycle={data.cycle} bridge={bridge} />
+              <div className="between ch-view-top"><b>{open.name}</b>
+                <span className="row" style={{ gap: 8 }}>
+                  {bridge && <button className={`btn small${ink ? " primary" : ""}`} onClick={() => setInk(!ink)} aria-pressed={ink}>{ink ? "Done writing" : "Write on chart"}</button>}
+                  <a className="btn small" href={open.url} target="_blank" rel="noreferrer">Open full screen</a>
+                </span>
+              </div>
+              {ink && bridge ? (
+                <Suspense fallback={<p className="muted" style={{ padding: 20 }}>Getting the chart ready to write on…</p>}>
+                  <ChartInk key={open.url} title={open.name} storeKey={`chart-${data.cycle}-${open.url.split("/").pop() ?? open.name}`}
+                    load={async () => {
+                      const path = `/api/ext/chartpdf?cycle=${data.cycle}&file=${encodeURIComponent(open.url.split("/").pop() ?? "")}`;
+                      const u = bridge.isRelay ? await bridge.viewUrl(path) : bridge.authedUrl(path);
+                      const r = await fetch(u);
+                      if (!r.ok) throw new Error(`the chart didn't download (HTTP ${r.status})`);
+                      const b = await r.arrayBuffer();
+                      if (bridge.isRelay) URL.revokeObjectURL(u);
+                      return b;
+                    }} />
+                </Suspense>
+              ) : <ChartFrame key={open.url} c={open} cycle={data.cycle} bridge={bridge} />}
             </>) : <p className="muted" style={{ padding: 20 }}>Pick a chart.</p>}
           </div>
         </div>

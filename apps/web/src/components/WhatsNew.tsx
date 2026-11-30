@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 import { Icon } from "./ui";
 
-export const APP_VERSION = "1.9.0";
+export const APP_VERSION = "1.9.1";
 /** What people call this release. The number above is the build that updates follow. */
 export const LAUNCH_NAME = "1.0";
 export const versionLabel = (v: string) => (v === "1.7.0" ? `${LAUNCH_NAME} · launch` : v);
@@ -15,6 +15,8 @@ const KEY = "glidepath.seenVersion";
 export type WnIcon = "map" | "flight" | "remote" | "book" | "gear" | "spark" | "download" | "search" | "tower" | "cloud" | "layers" | "target" | "headset";
 export interface WnItem { v: string; ic: WnIcon; t: string; d: string }
 export const WHATS_NEW: WnItem[] = [
+  { v: "1.9.1", ic: "spark", t: "Write on your charts", d: "Open an official chart and tap Write on chart: circle your taxi route, highlight the minimums, note the frequencies, with Apple Pencil, a mouse or your finger. Notes are kept per chart." },
+  { v: "1.9.1", ic: "spark", t: "Windy in Weather", d: "Winds, rain, clouds, storms and gusts along your route from Windy, from the surface up to FL390, in knots." },
   { v: "1.9.0", ic: "spark", t: "Briefing: your OFP, with Apple Pencil", d: "Open Briefing for your full SimBrief OFP inside Glidepath, and write on it with Apple Pencil, a mouse or your finger: pen, highlighter and eraser. Your notes are kept per flight, and the OFP opens even with no internet." },
   { v: "1.9.0", ic: "spark", t: "Loadsheet", d: "An airline-style final loadsheet from your SimBrief weights: passengers, payload, zero fuel, take-off and landing weights, and the full fuel breakdown." },
   { v: "1.9.0", ic: "spark", t: "Real fuel receipts", d: "Load fuel in the sim however you like (GSX, your aircraft's EFB or the fuel menu) and Glidepath writes a receipt with exactly what went in, measured from your aircraft's fuel gauges, against your planned block fuel." },

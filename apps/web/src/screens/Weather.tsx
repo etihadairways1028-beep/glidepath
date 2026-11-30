@@ -107,6 +107,8 @@ export function WeatherScreen() {
         </div>
       </section>
 
+      <WindyMap />
+
       {metars.error && ids.length > 0 && <Notice info>Live reports couldn't be loaded just now. Glidepath tries again in a moment.</Notice>}
       {roles.length === 0 && (
         <div className="glass wx-empty">
@@ -170,5 +172,40 @@ function WindTable({ apt, dir, kt, gust }: { apt: AirportDetail; dir: number; kt
       </table>
       <p className="faint" style={{ fontSize: 12, margin: "6px 0 0" }}>★ most into wind. The runway in use is set by ATC or the ATIS.</p>
     </div>
+  );
+}
+
+/* ---- Windy: winds and weather aloft along your route (Windy's free embed, no key) ---- */
+const WINDY_LAYERS = [["wind", "Wind"], ["rain", "Rain"], ["clouds", "Clouds"], ["cape", "Storms"], ["gust", "Gusts"]] as const;
+const WINDY_LEVELS = [["surface", "Surface"], ["700h", "FL100"], ["500h", "FL180"], ["300h", "FL300"], ["200h", "FL390"]] as const;
+
+function WindyMap() {
+  const L = useLive();
+  const [layer, setLayer] = useState<string>(() => localStorage.getItem("gp.windy.layer") ?? "wind");
+  const [level, setLevel] = useState<string>(() => localStorage.getItem("gp.windy.level") ?? "300h");
+  const p = L.plan, f = L.frame;
+  // centre on the route (or the aircraft); zoom out for long flights
+  let lat = 50, lon = 5, zoom = 4;
+  if (p) {
+    lat = (p.origin.lat + p.destination.lat) / 2; lon = (p.origin.lon + p.destination.lon) / 2;
+    const d = Math.hypot(p.origin.lat - p.destination.lat, (p.origin.lon - p.destination.lon) * Math.cos((lat * Math.PI) / 180)) * 60;
+    zoom = d > 3000 ? 3 : d > 1200 ? 4 : d > 450 ? 5 : 6;
+  } else if (f) { lat = f.position.lat; lon = f.position.lon; zoom = 6; }
+  const lv = layer === "cape" ? "surface" : level;
+  const src = `https://embed.windy.com/embed.html?type=map&location=coordinates&metricRain=mm&metricTemp=%C2%B0C&metricWind=kt&zoom=${zoom}&overlay=${layer}&product=ecmwf&level=${lv}&lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}&message=true`;
+  const pick = (k: string, v: string, set: (v: string) => void) => { set(v); try { localStorage.setItem(k, v); } catch { /* ignore */ } };
+  return (
+    <section className="glass wx-windy" aria-label="Windy weather map">
+      <div className="between wrap wx-windy-top">
+        <div className="seg" role="tablist" aria-label="Weather layer">
+          {WINDY_LAYERS.map(([k, t]) => <button key={k} role="tab" aria-selected={layer === k} className={layer === k ? "on" : ""} onClick={() => pick("gp.windy.layer", k, setLayer)}>{t}</button>)}
+        </div>
+        <div className="seg" role="tablist" aria-label="Height">
+          {WINDY_LEVELS.map(([k, t]) => <button key={k} role="tab" aria-selected={lv === k} disabled={layer === "cape" && k !== "surface"} className={lv === k ? "on" : ""} onClick={() => pick("gp.windy.level", k, setLevel)}>{t}</button>)}
+        </div>
+      </div>
+      <iframe key={src} src={src} title="Windy weather map" loading="lazy" referrerPolicy="no-referrer-when-downgrade" allow="fullscreen" />
+      <p className="faint wx-windy-src">Forecast from Windy.com (ECMWF model){p ? `, centred on ${p.origin.icao}–${p.destination.icao}` : ""}. Flight levels are approximate pressure levels.</p>
+    </section>
   );
 }

@@ -142,6 +142,26 @@ try {
   const href = await p2.evaluate(() => location.href);
   const saved = await p2.evaluate(() => JSON.parse(localStorage.getItem("glidepath.settings") || "{}").bridgeUrl);
   ok("Typing a PC address stays on the website", href.startsWith(APP.replace(/\/app\/$/, "")) && /local-ip\.sh/.test(saved || ""), `${href} -> ${saved}`);
+
+  // the new briefing tools and Windy, on the live site
+  const { pg: p3 } = await ipad();
+  await open(p3);
+  const cloud = await p3.evaluate(async () => { try { const j = await (await fetch("../cloud.json", { cache: "no-store" })).json(); return j.api || (j.apis && j.apis[0]) || null; } catch { return null; } });
+  if (cloud) {
+    const r = await fetch(`${cloud}/simbrief/ofp?user=!!`); const j = await r.json().catch(() => ({}));
+    ok("Cloud OFP service is live", r.status === 400 && typeof j.error === "string", `${r.status} ${j.error ?? ""}`);
+  } else ok("Cloud OFP service is live", false, "no cloud.json");
+  await p3.evaluate(() => { location.hash = "#/briefing"; }); await sleep(2000);
+  ok("Briefing screen opens", /Briefing/.test(await text(p3)) && /OFP/.test(await text(p3)));
+  await p3.evaluate(() => [...document.querySelectorAll(".seg button")].find((x) => x.textContent === "Fuel receipt")?.click()); await sleep(800);
+  ok("  Fuel receipt says nothing was loaded (no invented numbers)", /No fuel loaded yet/.test(await text(p3)));
+  await p3.evaluate(() => { location.hash = "#/weather"; }); await sleep(2500);
+  await p3.evaluate(() => document.querySelector(".wx-windy")?.scrollIntoView()); await sleep(9000);
+  const windy = p3.frames().find((fr) => fr.url().includes("embed.windy.com"));
+  const wlen = windy ? await windy.evaluate(() => document.body?.innerHTML.length ?? 0).catch(() => -1) : 0;
+  await shot(p3, "5-weather-windy");
+  ok("Windy weather map loads", !!windy && wlen > 500, windy ? `content ${wlen}` : "no Windy frame");
+  ok("No script errors (briefing, weather)", p3.errors.length === 0, p3.errors.slice(0, 2).join(" | "));
 } catch (e) {
   ok("Check ran to the end", false, e.message);
 } finally {
