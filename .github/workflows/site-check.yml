@@ -6,7 +6,7 @@ on:
       expect:
         description: "Text the home page should contain"
         required: false
-        default: "Beside you."
+        default: "next to your sim"
 jobs:
   check:
     runs-on: ubuntu-latest
