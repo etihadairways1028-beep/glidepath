@@ -14,6 +14,7 @@ import { RemoteScreen } from "./screens/Remote";
 import { ToolsScreen } from "./screens/Tools";
 import { ChecklistsScreen } from "./screens/Checklists";
 import { BriefingScreen } from "./screens/Briefing";
+import { FirstOfficer } from "./components/FirstOfficer";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon, Mark } from "./components/ui";
@@ -365,6 +366,7 @@ export function App() {
           <BridgeIconTip />
           <UpdateCenter />
           <Celebrate />
+          <FirstOfficer />
           <FlightCompletePrompt />
           <WhatsNew />
           <div key={screen || "home"} className={`page page-enter${full ? " full" : ""}`}><ScreenGuard where={location.hash || "#/home"}>{body}</ScreenGuard></div>

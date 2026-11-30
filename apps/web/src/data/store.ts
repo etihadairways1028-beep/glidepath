@@ -57,6 +57,10 @@ export interface Settings {
   wallpaper: "flight" | "aurora" | "sunset" | "ocean" | "dusk" | "forest" | "plain" | "photo";
   /** Speak phase changes, top of descent and approach altitude callouts. */
   voiceCallouts: boolean;
+  /** Talking First Officer: a mic button, voice checklists and spoken answers. */
+  firstOfficer?: boolean;
+  /** Keep listening for "Glidepath, …" without tapping (where the browser allows it). */
+  foHandsFree?: boolean;
   reduceTransparency: boolean;
   /** How much Liquid Glass: 0 (frosted, solid) to 100 (crystal clear). */
   glassLevel: number;

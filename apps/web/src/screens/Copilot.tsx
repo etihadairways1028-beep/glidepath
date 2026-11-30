@@ -301,6 +301,14 @@ export function CopilotScreen() {
             )}
           </Section>
 
+          <Section title="Talking First Officer">
+            <label className="between" style={{ padding: "2px 0 8px" }}>
+              <span>Talk to your First Officer</span>
+              <input className="switch" type="checkbox" checked={!!s.firstOfficer} onChange={(e) => { settingsStore.set({ firstOfficer: e.target.checked }); if (e.target.checked) speakTest("First Officer here. Tap the microphone to talk to me."); }} />
+            </label>
+            <p className="faint" style={{ fontSize: 12.5, margin: 0 }}>A microphone button on every screen. Say "before start checklist" and it reads each item, you answer "set" or "checked", and it checks the sim agrees. Ask "when do we start down?", "fuel check" or "how was my landing?". It also calls "eighty knots", "positive rate" and "seventy knots". Speech is handled by your device's browser.</p>
+          </Section>
+
           <Section title="Spoken callouts">
             <label className="between" style={{ padding: "2px 0 8px" }}>
               <span>Speak callouts on this device</span>
