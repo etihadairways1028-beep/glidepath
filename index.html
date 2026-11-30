@@ -23,41 +23,37 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="v2.css">
-  <link rel="stylesheet" href="site2.css">
-  <link rel="stylesheet" href="site3.css">
+  <link rel="stylesheet" href="site4.css">
   <script src="config.js"></script>
   <script defer src="theme.js"></script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Glidepath","applicationCategory":"GameApplication","operatingSystem":"Windows 10, Windows 11, iPadOS, iOS, Android, macOS","description":"A free companion for Microsoft Flight Simulator 2020 and 2024: your flight live on your iPad, phone or second screen, with a review after every landing.","url":"https://glidepath-ad9.pages.dev/","image":"https://glidepath-ad9.pages.dev/assets/og.jpg","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
   <script>(function(){try{var t=localStorage.getItem("gp-theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme="dark";}})();</script>
 </head>
-<body class="g3 lg">
-  <div class="lg-bg" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i></div>
+<body class="g4">
   <a class="skip" href="#main">Skip to content</a>
   <header class="top">
     <nav class="nav glass" aria-label="Main">
       <a class="brand" href="#" aria-label="Glidepath home"><img src="assets/mark.svg" alt="" width="28" height="28"><span>Glidepath</span></a>
       <div class="links">
-        <a href="#flight">Gate to gate</a>
+        <a href="#flight">The flight</a>
+        <a href="#fo">First Officer</a>
         <a href="#try">Try it</a>
-        <a href="#free">Free</a>
-        <a href="features.html">Features</a>
+        <a href="features.html">All features</a>
         <a href="#faq">FAQ</a>
         <a href="support.html">Support</a>
       </div>
-      <button class="btn glass small" id="acct-btn" type="button" hidden>Sign in</button>
+      <button class="btn small ghost" id="acct-btn" type="button" hidden>Sign in</button>
       <button class="theme-btn" type="button" data-theme-toggle aria-label="Switch between day and night"><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
-      <a class="btn primary small fx" data-download href="#download">Download</a>
+      <a class="btn primary small" data-download href="#download">Download</a>
       <button class="menu-btn" id="menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu-sheet"><span></span><span></span></button>
     </nav>
     <div class="menu-sheet glass strong" id="menu-sheet" hidden>
       <button type="button" class="menu-signin" id="menu-signin" hidden>Sign in or create an account</button>
-      <a href="#flight">Gate to gate</a>
+      <a href="#flight">The flight</a>
+      <a href="#fo">First Officer</a>
       <a href="#try">Try it here</a>
-      <a href="#apps">EFB apps</a>
-      <a href="#free">Everything free</a>
-      <a href="#share">Stream and share</a>
-      <a href="features.html">Every feature</a>
-      <a href="#setup">Set up</a>
+      <a href="features.html">All features</a>
+      <a href="#setup">Setting up</a>
       <a href="#faq">Questions</a>
       <a href="support.html">Support</a>
       <a href="app/">Open the app</a>
@@ -66,196 +62,202 @@
   </header>
 
   <main id="main">
-    <!-- HERO: real motion, the product, one clear action -->
-    <section class="g3-hero" aria-labelledby="hero-title">
-      <video class="g3-hero-film" autoplay muted loop playsinline preload="metadata" poster="assets/shots/hero3-poster.webp?v=2" aria-hidden="true">
+    <!-- HERO: footage recorded in MSFS, one action -->
+    <section class="hero4" aria-labelledby="hero-title">
+      <video class="hero4-film" autoplay muted loop playsinline preload="metadata" poster="assets/shots/hero3-poster.webp?v=2" aria-hidden="true">
         <source src="assets/video/hero3.mp4?v=2" type="video/mp4">
       </video>
-      <div class="g3-hero-shade" aria-hidden="true"></div>
-      <div class="g3-hero-copy">
-        <p class="g3-eye"><span class="dot"></span>Glidepath 1.0 · Free for Microsoft Flight Simulator 2020 and 2024</p>
-        <h1 id="hero-title">Your flight.<br>Beside you.</h1>
-        <p class="g3-lede">SimBrief loaded by itself. Your flight live on your iPad, phone or PC. Every landing graded, every flight logged. All of it free.</p>
-        <div class="g3-cta">
-          <a class="btn primary fx big" data-download href="#download"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Download for Windows</a>
-          <a class="btn glass fx big" href="app/?demo=1">Try the app, no install</a>
-          <button class="g3-play" type="button" data-trailer><span><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span>Watch the trailer</button>
+      <div class="hero4-shade" aria-hidden="true"></div>
+      <div class="wrap hero4-copy">
+        <p class="eyebrow">For Microsoft Flight Simulator 2020 and 2024</p>
+        <h1 id="hero-title">Your SimBrief flight, live on the iPad next to your sim.</h1>
+        <p class="lede">Glidepath reads the sim on your PC and puts the flight on any iPad, phone or browser: the OFP to write on, checklists read out loud, top of descent, and a grade for every landing. It's free, and nothing gets installed in your sim.</p>
+        <div class="cta">
+          <a class="btn primary big" data-download href="#download">Download for Windows</a>
+          <a class="textlink" href="#try">Try it in your browser <span aria-hidden="true">&rarr;</span></a>
         </div>
-        <ul class="g3-facts"><li>Every feature free</li><li>No account needed</li><li>Nothing added to your sim</li></ul>
+        <p class="meta">Windows 10 and 11 &middot; About 30&nbsp;MB &middot; <a href="https://github.com/etihadairways1028-beep/glidepath">Open source</a> &middot; <button class="linkbtn" type="button" data-trailer>Watch the trailer</button></p>
       </div>
-      <div class="g3-hero-device" aria-hidden="true">
-        <img class="g3-dev" src="assets/shots/dev-hero.webp?v=2" alt="" width="1600" height="1275" fetchpriority="high">
-      </div>
+      <p class="hero4-credit">Recorded in Microsoft Flight Simulator</p>
     </section>
 
-    <!-- WORKS WITH -->
-    <section class="g3-works" aria-label="Works with">
-      <p>Works with</p>
-      <ul>
-        <li>MSFS 2020</li><li>MSFS 2024</li><li>SimBrief</li><li>VATSIM</li><li>IVAO</li><li>Fenix</li><li>FSLabs</li><li>PMDG</li><li>GSX</li><li>iPad</li><li>iPhone</li><li>Android</li><li>Any browser</li>
-      </ul>
-    </section>
-
-    <!-- GATE TO GATE: the flight told in order, the iPad follows -->
-    <section id="flight" class="g3-story" aria-labelledby="story-title">
-      <div class="g3-head reveal">
-        <p class="kick">Gate to gate</p>
-        <h2 id="story-title">One app for the whole flight.</h2>
-        <p>From the moment your SimBrief plan exists until you set the parking brake, Glidepath knows where you are in the flight and shows what matters now.</p>
-      </div>
-      <div class="g3-story-grid">
-        <div class="g3-steps">
-          <article class="g3-step" data-shot="efb">
-            <span class="g3-ph">01 · Plan</span>
-            <h3>SimBrief, already loaded.</h3>
-            <p>Generate your flight on SimBrief and it appears in Glidepath by itself: route, fuel, runways and times. Fenix, FSLabs, PMDG and GSX pages sit in the EFB beside it.</p>
-          </article>
-          <article class="g3-step" data-shot="home">
-            <span class="g3-ph">02 · In the air</span>
-            <h3>Your flight, live beside you.</h3>
-            <p>Your aircraft in 3D over the real ground, altitude, speed, distance to go and fuel at the destination. VATSIM and IVAO traffic on the map when you want it.</p>
-          </article>
-          <article class="g3-step" data-shot="flight">
-            <span class="g3-ph">03 · Descent</span>
-            <h3>Top of descent, called for you.</h3>
-            <p>See where your descent starts, when you'll land and how early or late you'll be at the gate. Charts for your arrival are a tap away.</p>
-          </article>
-          <article class="g3-step" data-shot="land">
-            <span class="g3-ph">04 · Landing</span>
-            <h3>Every landing graded.</h3>
-            <p>The moment you touch down: your grade, rate, g-force and a score out of 100. Then the full debrief, with one clear thing to work on next time.</p>
-          </article>
-          <article class="g3-step" data-shot="logbook">
-            <span class="g3-ph">05 · At the gate</span>
-            <h3>In your logbook. Already.</h3>
-            <p>Off block, wheels up, touchdown and on block were written down as they happened, checked against your schedule. Every flight is saved with its map and review. Replay it, export it, or share it.</p>
-          </article>
-        </div>
-        <div class="g3-stage" aria-hidden="true">
-          <div class="g3-devstage">
-            <img class="on" data-shot="efb" src="assets/shots/dev-plan.webp?v=2" alt="" width="1500" height="1182" loading="lazy">
-            <img data-shot="home" src="assets/shots/dev-fly.webp?v=2" alt="" width="1500" height="1182" loading="lazy">
-            <img data-shot="flight" src="assets/shots/dev-descent.webp?v=2" alt="" width="1500" height="1182" loading="lazy">
-            <img data-shot="land" src="assets/shots/dev-land.webp?v=2" alt="" width="1500" height="1182" loading="lazy">
-            <img data-shot="logbook" src="assets/shots/dev-log.webp?v=2" alt="" width="1500" height="1182" loading="lazy">
-          </div>
-          <p class="g3-note">Real screens from Glidepath, on a test flight from Frankfurt to London Heathrow in an A350-900.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- TRY IT: the real app, running a demo flight, right on the page -->
-    <section id="try" class="g3-try" aria-labelledby="try-title">
-      <div class="g3-head reveal">
-        <p class="kick">Try it here</p>
-        <h2 id="try-title">Fly the demo. Right on this page.</h2>
-        <p>This is the real Glidepath app running a demo flight, no install and no sign-in. Tap around: Home, Map, Flight, Logbook.</p>
-      </div>
-      <div class="g3-try-dev reveal">
-        <div class="g3-try-frame">
-          <div class="g3-try-screen" id="try-screen">
-            <button class="g3-try-start" type="button" id="try-start"><span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span>Start the demo flight</button>
-          </div>
-        </div>
-      </div>
-      <p class="g3-note"><a href="app/?demo=1">Open it full screen</a> · The demo uses made-up flight data; with the Bridge it shows your real flight.</p>
-    </section>
-
-    <!-- EFB APPS: like an app store, all included -->
-    <section id="apps" class="g3-apps" aria-labelledby="apps-title">
-      <div class="g3-head reveal">
-        <p class="kick">EFB apps</p>
-        <h2 id="apps-title">Your EFB, with the apps already in it.</h2>
-        <p>Open the EFB in Glidepath and everything a flight needs is one tap away. Add-on pages for your aircraft sit right beside them.</p>
-      </div>
-      <ul class="g3-app-grid reveal">
-        <li><i style="--a:#3BA0FF;--b:#1450B8"><svg viewBox="0 0 24 24"><path d="M4 20 20 4M9 4h11v11"/></svg></i><b>SimBrief</b><span>Your latest flight, loaded by itself</span></li>
-        <li><i style="--a:#FFB45E;--b:#E8742E"><svg viewBox="0 0 24 24"><path d="M7 3.5h7l4 4V20H7.5A1.5 1.5 0 0 1 6 18.5V5"/><path d="M9 12h6M9 15.5h4M14.5 19.5l4.8-4.8 1.6 1.6-4.8 4.8-2 .4z"/></svg></i><b>Briefing</b><span>Your full OFP. Write on it with Apple Pencil</span></li>
-        <li><i style="--a:#C08BFF;--b:#7C3AED"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg></i><b>Loadsheet</b><span>Airline-style, from your SimBrief weights</span></li>
-        <li><i style="--a:#5EE7C8;--b:#0E9F8A"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg></i><b>Fuel receipt</b><span>Exactly what your aircraft took on</span></li>
-        <li><i style="--a:#7DA7FF;--b:#3D5AFE"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/></svg></i><b>Charts</b><span>Charts for your airports, and write on them</span></li>
-        <li><i style="--a:#7FD3FF;--b:#2B8BDB"><svg viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 2A3 3 0 0 0 7 18z"/></svg></i><b>Weather</b><span>METAR, TAF, radar and Windy winds aloft</span></li>
-        <li><i style="--a:#FF9F6B;--b:#E8590C"><svg viewBox="0 0 24 24"><path d="M4 19h16M6 15l4-4 3 3 5-6"/></svg></i><b>Performance</b><span>Takeoff and landing numbers</span></li>
-        <li><i style="--a:#34E0A1;--b:#0FA77A"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8M4 6h2M4 12h2M4 18h2"/></svg></i><b>Checklists</b><span>Tick through every phase</span></li>
-        <li><i style="--a:#FF8AB4;--b:#D6336C"><svg viewBox="0 0 24 24"><path d="M3 18 21 9M3 18h18"/></svg></i><b>Landing helper</b><span>Glide path and speeds on final</span></li>
-        <li><i style="--a:#FFD45E;--b:#E8A400"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h4"/></svg></i><b>Pilot tools</b><span>Conversions and quick maths</span></li>
-        <li><i style="--a:#8E9AAF;--b:#4A5568"><svg viewBox="0 0 24 24"><path d="M7 3h10v18H7zM11 7h2"/></svg></i><b>Remote</b><span>Autopilot, lights and camera</span></li>
-        <li><i style="--a:#2D3748;--b:#0B1220"><svg viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/></svg></i><b>Navigraph</b><span>Opens Navigraph Charts on their site</span></li>
-        <li><i style="--a:#5B6478;--b:#2D3340"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 8h8M8 12h3M13 12h3M8 16h3M13 16h3"/></svg></i><b>PMDG CDU</b><span>The FMC on your iPad</span></li>
-        <li><i style="--a:#14B8A6;--b:#0F766E"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H4zM8 20h8M12 16v4"/></svg></i><b>Fenix · FSLabs · FBW</b><span>Their EFB pages, side by side</span></li>
-        <li><i style="--a:#F97316;--b:#C2410C"><svg viewBox="0 0 24 24"><path d="M3 17h13l3-5h2M5 17v2M14 17v2M7 12h6"/></svg></i><b>GSX</b><span>Ground services from your iPad</span></li>
-      </ul>
-    </section>
-
-    <!-- EVERYTHING FREE -->
-    <section id="free" class="g3-free" aria-labelledby="free-title">
-      <div class="g3-head reveal">
-        <p class="kick">No tiers</p>
-        <h2 id="free-title">Free. All of it.</h2>
-        <p>No subscription, no paid version, no advertising. The features other companion apps keep for paying users are simply part of Glidepath.</p>
-      </div>
-      <ul class="g3-free-grid reveal">
-        <li><b>Airline briefing</b><span>Your OFP to write on with Apple Pencil, a loadsheet and a real fuel receipt.</span></li>
-        <li><b>Remote control</b><span>Autopilot, lights and the sim camera from your sofa.</span></li>
-        <li><b>Connect anywhere</b><span>Sign in once and your iPad finds your PC on any network, even mobile data.</span></li>
-        <li><b>Full logbook and replays</b><span>Every flight forever, with replays, maps and CSV export.</span></li>
-        <li><b>Landing reviews</b><span>A grade and coaching after every touchdown.</span></li>
-        <li><b>Live traffic and ATC</b><span>VATSIM and IVAO on the map, with an alert when a controller comes online at your airports.</span></li>
-        <li><b>Lock screen alerts</b><span>Top of descent, landing and review, even with the app closed.</span></li>
-        <li><b>Glidepath AI copilot</b><span>Ask about your arrival or your landing. 40 questions a day with a free account.</span></li>
-        <li><b>Stream overlay</b><span>Your live flight on stream, for OBS or any streaming app.</span></li>
-        <li><b>One-tap updates</b><span>The app and the Bridge tell you when there is a new version and update with one tap.</span></li>
-      </ul>
-    </section>
-
-    <!-- STREAM AND SHARE (new) -->
-    <section id="share" class="g3-share" aria-labelledby="share-title">
-      <div class="g3-head reveal">
-        <p class="kick">New in 1.0</p>
-        <h2 id="share-title">Made to be shown.</h2>
-      </div>
-      <div class="g3-share-grid">
-        <figure class="g3-card reveal">
-          <img src="assets/shots/overlay3.webp" alt="The Glidepath stream overlay along the bottom of a flight" width="1600" height="900" loading="lazy">
-          <figcaption><b>Stream overlay.</b> Add one link as a Browser source in OBS and your callsign, route, progress, altitude and time to the gate sit along the bottom of your stream. Transparent, live, and blank when you're not flying.</figcaption>
+    <!-- THE PRODUCT, AS IT IS -->
+    <section class="shot-hero" aria-label="Glidepath on an iPad">
+      <div class="wrap">
+        <figure class="pad pad-xl reveal">
+          <div class="pad-screen"><img src="assets/shots/ipad-home.webp?v=1" alt="Glidepath's Home screen in cruise at FL360, Frankfurt to London Heathrow, with the aircraft in 3D over the route" width="1600" height="1112" fetchpriority="high"></div>
         </figure>
-        <figure class="g3-card reveal">
-          <img class="g3-pc" src="assets/shots/pilotcard3.webp" alt="A Glidepath pilot card with routes, hours and landing grades" width="1080" height="1350" loading="lazy">
-          <figcaption><b>Pilot card.</b> One picture of your whole logbook: every route you've flown, your hours, distance and landing grades. Made from your own flights, ready to post.</figcaption>
+        <p class="caption">Home, in cruise at FL360 from Frankfurt to London Heathrow. Every screen on this page comes from a replayed test flight in the app.</p>
+        <p class="works"><b>Works with</b> MSFS 2020 and 2024, SimBrief, VATSIM and IVAO, and the add-on EFBs of Fenix, FSLabs, PMDG and GSX&nbsp;Pro.</p>
+      </div>
+    </section>
+
+    <!-- THROUGH THE FLIGHT -->
+    <section id="flight" class="phases" aria-labelledby="flight-title">
+      <div class="wrap">
+        <header class="sec-head reveal">
+          <p class="eyebrow">Gate to gate</p>
+          <h2 id="flight-title">What it does, in the order you'll need it</h2>
+        </header>
+
+        <article class="row reveal">
+          <div class="row-text">
+            <p class="step">01 &middot; Before pushback</p>
+            <h3>The paperwork is already open</h3>
+            <p>Generate a flight on SimBrief and it shows up in Glidepath on its own. Your OFP is there in full, and you can write on it with Apple Pencil, highlight the fuel figures and circle the alternate. Next to it: an airline-style loadsheet from your SimBrief weights.</p>
+            <p>Load fuel however you like (GSX, your aircraft's EFB or the sim's menu) and Glidepath writes a receipt with the amount that actually went into the tanks.</p>
+          </div>
+          <figure class="pad"><div class="pad-screen"><img src="assets/shots/ipad-efb.webp?v=1" alt="The EFB screen: Briefing, charts, performance, checklists and add-on EFBs as apps" width="1600" height="1112" loading="lazy"></div></figure>
+        </article>
+
+        <article class="row flip reveal">
+          <div class="row-text">
+            <p class="step">02 &middot; Climb and cruise</p>
+            <h3>The flight, as it happens</h3>
+            <p>Your aircraft in 3D over the real terrain, with altitude, speed, distance to go and the fuel you'll land with. Switch on VATSIM or IVAO traffic and online controllers appear on the map, with a heads-up when one comes online at your airports.</p>
+          </div>
+          <figure class="pad"><div class="pad-screen"><img src="assets/shots/ipad-flight.webp?v=1" alt="The Flight screen with altitude, speed, route progress and timings" width="1600" height="1112" loading="lazy"></div></figure>
+        </article>
+
+        <article class="row reveal">
+          <div class="row-text">
+            <p class="step">03 &middot; Landing</p>
+            <h3>A grade for every touchdown</h3>
+            <p>The moment the wheels touch you get the sink rate, the G-force and a score out of 100, worked out from what the sim recorded. Open the debrief for the approach, the flare and one thing to do better next time.</p>
+          </div>
+          <figure class="pad"><div class="pad-screen"><img src="assets/shots/ipad-land.webp?v=1" alt="Touchdown card: grade A plus, 120 feet per minute, 1.08 G, score 100 of 100" width="1600" height="1112" loading="lazy"></div></figure>
+        </article>
+
+        <article class="row flip reveal">
+          <div class="row-text">
+            <p class="step">04 &middot; At the gate</p>
+            <h3>Logged without typing anything</h3>
+            <p>Off-block, take-off, landing and on-block times are written down as they happen and compared with your schedule. Every flight stays in your logbook with its map, its landing and a replay, and you can export the lot as CSV.</p>
+          </div>
+          <figure class="pad"><div class="pad-screen"><img src="assets/shots/ipad-logbook.webp?v=1" alt="The Logbook with flights, routes and landing grades" width="1600" height="1112" loading="lazy"></div></figure>
+        </article>
+      </div>
+    </section>
+
+    <!-- FIRST OFFICER -->
+    <section id="fo" class="fo-sec" aria-labelledby="fo-title">
+      <div class="wrap fo-grid">
+        <div class="reveal">
+          <p class="eyebrow">New in 1.10</p>
+          <h2 id="fo-title">A first officer who runs the checklist with you</h2>
+          <p>Tap the microphone and say "before start checklist". Glidepath reads each item, you answer the way you would in the flight deck, and it checks your answer against the sim. Say "set" with the parking brake off and it will tell you.</p>
+          <p>Ask it when to start down, how the fuel looks, the weather at the destination or how the landing went. The answers come from your live flight. It also calls eighty knots and positive rate on take-off, and seventy knots on the rollout.</p>
+          <p class="fine">Voice works in Safari, Chrome and Edge. Where it doesn't, the same checklists work by tapping.</p>
+        </div>
+        <figure class="transcript reveal" aria-label="An example checklist with the First Officer">
+          <figcaption>Example</figcaption>
+          <ol>
+            <li class="you">Glidepath, before start checklist.</li>
+            <li class="fo">Before start checklist. Take-off speeds.</li>
+            <li class="you">Entered.</li>
+            <li class="fo">Parking brake.</li>
+            <li class="you">Set.</li>
+            <li class="fo">Check. Parking brake doesn't show set.</li>
+            <li class="you">Set now.</li>
+            <li class="fo">Beacon.</li>
+          </ol>
         </figure>
       </div>
     </section>
 
-    <!-- TRAILER -->
-    <section class="g3-trailer reveal" aria-label="Glidepath trailer">
-      <button class="g3-trailer-btn" type="button" data-trailer>
-        <img src="assets/shots/trailer-poster.webp?v=17" alt="" width="1600" height="900" loading="lazy">
-        <span class="g3-trailer-play"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span>
-        <span class="g3-trailer-label">Watch the trailer</span>
-      </button>
+    <!-- TRY IT -->
+    <section id="try" class="try" aria-labelledby="try-title">
+      <div class="wrap">
+        <header class="sec-head reveal">
+          <p class="eyebrow">Try it here</p>
+          <h2 id="try-title">Fly the demo on this page</h2>
+          <p>This is the real app running a demo flight from Heathrow to Manchester with made-up data. No install, no sign-in.</p>
+        </header>
+        <figure class="pad pad-xl reveal">
+          <div class="pad-screen try-screen" id="try-screen">
+            <img src="assets/shots/ipad3-home.webp" alt="" width="1600" height="1112" loading="lazy">
+            <button class="btn primary big try-start" id="try-start" type="button">Start the demo flight</button>
+          </div>
+        </figure>
+        <p class="caption"><a href="app/?demo=1">Open it full screen</a></p>
+      </div>
     </section>
-    <dialog class="trailer-modal" id="trailer-modal" aria-label="Glidepath trailer">
+
+    <!-- FREE, HONESTLY -->
+    <section id="free" class="free" aria-labelledby="free-title">
+      <div class="wrap">
+        <header class="sec-head reveal">
+          <p class="eyebrow">Price</p>
+          <h2 id="free-title">Free, with nothing held back</h2>
+          <p>There's no paid tier and no advertising. Here's what you get, and what Glidepath doesn't do yet.</p>
+        </header>
+        <div class="two reveal">
+          <div>
+            <h3>Included</h3>
+            <ul class="ticks">
+              <li>SimBrief OFP, loadsheet and fuel receipt</li>
+              <li>Writing on the OFP and on FAA charts with Apple Pencil</li>
+              <li>Talking First Officer and spoken callouts</li>
+              <li>Live 3D map, VATSIM and IVAO traffic and controllers</li>
+              <li>METAR, TAF, rain radar and Windy winds aloft</li>
+              <li>Landing grades, debriefs, career and the weekly landing challenge</li>
+              <li>Logbook with replays and CSV export</li>
+              <li>Remote control for autopilot, lights and the camera</li>
+              <li>Connect from any network with a free account</li>
+              <li>A stream overlay for OBS</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Not yet</h3>
+            <ul class="nots">
+              <li>Navigraph or LIDO charts inside the app. Navigraph opens on their own site.</li>
+              <li>Charts outside the US need a ChartFox account.</li>
+              <li>X-Plane. Glidepath only reads MSFS 2020 and 2024 for now.</li>
+              <li>A Mac or Linux Bridge. The PC side is Windows only.</li>
+              <li>An App Store app. On iPad you add the web app to your Home Screen, and it opens like any other app.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STREAMERS -->
+    <section id="share" class="share" aria-labelledby="share-title">
+      <div class="wrap">
+        <header class="sec-head reveal">
+          <p class="eyebrow">For streamers</p>
+          <h2 id="share-title">An overlay for OBS and a card for your logbook</h2>
+        </header>
+        <div class="two reveal">
+          <figure class="plain"><img src="assets/shots/overlay3.webp" alt="Stream overlay along the bottom of a stream with callsign, route, altitude and time to the gate" loading="lazy"><figcaption>The overlay is a transparent browser source: callsign, route, altitude and time to the gate along the bottom of your stream.</figcaption></figure>
+          <figure class="plain"><img src="assets/shots/pilotcard3.webp" alt="Pilot card with routes flown, hours and landing grades" loading="lazy"><figcaption>The pilot card puts your routes, hours and landing grades on one picture, ready to post.</figcaption></figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETUP -->
+    <section id="setup" class="setup" aria-labelledby="setup-title">
+      <div class="wrap">
+        <header class="sec-head reveal">
+          <p class="eyebrow">Setting up</p>
+          <h2 id="setup-title">About two minutes, once</h2>
+        </header>
+        <ol class="steps reveal">
+          <li><b>Install the Bridge on your sim PC.</b> It's a small Windows app that reads MSFS through SimConnect, the interface the sim already has. Nothing goes in your Community folder.</li>
+          <li><b>Open Glidepath on your iPad.</b> Go to glidepath-ad9.pages.dev/app in Safari, sign in with the same free account, or type the 6-digit code the Bridge shows. Add it to your Home Screen.</li>
+          <li><b>Fly.</b> Start MSFS and load a flight. Glidepath picks it up by itself, every time.</li>
+        </ol>
+      </div>
+    </section>
+
+<dialog class="trailer-modal" id="trailer-modal" aria-label="Glidepath trailer">
       <button class="tm-close" type="button" aria-label="Close the trailer">×</button>
       <video controls playsinline preload="none" poster="assets/shots/trailer-poster.webp?v=17"><source src="assets/video/glidepath-trailer.mp4?v=17" type="video/mp4"></video>
     </dialog>
     <video class="trailer-loop" hidden muted aria-hidden="true"></video>
 
-    <!-- SETUP -->
-    <section id="setup" class="g3-setup" aria-labelledby="setup-title">
-      <div class="g3-head reveal">
-        <p class="kick">Two minutes</p>
-        <h2 id="setup-title">Connect once. Then just fly.</h2>
-      </div>
-      <ol class="g3-steps3 reveal">
-        <li><b>1</b><h3>Install the Bridge</h3><p>A small Windows app for your sim PC. It finds Microsoft Flight Simulator by itself and adds nothing to your Community folder.</p></li>
-        <li><b>2</b><h3>Open the app</h3><p>On your iPad, phone or any browser. Sign in with the same free account, or type the 6-digit code on the same Wi-Fi. You do this once.</p></li>
-        <li><b>3</b><h3>Fly</h3><p>Recording starts when you push back. When you park, your review is waiting.</p></li>
-      </ol>
-    </section>
-
-    <!-- DOWNLOAD (kept wiring) -->
     <section id="download" class="download" aria-labelledby="download-title">
-      <div class="dl glass strong reveal">
+      <div class="dl reveal">
         <div class="dl-main">
           <img class="dl-icon" src="assets/mark.svg" alt="" width="84" height="84">
           <h2 id="download-title">Glidepath for Windows</h2>
@@ -308,14 +310,6 @@
         <details class="glass"><summary>Is my data private?</summary><p>Without an account, everything stays on your own PC and devices. With an account, your flight summaries are stored so your logbook follows you, and Connect anywhere passes your live data through your account's relay without keeping it. Delete your account in the app and it's all gone. The <a href="privacy.html">privacy policy</a> has the details.</p></details>
       </div>
     </section>
-
-    <section class="g3-final reveal" aria-label="Get Glidepath">
-      <h2>Your next flight deserves a copilot.</h2>
-      <div class="g3-cta center">
-        <a class="btn primary fx big" data-download href="#download">Download for Windows</a>
-        <a class="btn glass fx big" href="app/">Open the app</a>
-      </div>
-    </section>
   </main>
 
   <dialog class="sheet glass strong" id="signin" aria-labelledby="si-title">
@@ -349,8 +343,6 @@
   <script src="app.js" defer></script>
   <script src="account.js" defer></script>
   <script src="liquid.js" defer></script>
-  <script src="press.js" defer></script>
-  <script src="cursor.js" defer></script>
-  <script src="home3.js" defer></script>
+  <script src="home4.js" defer></script>
 </body>
 </html>
