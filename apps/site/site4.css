@@ -226,3 +226,24 @@ body.g4 { background: #0a0c10 !important; }
 html:has(body.g4) { background: #0a0c10 !important; }
 html[data-theme="light"]:has(body.g4) { background: #f6f7f9 !important; }
 .g4 main { width: auto !important; }
+
+/* hero with the device group */
+.g4 .hero4 { min-height: auto; align-items: center; }
+.g4 .hero4-film { opacity: .32; filter: saturate(.6) brightness(.7) blur(2px); }
+.g4 .hero4-shade { background: radial-gradient(80% 70% at 70% 45%, rgba(10,12,16,.2), rgba(10,12,16,.85) 75%), linear-gradient(180deg, rgba(10,12,16,.6), rgba(10,12,16,.2) 40%, var(--bg) 100%) !important; }
+.g4 .hero4-grid { position: relative; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 40px; align-items: center; padding-top: 128px; padding-bottom: 72px; max-width: 1280px; }
+.g4 .hero4-copy { padding: 0; }
+.g4 .hero4 h1 { font-size: clamp(38px, 4.3vw, 60px); }
+.g4 .hero4-devices { margin: 0 -40px 0 0; }
+.g4 .hero4-devices img { width: 100%; height: auto; display: block; }
+@media (max-width: 960px) {
+  .g4 .hero4-grid { grid-template-columns: 1fr; padding-top: 110px; gap: 24px; }
+  .g4 .hero4-devices { margin: 0 -10px; }
+}
+.g4 .shot-hero { margin-top: 0; padding: 8px 0 0; }
+.g4 .shot-hero .works { margin-top: 8px; }
+html[data-theme="light"] .g4 .hero4-shade { background: radial-gradient(80% 70% at 70% 45%, rgba(10,12,16,.25), rgba(10,12,16,.85) 75%), linear-gradient(180deg, rgba(10,12,16,.6), rgba(10,12,16,.35) 60%, rgba(10,12,16,.75) 100%) !important; }
+@media (min-width: 961px) {
+  .g4 .hero4-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 24px; }
+  .g4 .hero4-devices { margin: 0 -70px 0 -10px; }
+}
