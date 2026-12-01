@@ -35,6 +35,22 @@
       hero.addEventListener("pointerleave", function () { stage.style.setProperty("--ry", "0deg"); stage.style.setProperty("--rx", "0deg"); });
     }
   }
+  // Liquid hover: the light in each pane follows the pointer, panes lean a touch, buttons pull toward it.
+  if (matchMedia("(hover: hover) and (pointer: fine)").matches && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    var PANES = ".transcript, .ticks, .nots, .steps li, .dl, .faq-list details, .share figure.plain, .row-text, .btn, .theme-btn";
+    var TILT = ".steps li, .ticks, .nots, .share figure.plain, .row-text";
+    document.querySelectorAll(PANES).forEach(function (el) {
+      var tilt = el.matches(TILT), mag = el.matches(".btn, .theme-btn");
+      el.addEventListener("pointermove", function (e) {
+        var r = el.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+        el.style.setProperty("--mx", x + "px"); el.style.setProperty("--my", y + "px");
+        if (tilt) { el.style.setProperty("--ry", ((x / r.width - 0.5) * 5).toFixed(2) + "deg"); el.style.setProperty("--rx", ((0.5 - y / r.height) * 5).toFixed(2) + "deg"); }
+        if (mag) el.style.translate = ((x - r.width / 2) * 0.15).toFixed(1) + "px " + ((y - r.height / 2) * 0.22).toFixed(1) + "px";
+      });
+      el.addEventListener("pointerleave", function () { el.style.setProperty("--rx", "0deg"); el.style.setProperty("--ry", "0deg"); el.style.translate = ""; });
+    });
+  }
   // The nav bar is the one piece of glass that bends what's behind it (Chrome and Edge).
-  if (window.liquidGlass) window.liquidGlass.watch([[".g4 .nav", { bezel: 16, strength: 40, extra: "blur(14px) saturate(160%)" }], [".g4 .ap-chip", { bezel: 14, strength: 55, extra: "blur(3px) saturate(180%) brightness(1.05)" }], [".g4 .btn.glassbtn", { bezel: 14, strength: 45, extra: "blur(4px) saturate(170%) brightness(1.05)" }]]);
+  if (window.liquidGlass) window.liquidGlass.watch([[".g4 .nav", { bezel: 16, strength: 40, extra: "blur(14px) saturate(160%)" }], [".g4 .ap-chip", { bezel: 14, strength: 55, extra: "blur(3px) saturate(180%) brightness(1.05)" }], [".g4 :is(.btn:not(.primary), .theme-btn, .try-start)", { bezel: 14, strength: 45, extra: "blur(4px) saturate(170%) brightness(1.05)" }]]);
+  if (window.liquidGlass && matchMedia("(hover: hover) and (pointer: fine)").matches) window.liquidGlass.watch([[".g4 :is(.transcript, .ticks, .nots, .steps li, .dl, .faq-list details, .share figure.plain, .row-text, .works)", { bezel: 24, strength: 60, extra: "blur(14px) saturate(160%) brightness(1.04)" }]]);
 })();
