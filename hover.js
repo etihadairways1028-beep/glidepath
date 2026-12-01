@@ -26,7 +26,7 @@
   }
 
   // 2. Cards and screenshots: tilt toward the pointer, glare follows it, the pane lifts.
-  var TILT = ".g4 :is(.transcript, .ticks, .nots, .steps > li, .dl, .faq-list details, .share figure.plain, .row-text, .pad, .works)";
+  var TILT = ".g4 :is(.transcript, .ticks, .nots, .steps > li, .dl, .faq-list details, .share figure.plain, .row-text, .pad, .works, .topic, .contact, .box, .gmsg)";
   document.querySelectorAll(TILT).forEach(function (el) {
     var max = el.matches(".pad") ? 9 : el.matches(".dl, .faq-list details, .works") ? 3 : 7;
     var glare = document.createElement("span"); glare.className = "hv-glare"; glare.setAttribute("aria-hidden", "true");
@@ -46,6 +46,19 @@
       b.classList.remove("hv-shine"); void b.offsetWidth; b.classList.add("hv-shine");
     });
   });
+
+  // Sub-pages (features, support, privacy): the same refracting glass as the home page.
+  if (document.body.classList.contains("sub4")) {
+    var lens = function () {
+      if (!window.liquidGlass) return;
+      window.liquidGlass.watch([
+        [".g4 .nav", { bezel: 20, strength: 64, extra: "blur(1px) saturate(190%) brightness(1.08)" }],
+        [".g4 :is(.btn:not(.primary), .theme-btn)", { bezel: 18, strength: 60, extra: "blur(0.6px) saturate(190%) brightness(1.1)" }],
+        [".g4 :is(.topic, .contact, .box)", { bezel: 24, strength: 64, extra: "blur(10px) saturate(160%) brightness(1.05)" }],
+      ]);
+    };
+    if (document.readyState === "complete") lens(); else addEventListener("load", lens);
+  }
 
   // 4. Hero devices: hovering one brings it forward.
   document.querySelectorAll(".g4 :is(.ap-pad, .ap-phone, .ap-chip)").forEach(function (d) {
