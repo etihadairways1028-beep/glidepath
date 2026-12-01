@@ -17,7 +17,7 @@ import { sendGmail } from "./gmail";
 import { addTrail, cleanLive, cleanName, leaderboard, monthRange, shareId } from "./social";
 import { Relay } from "./relay";
 import { welcomeMail, debriefMail, deviceName, inflightMail, resetMail, signinMail } from "./mails";
-import { aiChat, aiChatStream, aiLeft, PER_USER_DAILY } from "./ai";
+import { aiChat, aiChatStream, aiLeft, PER_USER_DAILY, transcribe } from "./ai";
 import { allowedEndpoint, publicKeyOf, pushToUser, sendPush, vapidKey } from "./push";
 
 interface Env {
@@ -513,6 +513,10 @@ async function route(req: Request, env: Env, ctx?: ExecutionContext): Promise<Re
       return json(r.status, r.body);
     }
     const r = await aiChat(env, user.id, body);
+    return json(r.status, r.body);
+  }
+  if (p === "/ai/transcribe" && req.method === "POST") {
+    const r = await transcribe(env, user.id, await req.arrayBuffer());
     return json(r.status, r.body);
   }
   if (p === "/ai/status" && req.method === "GET") return json(200, { available: !!env.AI, left: await aiLeft(env, user.id), perDay: PER_USER_DAILY });

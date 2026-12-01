@@ -8,6 +8,7 @@
  *    takes priority when it is set up. All grounded in the same live facts.
  */
 
+import { canListen, listenOnce, voiceNeedsAccount } from "../data/firstOfficer";
 import { playChime } from "../data/chimes";
 import { useEffect, useRef, useState } from "react";
 import { copilotAnswer, QUICK_QUESTIONS, type QuickQuestion } from "@glidepath/flight-engine";
@@ -59,26 +60,26 @@ type Rec = { start: () => void; stop: () => void; abort: () => void; lang: strin
 const RecCtor = (): (new () => Rec) | null => { const w = window as unknown as { SpeechRecognition?: new () => Rec; webkitSpeechRecognition?: new () => Rec }; return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null; };
 const READ_KEY = "glidepath.copilotRead";
 
-/** Push to talk: hold or tap the mic and ask out loud. Uses the device's own speech recognition. */
+/**
+ * Push to talk: tap the mic and ask out loud. Uses the device's speech recognition, or on an iPad
+ * Home Screen app (where that's switched off) records and lets Glidepath AI write it down.
+ */
 function useMic(onText: (t: string) => void) {
   const [on, setOn] = useState(false);
   const [heard, setHeard] = useState("");
   const [err, setErr] = useState<string | null>(null);
-  const rec = useRef<Rec | null>(null);
-  const supported = typeof window !== "undefined" && !!RecCtor();
+  const cur = useRef<{ cancel: () => void; finish?: () => void } | null>(null);
+  const supported = canListen() || voiceNeedsAccount();
   const start = () => {
-    const C = RecCtor(); if (!C || on) return;
+    if (on) return;
+    if (voiceNeedsAccount()) { setErr("Sign in to Glidepath (More → Account) to talk to the Copilot on this device. It's free."); return; }
     try { speechSynthesis.cancel(); } catch { /* no voice */ }
-    const r = new C(); rec.current = r;
-    r.lang = navigator.language || "en-GB"; r.interimResults = true; r.continuous = false;
-    let final = "";
-    r.onresult = (e) => { let t = ""; for (let i = 0; i < e.results.length; i++) { const x = e.results[i]!; t += x[0]!.transcript; if (x.isFinal) final = t; } setHeard(t); };
-    r.onerror = (e) => { setErr(e.error === "not-allowed" ? "Allow the microphone for Glidepath to ask by voice." : e.error === "no-speech" ? "Didn't hear anything. Try again." : "Voice input stopped."); };
-    r.onend = () => { setOn(false); const t = (final || "").trim(); setHeard(""); if (t) onText(t); };
-    setErr(null); setOn(true);
-    try { r.start(); } catch { setOn(false); }
+    setErr(null); setOn(true); setHeard("");
+    const l = listenOnce((t) => setHeard(t), 9000); cur.current = l;
+    l.done.then((t) => { setOn(false); setHeard(""); if (t.trim()) onText(t.trim()); else setErr("Didn't hear anything. Try again."); },
+      (e) => { setOn(false); setHeard(""); setErr((e as Error).message); });
   };
-  const stop = () => { try { rec.current?.stop(); } catch { /* already stopped */ } };
+  const stop = () => { if (cur.current?.finish) cur.current.finish(); else { cur.current?.cancel(); setOn(false); } };
   return { supported, on, heard, err, start, stop };
 }
 
@@ -315,7 +316,7 @@ export function CopilotScreen() {
               <span>Talk to your First Officer</span>
               <input className="switch" type="checkbox" checked={!!s.firstOfficer} onChange={(e) => { settingsStore.set({ firstOfficer: e.target.checked }); if (e.target.checked) speakTest("First Officer here. Tap the microphone to talk to me."); }} />
             </label>
-            <p className="faint" style={{ fontSize: 12.5, margin: 0 }}>A microphone button on every screen. Say "before start checklist" and it reads each item, you answer "set" or "checked", and it checks the sim agrees. Ask "when do we start down?", "fuel check" or "how was my landing?". It also calls "eighty knots", "positive rate" and "seventy knots", the approach (one thousand, stable, minimums, glidepath) and reads out top of descent and other flight messages. Speech is handled by your device's browser.</p>
+            <p className="faint" style={{ fontSize: 12.5, margin: 0 }}>A microphone button on every screen. Say "before start checklist" and it reads each item, you answer "set" or "checked", and it checks the sim agrees. Ask "when do we start down?", "fuel check" or "how was my landing?". It also calls "eighty knots", "positive rate" and "seventy knots", the approach (one thousand, stable, minimums, glidepath) and reads out top of descent and other flight messages. Speech is handled by your device's browser; on an iPad Home Screen app, where that's switched off, your words are written down by Glidepath AI (sign in, free; the recording isn't kept).</p>
           </Section>
 
           <Section title="Spoken callouts">

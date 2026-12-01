@@ -13,7 +13,7 @@ import { copilotAnswer } from "@glidepath/flight-engine";
 import { askGlidepathAi, signedIn } from "../data/cloud";
 import { familyFor, lists, load, tickItem, type List } from "../data/checklists";
 import { factsFor, useCopilot } from "../data/copilot";
-import { canListen, hasWake, hush, listenOnce, parseCommand, parseReply, say, type Reply } from "../data/firstOfficer";
+import { canHandsFree, canListen, hasWake, hush, listenOnce, parseCommand, parseReply, say, type Reply, voiceNeedsAccount } from "../data/firstOfficer";
 import { settingsStore, useSettings } from "../data/store";
 
 type Line = { who: "you" | "fo"; text: string };
@@ -126,7 +126,7 @@ export function FirstOfficer() {
     if (busy.current) return;
     busy.current = true;
     try {
-      if (!canListen()) { setErr("Voice isn't available in this browser. Ask with the buttons below."); return; }
+      if (!canListen()) { setErr(voiceNeedsAccount() ? "Sign in to Glidepath (More → Account) to talk to your First Officer on this device. It's free." : "Voice isn't available in this browser. Ask with the buttons below."); return; }
       const t = await hear();
       if (t) await handle(t, false);
     } finally { busy.current = false; }
@@ -134,7 +134,7 @@ export function FirstOfficer() {
 
   // Hands-free: keep listening for "Glidepath, …" (only between tasks).
   useEffect(() => {
-    if (!firstOfficer || !foHandsFree || !canListen()) return;
+    if (!firstOfficer || !foHandsFree || !canHandsFree()) return;
     let alive = true;
     void (async () => {
       while (alive) {
@@ -198,7 +198,7 @@ export function FirstOfficer() {
             </div>
           )}
           {err && <p className="fo-err">{err}</p>}
-          <label className="fo-hf"><input type="checkbox" className="switch" checked={!!foHandsFree} disabled={!canListen()} onChange={(e) => settingsStore.set({ foHandsFree: e.target.checked })} /> Hands-free: listen for "Glidepath, …"</label>
+          <label className="fo-hf"><input type="checkbox" className="switch" checked={!!foHandsFree} disabled={!canHandsFree()} onChange={(e) => settingsStore.set({ foHandsFree: e.target.checked })} /> Hands-free: listen for "Glidepath, …"</label>
         </div>
       )}
       <button className="fo-mic" onClick={() => void tap()} aria-label={state === "listening" ? "Listening" : "Talk to your First Officer"} data-no-press>

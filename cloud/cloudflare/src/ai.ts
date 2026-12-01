@@ -226,3 +226,41 @@ export async function aiChatStream(env: AiEnv, userId: string, body: unknown): P
   }
   return { status: 502, body: { error: "Glidepath AI didn't answer just now. Try again in a moment." } };
 }
+
+// ------------------------------------------------------------ speech to text
+/**
+ * Voice for devices whose browser has no speech recognition (an iPad Home Screen app, Firefox):
+ * the app records a few seconds and Workers AI's Whisper turns it into text. Only the words come
+ * back; the recording isn't stored. Its own daily allowance, separate from AI questions.
+ */
+export const STT_PER_USER_DAILY = 120, STT_GLOBAL_DAILY = 3000, STT_MAX_BYTES = 1_500_000;
+const STT_MODELS = ["@cf/openai/whisper-large-v3-turbo", "@cf/openai/whisper"];
+export async function transcribe(env: AiEnv, userId: string, audio: ArrayBuffer): Promise<{ status: number; body: Record<string, unknown> }> {
+  if (!env.AI) return { status: 503, body: { error: "Voice isn't available right now." } };
+  if (audio.byteLength < 800) return { status: 400, body: { error: "Didn't hear anything. Try again." } };
+  if (audio.byteLength > STT_MAX_BYTES) return { status: 413, body: { error: "That was too long. Keep it under about a minute." } };
+  const day = today(), key = `${userId}:stt`;
+  const [mine, all] = await Promise.all([
+    env.DB.prepare("SELECT n FROM ai_usage WHERE day = ? AND user_id = ?").bind(day, key).first<{ n: number }>(),
+    env.DB.prepare("SELECT n FROM ai_usage WHERE day = ? AND user_id = '*stt'").bind(day).first<{ n: number }>(),
+  ]);
+  if ((mine?.n ?? 0) >= STT_PER_USER_DAILY) return { status: 429, body: { error: "That's today's voice allowance. Type your question instead; it resets at midnight UTC." } };
+  if ((all?.n ?? 0) >= STT_GLOBAL_DAILY) return { status: 429, body: { error: "Voice has reached today's free limit. Type your question instead." } };
+  const bytes = new Uint8Array(audio);
+  let b64 = ""; for (let i = 0; i < bytes.length; i += 0x8000) b64 += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  b64 = btoa(b64);
+  let text: string | null = null, lastErr = "";
+  for (const model of STT_MODELS) {
+    try {
+      const input = model.includes("turbo") ? { audio: b64, language: "en", vad_filter: true } : { audio: [...bytes] };
+      const r = await env.AI.run(model as never, input as never) as { text?: string };
+      text = (r?.text ?? "").trim(); break;
+    } catch (e) { lastErr = String(e); }
+  }
+  if (text === null) { console.log("stt failed", lastErr.slice(0, 200)); return { status: 502, body: { error: "Couldn't make out the recording. Try again." } }; }
+  await env.DB.batch([
+    env.DB.prepare("INSERT INTO ai_usage (day, user_id, n) VALUES (?, ?, 1) ON CONFLICT(day, user_id) DO UPDATE SET n = n + 1").bind(day, key),
+    env.DB.prepare("INSERT INTO ai_usage (day, user_id, n) VALUES (?, '*stt', 1) ON CONFLICT(day, user_id) DO UPDATE SET n = n + 1").bind(day),
+  ]);
+  return { status: 200, body: { text: text.slice(0, 600) } };
+}

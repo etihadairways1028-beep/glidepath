@@ -69,7 +69,7 @@ import { CareerScreen } from "./screens/CareerScreen";
 import { ChallengeScreen } from "./screens/Challenge";
 import { ApproachVoice } from "./screens/Approach";
 import { CabinChimes } from "./components/CabinChimes";
-import { NightCockpit, NightToggle } from "./components/NightCockpit";
+import { AirshowSwitch, NightCockpit, NightToggle } from "./components/NightCockpit";
 import { CrewsScreen } from "./screens/Crews";
 import { ScratchpadScreen } from "./screens/Scratchpad";
 import { YearReviewScreen } from "./screens/YearReview";
@@ -386,6 +386,7 @@ export function App() {
           <ApproachVoice />
           <CabinChimes />
           <NightCockpit />
+          <AirshowSwitch />
           <FlightCompletePrompt />
           <WhatsNew />
           <div key={screen || "home"} className={`page page-enter${full ? " full" : ""}`}><ScreenGuard where={location.hash || "#/home"}>{body}</ScreenGuard></div>

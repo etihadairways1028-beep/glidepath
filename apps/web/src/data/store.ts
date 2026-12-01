@@ -60,6 +60,8 @@ export interface Settings {
   nightRed?: boolean;
   /** How much darker night cockpit makes the screen, 0 to 75 (%). */
   nightDim?: number;
+  /** The airshow flyovers over the cloud background (on unless switched off). */
+  airshow?: boolean;
   fuelUnit: "kg" | "lb";
   accent: "glideslope" | "aurora" | "ice";
   theme: "system" | "dark" | "light";

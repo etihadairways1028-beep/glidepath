@@ -154,6 +154,8 @@ export function SettingsScreen() {
           <Section title="Background">
             <p className="faint" style={{ fontSize: 12.5, margin: "0 0 10px" }}>Used by the Liquid glass look. The other looks bring their own sky.</p>
             <WallpaperPicker />
+            <label className="between" style={{ padding: "10px 0 2px" }}><span>Airshow flyovers<br /><small className="faint">Now and then, the Glidepath display team crosses the "Above the clouds" sky.</small></span>
+              <span className="row" style={{ gap: 8 }}><button type="button" className="btn small" onClick={() => (window as unknown as { gpAirshow?: () => void }).gpAirshow?.()}>Show me</button><input className="switch" type="checkbox" checked={s.airshow !== false} onChange={(e) => settingsStore.set({ airshow: e.target.checked })} /></span></label>
           </Section>
           <Section title="Units">
             <div className="between"><span>Fuel</span><div className="seg">{(["kg", "lb"] as const).map((u) => <button key={u} className={s.fuelUnit === u ? "on" : ""} onClick={() => settingsStore.set({ fuelUnit: u })}>{u}</button>)}</div></div>

@@ -3,6 +3,7 @@
  * Speech uses the browser's own engines (Safari and Chrome both have them; no account needed).
  * The parsing is plain rules, so checklists and flight questions work without any AI.
  */
+import { activeAccount, authedBytes } from "./cloud";
 import type { QuickQuestion } from "@glidepath/flight-engine";
 import type { List } from "./checklists";
 
@@ -103,15 +104,71 @@ const RecCtor = (): (new () => Rec) | null => {
   const w = window as unknown as { SpeechRecognition?: new () => Rec; webkitSpeechRecognition?: new () => Rec };
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 };
-export const canListen = () => typeof window !== "undefined" && !!RecCtor();
+/**
+ * iPad and iPhone Home Screen apps often have no working speech recognition, and some browsers
+ * have none at all. There, the app records what you say and Glidepath AI (Whisper on Cloudflare)
+ * writes it down: it needs a signed-in Glidepath account.
+ */
+const canRecord = () => typeof window !== "undefined" && !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== "undefined" && window.isSecureContext;
+const standaloneIos = () => typeof navigator !== "undefined" && (navigator as unknown as { standalone?: boolean }).standalone === true;
+const useRecorder = () => canRecord() && !!activeAccount() && (!RecCtor() || standaloneIos());
+export const canListen = () => typeof window !== "undefined" && (!!RecCtor() || (canRecord() && !!activeAccount()));
+/** Hands-free listening needs the browser's own recognizer (recording all the time would use the AI allowance). */
+export const canHandsFree = () => typeof window !== "undefined" && !!RecCtor() && !standaloneIos();
+export const voiceNeedsAccount = () => typeof window !== "undefined" && !RecCtor() && canRecord() && !activeAccount();
+
+/** Record until you stop talking (or maxMs), then turn it into text with Glidepath AI. */
+function recordOnce(onHeard?: (partial: string) => void, maxMs = 8000): { done: Promise<string>; cancel: () => void; finish: () => void } {
+  let cancelled = false, manual = false, stopNow: () => void = () => undefined;
+  const done = (async () => {
+    let stream: MediaStream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+    catch { throw new Error("Glidepath isn't allowed to use the microphone. Allow it in Settings for this app."); }
+    const type = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm"].find((t) => MediaRecorder.isTypeSupported?.(t)) ?? "";
+    const rec = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
+    const chunks: Blob[] = [];
+    rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+    // Stop after about a second of quiet once you've started talking.
+    const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    const ac = AC ? new AC() : null, an = ac?.createAnalyser();
+    if (ac && an) { ac.createMediaStreamSource(stream).connect(an); an.fftSize = 1024; }
+    const buf = new Uint8Array(an?.fftSize ?? 0);
+    let spoke = !an, quietSince = 0;
+    const t0 = Date.now();
+    onHeard?.("Listening…");
+    await new Promise<void>((res) => {
+      const finish = () => { clearInterval(tick); if (rec.state !== "inactive") rec.stop(); };
+      stopNow = finish;
+      rec.onstop = () => res();
+      rec.start(250);
+      const tick = setInterval(() => {
+        if (cancelled || Date.now() - t0 > maxMs) return finish();
+        if (!an) return;
+        an.getByteTimeDomainData(buf);
+        let peak = 0; for (const v of buf) peak = Math.max(peak, Math.abs(v - 128));
+        if (peak > 14) { spoke = true; quietSince = 0; } else if (spoke) { quietSince ||= Date.now(); if (Date.now() - quietSince > 1100) finish(); }
+        else if (Date.now() - t0 > 5000) finish();
+      }, 100);
+    });
+    stream.getTracks().forEach((t) => t.stop()); void ac?.close();
+    if (cancelled || (!spoke && !manual)) return "";
+    onHeard?.("Working it out…");
+    const r = await authedBytes<{ text: string }>("/ai/transcribe", new Blob(chunks, { type: rec.mimeType || type || "audio/webm" }));
+    const text = (r.text ?? "").trim();
+    onHeard?.(text);
+    return text;
+  })();
+  return { done, cancel: () => { cancelled = true; stopNow(); }, finish: () => { manual = true; stopNow(); } };
+}
 
 /**
  * Listen once. `onHeard` gets the words as they come in; resolves with the final words, or "" on
  * silence. Rejects with a readable message if the microphone isn't allowed.
  */
-export function listenOnce(onHeard?: (partial: string) => void, maxMs = 8000): { done: Promise<string>; cancel: () => void } {
+export function listenOnce(onHeard?: (partial: string) => void, maxMs = 8000): { done: Promise<string>; cancel: () => void; finish?: () => void } {
+  if (useRecorder()) return recordOnce(onHeard, maxMs);
   const C = RecCtor();
-  if (!C) return { done: Promise.reject(new Error("Voice isn't available in this browser. Tap the answers instead.")), cancel: () => undefined };
+  if (!C) return { done: Promise.reject(new Error(canRecord() ? "Sign in to Glidepath (More → Account) to talk to the Copilot on this device. It's free." : "Voice isn't available in this browser. Tap the answers instead.")), cancel: () => undefined };
   const r = new C();
   r.lang = "en-US"; r.continuous = false; r.interimResults = true; r.maxAlternatives = 1;
   let text = "", settled = false;
@@ -127,10 +184,15 @@ export function listenOnce(onHeard?: (partial: string) => void, maxMs = 8000): {
   };
   r.onerror = (e) => {
     if (settled) return;
-    if (e.error === "not-allowed" || e.error === "service-not-allowed") { settled = true; clearTimeout(timer); fail(new Error("Glidepath isn't allowed to use the microphone. Allow it in your browser's settings for this site.")); }
+    if (e.error === "service-not-allowed" && canRecord() && activeAccount()) {
+      // Home Screen apps on iPad: the browser's recognizer is off; record and transcribe instead.
+      settled = true; clearTimeout(timer);
+      const alt = recordOnce(onHeard, maxMs); alt.done.then(finish, fail);
+    }
+    else if (e.error === "not-allowed" || e.error === "service-not-allowed") { settled = true; clearTimeout(timer); fail(new Error("Glidepath isn't allowed to use the microphone. Allow it in your browser's settings for this site.")); }
     else if (e.error === "no-speech" || e.error === "aborted") end("");
   };
   r.onend = () => end(text);
   try { r.start(); } catch { end(""); }
-  return { done, cancel: () => { try { r.abort(); } catch { /* fine */ } end(""); } };
+  return { done, cancel: () => { try { r.abort(); } catch { /* fine */ } end(""); }, finish: () => { try { r.stop(); } catch { /* fine */ } } };
 }

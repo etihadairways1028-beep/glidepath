@@ -51,7 +51,7 @@ const ls = {
   del(k: string) { try { localStorage.removeItem(k); } catch { /* ignore */ } },
 };
 const tokenKey = (slot: string) => `gp-auth-${slot}`;
-const activeAccount = () => state.accounts.find((a) => a.slot === state.active) ?? null;
+export const activeAccount = () => state.accounts.find((a) => a.slot === state.active) ?? null;
 
 class CloudError extends Error {}
 /** Call the accounts service as the given account (or none). Throws CloudError with a message for people. */
@@ -296,6 +296,26 @@ export async function downloadLink(): Promise<{ url: string | null; error: strin
 // ------------------------------------------------------------------ live link and challenge
 
 /** Calls that need the signed-in pilot. */
+/** POST raw bytes (a voice recording) to the signed-in account. */
+export async function authedBytes<T>(path: string, data: Blob): Promise<T> {
+  const a = activeAccount();
+  if (!a) throw new CloudError("Sign in first (More → Account). It's free.");
+  if (!api) throw new CloudError("Accounts aren't set up yet.");
+  const token = ls.get<string | null>(tokenKey(a.slot), null);
+  let r: Response | null = null;
+  for (const base of bases.length ? bases : [api]) {
+    try {
+      r = await fetch(`${base}${path}`, { method: "POST", headers: { "Content-Type": data.type || "application/octet-stream", ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: data });
+      if (r.status === 404 && base === PROXY && !(r.headers.get("content-type") ?? "").includes("json")) { r = null; continue; }
+      break;
+    } catch { r = null; }
+  }
+  if (!r) throw new CloudError("Couldn't reach the account service. Check your internet connection, then try again.");
+  const j = await r.json().catch(() => ({})) as T & { error?: string };
+  if (!r.ok) throw new CloudError(j.error ?? `The account service said ${r.status}.`);
+  return j;
+}
+
 export async function authed<T>(path: string, method = "GET", body?: unknown): Promise<T> {
   const a = activeAccount();
   if (!a) throw new CloudError("Sign in first (More → Account). It's free.");

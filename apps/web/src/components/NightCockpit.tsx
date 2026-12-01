@@ -31,6 +31,13 @@ export function NightCockpit() {
   );
 }
 
+/** Lets the background airshow (public/flyover.js) know whether it may fly. */
+export function AirshowSwitch() {
+  const on = useSettings().airshow !== false;
+  useEffect(() => { document.documentElement.dataset.airshow = on ? "on" : "off"; }, [on]);
+  return null;
+}
+
 export function NightToggle() {
   const on = !!useSettings().nightRed;
   return (

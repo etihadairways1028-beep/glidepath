@@ -147,6 +147,18 @@ jobs:
           curl -sN -o /tmp/stream.txt -w "HTTP %{http_code}, first byte after %{time_starttransfer}s, done after %{time_total}s\n" -X POST "$U/ai/chat" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{"messages":[{"role":"user","content":"Give me three short tips for a smooth landing."}],"facts":{},"stream":true}'
           head -c 400 /tmp/stream.txt; echo; tail -c 120 /tmp/stream.txt
           grep -q '"t":' /tmp/stream.txt && grep -q '\[DONE\]' /tmp/stream.txt && echo "Streaming works." || echo "::warning::Streaming didn't return text."
+          # Voice on iPad Home Screen apps: a spoken question (iPad records AAC in .m4a, Chrome records webm) to /ai/transcribe.
+          (sudo apt-get install -y -qq espeak-ng >/dev/null 2>&1 || true)
+          if command -v espeak-ng >/dev/null && command -v ffmpeg >/dev/null; then
+            espeak-ng -v en-us -s 150 -w /tmp/q.wav "When do we start down?"
+            ffmpeg -loglevel error -y -i /tmp/q.wav -c:a aac /tmp/q.m4a; ffmpeg -loglevel error -y -i /tmp/q.wav -c:a libopus /tmp/q.webm
+            for f in m4a:audio/mp4 webm:audio/webm; do
+              X=${f%%:*}; T=${f#*:}
+              V=$(curl -s -w " HTTP %{http_code}" -X POST "$U/ai/transcribe" -H "Authorization: Bearer $TOKEN" -H "Content-Type: $T" --data-binary @/tmp/q.$X)
+              echo "Voice ($X): $V"
+              echo "$V" | grep -qi '"text":"[^"]*start' && echo "Voice ($X) works." || echo "::warning::Voice ($X) didn't come back as text."
+            done
+          else echo "::warning::No espeak-ng or ffmpeg on the runner to test voice."; fi
           curl -s -X DELETE "$U/me" -H "Authorization: Bearer $TOKEN" -o /dev/null -w "Cleanup: %{http_code}\n"
           echo "$A" | grep -q '"answer"' && echo "Glidepath AI works." || echo "::warning::Glidepath AI did not answer (see above)."
 
