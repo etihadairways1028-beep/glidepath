@@ -1,7 +1,7 @@
 /** Crews: fly with friends. Your crews, who's flying now, this week's crew route and the crew logbook. */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useCloud } from "../data/cloud";
-import { createCrew, getCrew, joinCrew, leaveCrew, listCrews, noteCrews, removeCrewMember, setCrewEvent, setCrewName, type CrewDetail, type CrewSummary } from "../data/crews";
+import { createCrew, crewChat, endAirline, getCrew, sendCrewMessage, setAirline, setRoute, unsendCrewMessage, type CrewMessage, joinCrew, leaveCrew, listCrews, noteCrews, removeCrewMember, setCrewEvent, setCrewName, type CrewDetail, type CrewSummary } from "../data/crews";
 import { settingsStore, useSettings } from "../data/store";
 import { PHASE_LABEL } from "../data/derive";
 import { Notice } from "../components/ui";
@@ -88,6 +88,8 @@ function CrewView({ id, onBack }: { id: string; onBack: () => void }) {
   const [copied, setCopied] = useState(false);
   const [ev, setEv] = useState<{ dep: string; arr: string } | null>(null);
   const [rename, setRename] = useState<string | null>(null);
+  const [tab, setTab] = useState<"crew" | "chat" | "airline">(() => (sessionStorage.getItem("gp.crewTab") as "crew") || "crew");
+  useEffect(() => { try { sessionStorage.setItem("gp.crewTab", tab); } catch { /* ignore */ } }, [tab]);
   const load = () => getCrew(id).then(setD, (e) => setErr(e.message));
   useEffect(() => { void load(); const t = setInterval(() => void load(), 15_000); return () => clearInterval(t); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [id]);
   const run = async (f: () => Promise<unknown>) => { setBusy(true); setErr(null); try { await f(); await load(); } catch (e) { setErr((e as Error).message); } setBusy(false); };
@@ -125,6 +127,10 @@ function CrewView({ id, onBack }: { id: string; onBack: () => void }) {
       </section>
       {err && <Notice>{err}</Notice>}
 
+      <div className="seg crew-tabs" role="tablist">
+        {([["crew", "Crew"], ["chat", "Chat"], ["airline", d.airline ? `${d.airline.code} airline` : "Airline"]] as const).map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>)}
+      </div>
+      {tab === "chat" ? <CrewChat id={id} /> : tab === "airline" ? <AirlinePanel d={d} busy={busy} run={run} /> : <>
       <section className="glass pad">
         <div className="between"><h2 className="h3" style={{ margin: 0 }}>Flying now</h2>{flying.length > 0 && <a className="btn small" href="#/map">See them on the map</a>}</div>
         {flying.length === 0 ? <p className="muted" style={{ margin: "8px 0 0" }}>Nobody in {d.name} is flying right now. When someone takes off, they show up here and on the Live map in gold.</p> : (
@@ -210,6 +216,117 @@ function CrewView({ id, onBack }: { id: string; onBack: () => void }) {
           <button className="btn small" disabled={busy} onClick={() => { if (confirm(`Leave ${d.name}?${d.owner && d.members.length > 1 ? " The next pilot who joined becomes the owner." : d.members.length === 1 ? " You're the last pilot, so the crew is deleted." : ""}`)) void run(async () => { await leaveCrew(id); onBack(); }); }}>Leave crew</button>
         </div>
       </section>
+      </>}
     </div>
+  );
+}
+
+function CrewChat({ id }: { id: string }) {
+  const [msgs, setMsgs] = useState<CrewMessage[] | null>(null);
+  const [text, setText] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const end = useRef<HTMLDivElement>(null);
+  const load = () => crewChat(id).then((m) => { setMsgs(m); setErr(null); }, (e) => setErr(e.message));
+  useEffect(() => { void load(); const t = setInterval(() => { if (!document.hidden) void load(); }, 6000); return () => clearInterval(t); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [id]);
+  useEffect(() => { end.current?.scrollIntoView({ block: "nearest" }); }, [msgs?.length]);
+  const send = async () => {
+    const b = text.trim(); if (!b) return;
+    setBusy(true);
+    try { await sendCrewMessage(id, b); setText(""); await load(); } catch (e) { setErr((e as Error).message); }
+    setBusy(false);
+  };
+  const time = (t: number) => { const d = new Date(t); return Date.now() - t < 86_400_000 ? d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : d.toLocaleDateString([], { day: "numeric", month: "short" }); };
+  return (
+    <section className="glass pad crew-chat">
+      <div className="crew-msgs">
+        {msgs === null ? <div className="skeleton" style={{ height: 160 }} /> : msgs.length === 0 ? <p className="muted" style={{ margin: 0 }}>No messages yet. Say hello, or ask who's flying tonight.</p> :
+          msgs.map((m) => (
+            <div key={m.id} className={`crew-msg${m.you ? " you" : ""}`}>
+              {!m.you && <b>{m.name}</b>}
+              <p>{m.body}</p>
+              <small className="muted">{time(m.at)}{m.mine && <button className="linkish" onClick={() => { if (confirm("Delete this message for everyone?")) void unsendCrewMessage(id, m.id).then(load, (e) => setErr(e.message)); }}>Delete</button>}</small>
+            </div>
+          ))}
+        <div ref={end} />
+      </div>
+      {err && <Notice>{err}</Notice>}
+      <form className="crew-send" onSubmit={(e) => { e.preventDefault(); void send(); }}>
+        <input className="input" value={text} maxLength={400} placeholder="Message your crew" onChange={(e) => setText(e.target.value)} />
+        <button className="btn primary" disabled={busy || !text.trim()}>Send</button>
+      </form>
+      <p className="faint" style={{ fontSize: 12, margin: "8px 0 0" }}>Only your crew sees these. Messages are kept for 30 days.</p>
+    </section>
+  );
+}
+
+function AirlinePanel({ d, busy, run }: { d: CrewDetail; busy: boolean; run: (f: () => Promise<unknown>) => Promise<void> }) {
+  const a = d.airline;
+  const [code, setCode] = useState(a?.code ?? "");
+  const [hub, setHub] = useState(a?.hub ?? "");
+  const [dep, setDep] = useState(a?.hub ?? ""); const [arr, setArr] = useState("");
+  if (!a) return (
+    <section className="glass pad stack">
+      <div className="eyebrow">Virtual airline</div>
+      <h2 className="h2" style={{ margin: 0 }}>Run {d.name} as an airline</h2>
+      <p className="muted" style={{ margin: 0 }}>Give it a three-letter code and a hub, then add the routes your airline flies. Every flight a pilot flies on those routes (either way round) counts toward their rank, from Cadet to Captain and Chief Pilot.</p>
+      {d.owner ? (
+        <form className="row wrap" style={{ gap: 10, alignItems: "flex-end" }} onSubmit={(e) => { e.preventDefault(); void run(() => setAirline(d.id, code, hub)); }}>
+          <label className="field" style={{ margin: 0, width: 120 }}><span>Airline code</span><input className="input data" maxLength={3} value={code} placeholder="GLX" onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, ""))} /></label>
+          <label className="field" style={{ margin: 0, width: 120 }}><span>Hub (optional)</span><input className="input data" maxLength={4} value={hub} placeholder="OMDB" onChange={(e) => setHub(e.target.value.toUpperCase())} /></label>
+          <button className="btn primary" disabled={busy || code.length !== 3}>Start the airline</button>
+        </form>
+      ) : <p className="muted" style={{ margin: 0 }}>The crew's owner can turn this on.</p>}
+    </section>
+  );
+  return (
+    <>
+      <section className="glass strong pad">
+        <div className="between wrap" style={{ gap: 10 }}>
+          <div><div className="eyebrow">Virtual airline</div><h2 className="h2" style={{ margin: "6px 0 2px" }}><span className="data">{a.code}</span> · {d.name}</h2>
+            <p className="muted" style={{ margin: 0 }}>{a.hub ? `Hub ${a.hub} · ` : ""}{a.routes.length} route{a.routes.length === 1 ? "" : "s"} · {a.totalFlights} airline flight{a.totalFlights === 1 ? "" : "s"}</p></div>
+          <p className="muted" style={{ margin: 0, fontSize: 13, maxWidth: 360 }}>File your SimBrief flights with the callsign {a.code} and a flight number, like {a.code}123.</p>
+        </div>
+      </section>
+      <section className="glass pad">
+        <h2 className="h3" style={{ margin: 0 }}>Pilots and ranks</h2>
+        <ol className="board" style={{ marginTop: 12 }}>
+          {a.roster.map((r, i) => (
+            <li key={i} className={r.you ? "you" : ""}>
+              <span className={`pos data${i < 3 && r.flights ? ` p${i + 1}` : ""}`}>{i + 1}</span>
+              <span className="who"><b>{r.name}{r.you ? " (you)" : ""}</b><small className="muted">{r.rank}{r.next ? ` · ${r.toNext} more to ${r.next}` : ""}</small></span>
+              <span className="fpm data">{r.hours} h</span>
+              <span className="score data">{r.flights}</span>
+            </li>
+          ))}
+        </ol>
+        <p className="faint" style={{ fontSize: 12, margin: "8px 0 0" }}>Flights on the airline's routes since each pilot joined. Ranks: Cadet, Second Officer (5), First Officer (15), Senior First Officer (35), Captain (60), Senior Captain (100), Chief Pilot (200).</p>
+      </section>
+      <section className="glass pad">
+        <h2 className="h3" style={{ margin: 0 }}>Route network</h2>
+        {a.routes.length === 0 ? <p className="muted" style={{ margin: "8px 0 0" }}>No routes yet.{d.owner ? " Add the first one below." : ""}</p> : (
+          <ul className="crew-routes">
+            {a.routes.map((r) => <li key={`${r.dep}-${r.arr}`}><span className="data">{r.dep} ⇄ {r.arr}</span>{d.owner && <button className="btn small" disabled={busy} onClick={() => void run(() => setRoute(d.id, r.dep, r.arr, true))}>Remove</button>}</li>)}
+          </ul>
+        )}
+        {d.owner && (
+          <form className="row wrap" style={{ gap: 8, marginTop: 12, alignItems: "flex-end" }} onSubmit={(e) => { e.preventDefault(); void run(async () => { await setRoute(d.id, dep, arr); setArr(""); }); }}>
+            <label className="field" style={{ margin: 0, width: 110 }}><span>From</span><input className="input data" maxLength={4} value={dep} onChange={(e) => setDep(e.target.value.toUpperCase())} /></label>
+            <label className="field" style={{ margin: 0, width: 110 }}><span>To</span><input className="input data" maxLength={4} value={arr} onChange={(e) => setArr(e.target.value.toUpperCase())} /></label>
+            <button className="btn primary small" disabled={busy || dep.length < 3 || arr.length < 3}>Add route</button>
+          </form>
+        )}
+      </section>
+      {d.owner && (
+        <section className="glass pad between wrap" style={{ gap: 10 }}>
+          <form className="row wrap" style={{ gap: 8, alignItems: "flex-end" }} onSubmit={(e) => { e.preventDefault(); void run(() => setAirline(d.id, code, hub)); }}>
+            <label className="field" style={{ margin: 0, width: 110 }}><span>Code</span><input className="input data" maxLength={3} value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, ""))} /></label>
+            <label className="field" style={{ margin: 0, width: 110 }}><span>Hub</span><input className="input data" maxLength={4} value={hub} onChange={(e) => setHub(e.target.value.toUpperCase())} /></label>
+            <button className="btn small" disabled={busy || code.length !== 3}>Save</button>
+          </form>
+          <button className="btn small" disabled={busy} onClick={() => { if (confirm(`Stop running ${d.name} as an airline? The routes are removed; flights stay in everyone's logbook.`)) void run(() => endAirline(d.id)); }}>Stop the airline</button>
+        </section>
+      )}
+    </>
   );
 }

@@ -69,7 +69,10 @@ import { CareerScreen } from "./screens/CareerScreen";
 import { ChallengeScreen } from "./screens/Challenge";
 import { ApproachVoice } from "./screens/Approach";
 import { CabinChimes } from "./components/CabinChimes";
+import { NightCockpit, NightToggle } from "./components/NightCockpit";
 import { CrewsScreen } from "./screens/Crews";
+import { ScratchpadScreen } from "./screens/Scratchpad";
+import { YearReviewScreen } from "./screens/YearReview";
 import { startCrewShare } from "./data/crews";
 import { initLive } from "./data/live";
 import { reviewApproach } from "@glidepath/flight-engine";
@@ -95,7 +98,7 @@ if (typeof window !== "undefined") {
     requestAnimationFrame(() => { const m = document.getElementById("main"); if (m) m.scrollTop = back ? scrollMemory.get(to) ?? 0 : 0; if (!back) window.scrollTo(0, 0); });
   });
 }
-const TITLES: Record<string, string> = { home: "", map: "Live map", flight: "Flight", remote: "Remote", logbook: "Logbook", review: "Flight review", copilot: "Copilot", charts: "Charts", checklists: "Checklists", briefing: "Briefing", performance: "Performance", approach: "Landing helper", tools: "Pilot tools", cockpit: "EFB", weather: "Weather", airports: "Airports", glance: "Glance", career: "Career", challenge: "Landing challenge", crews: "Crews", account: "Account", settings: "Settings", updates: "Updates", support: "Support" };
+const TITLES: Record<string, string> = { home: "", map: "Live map", flight: "Flight", remote: "Remote", logbook: "Logbook", review: "Flight review", copilot: "Copilot", charts: "Charts", checklists: "Checklists", briefing: "Briefing", performance: "Performance", approach: "Landing helper", tools: "Pilot tools", cockpit: "EFB", weather: "Weather", airports: "Airports", glance: "Glance", career: "Career", challenge: "Landing challenge", crews: "Crews", scratchpad: "Scratchpad", year: "Year in review", account: "Account", settings: "Settings", updates: "Updates", support: "Support" };
 
 /* ---------- hash router (works on GitHub Pages and on the Bridge) ---------- */
 export function useRoute(): string[] {
@@ -180,6 +183,8 @@ const NAV: Array<{ id: string; label: string; icon: () => ReactNode; mobile: boo
   { id: "glance", label: "Glance mode", icon: Icon.expand, mobile: false },
   { id: "career", label: "Career", icon: Icon.career, mobile: false },
   { id: "crews", label: "Crews", icon: Icon.crew, mobile: false },
+  { id: "scratchpad", label: "Scratchpad", icon: Icon.pencil, mobile: false },
+  { id: "year", label: "Year in review", icon: Icon.spark, mobile: false },
   { id: "challenge", label: "Landing challenge", icon: Icon.trophy, mobile: false },
   { id: "account", label: "Account", icon: Icon.person, mobile: false },
   { id: "settings", label: "Settings", icon: Icon.gear, mobile: false },
@@ -254,7 +259,8 @@ export function App() {
       // ?theme=dark|light (used by the website's iPad preview) overrides without saving.
       const forced = new URLSearchParams(location.search).get("theme");
       // Cockpit, Sunset and Neon are dark designs: they always use the dark theme.
-      const theme = currentLook() !== "glass" ? "dark" : forced === "dark" || forced === "light" ? forced : (s.theme ?? "system") === "system" ? (mq.matches ? "light" : "dark") : s.theme;
+      // Night cockpit is red on black: always the dark theme underneath.
+      const theme = currentLook() !== "glass" || s.nightRed ? "dark" : forced === "dark" || forced === "light" ? forced : (s.theme ?? "system") === "system" ? (mq.matches ? "light" : "dark") : s.theme;
       document.documentElement.dataset.theme = theme;
       document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "light" ? "#DCE8F7" : "#03050C");
     };
@@ -262,7 +268,7 @@ export function App() {
     mq.addEventListener("change", apply);
     window.addEventListener("glidepath-look", apply);
     return () => { mq.removeEventListener("change", apply); window.removeEventListener("glidepath-look", apply); };
-  }, [s.theme]);
+  }, [s.theme, s.nightRed]);
 
   // Liquid hover (mouse and Apple Pencil hover): the glass highlight follows the pointer on every
   // glass surface; tiles tilt toward it and buttons lean toward it like a magnet.
@@ -324,6 +330,8 @@ export function App() {
     case "career": body = <CareerScreen />; break;
     case "challenge": body = <ChallengeScreen />; break;
     case "crews": body = <CrewsScreen />; break;
+    case "scratchpad": body = <ScratchpadScreen />; break;
+    case "year": body = <YearReviewScreen />; break;
     case "reset": body = <ResetPassword token={rest[0]} />; break;
     case "glance": body = <Glance />; break;
     case "copilot": body = <CopilotScreen />; break;
@@ -366,6 +374,7 @@ export function App() {
             <a className="v2-pill v2-search" href="#/airports"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg><span>Any airport, any chart</span></a>
             <span className="v2-gap" />
             <SideClock />
+            <NightToggle />
             <a className="v2-pill v2-acct" href="#/account" aria-label="Account and profile picture"><Avatar size={44} /></a>
           </header>
         )}
@@ -376,6 +385,7 @@ export function App() {
           <FirstOfficer />
           <ApproachVoice />
           <CabinChimes />
+          <NightCockpit />
           <FlightCompletePrompt />
           <WhatsNew />
           <div key={screen || "home"} className={`page page-enter${full ? " full" : ""}`}><ScreenGuard where={location.hash || "#/home"}>{body}</ScreenGuard></div>
@@ -386,7 +396,7 @@ export function App() {
           {NAV.filter((n) => n.mobile).map((n) => (
             <a key={n.id} className={`tab${screen === n.id ? " on" : ""}`} href={`#/${n.id}`}>{n.icon()}{n.label === "Live map" ? "Map" : n.label}</a>
           ))}
-          <a className={`tab${["airports", "settings", "glance", "account", "support", "updates", "forgot", "reset", "career", "challenge", "crews", "cockpit", "weather", "checklists", "performance", "approach", "tools", "copilot"].includes(screen ?? "") ? " on" : ""}`} href="#/settings" onClick={(e) => { e.preventDefault(); setLaunch((v) => !v); }} aria-expanded={launch}>{Icon.more()}More</a>
+          <a className={`tab${["airports", "settings", "glance", "account", "support", "updates", "forgot", "reset", "career", "challenge", "crews", "scratchpad", "year", "cockpit", "weather", "checklists", "performance", "approach", "tools", "copilot"].includes(screen ?? "") ? " on" : ""}`} href="#/settings" onClick={(e) => { e.preventDefault(); setLaunch((v) => !v); }} aria-expanded={launch}>{Icon.more()}More</a>
         </nav>
       )}
       {launch && <Launcher onClose={() => setLaunch(false)} />}

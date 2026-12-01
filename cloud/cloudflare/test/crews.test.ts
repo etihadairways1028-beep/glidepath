@@ -34,3 +34,26 @@ describe("crews", () => {
     expect(board.map((e) => [e.pilot, e.rank, e.score])).toEqual([["B", 1, 94], ["A", 2, 94]]);
   });
 });
+
+import { cleanMessage, onNetwork, rankFor } from "../src/crews";
+describe("crew chat and airline mode", () => {
+  it("ranks pilots by flights on the network", () => {
+    expect(rankFor(0)).toEqual({ rank: "Cadet", next: "Second Officer", toNext: 5 });
+    expect(rankFor(15).rank).toBe("First Officer");
+    expect(rankFor(250)).toEqual({ rank: "Chief Pilot", next: null, toNext: null });
+  });
+  it("counts a route flown either way round", () => {
+    const r = [{ dep: "OMDB", arr: "EGLL" }];
+    expect(onNetwork({ dep: "EGLL", arr: "OMDB" }, r)).toBe(true);
+    expect(onNetwork({ dep: "OMDB", arr: "EGLL" }, r)).toBe(true);
+    expect(onNetwork({ dep: "OMDB", arr: "EDDF" }, r)).toBe(false);
+    expect(onNetwork({ dep: null, arr: "EGLL" }, r)).toBe(false);
+  });
+  it("cleans chat messages", () => {
+    expect(cleanMessage("  hi  ")).toBe("hi");
+    expect(cleanMessage("   ")).toBeNull();
+    expect(cleanMessage(5)).toBeNull();
+    expect(cleanMessage("x".repeat(900))!.length).toBe(400);
+    expect(cleanMessage("a\u0007b")).toBe("ab");
+  });
+});

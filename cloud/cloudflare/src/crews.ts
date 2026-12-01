@@ -77,6 +77,23 @@ export function eventBoard(flights: Array<CrewFlight & { uid: string }>, dep: st
 }
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Authorization, Content-Type", "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS", "Access-Control-Max-Age": "86400" };
+/** Airline ranks by flights flown on the airline's network. */
+export const RANKS: Array<[number, string]> = [[0, "Cadet"], [5, "Second Officer"], [15, "First Officer"], [35, "Senior First Officer"], [60, "Captain"], [100, "Senior Captain"], [200, "Chief Pilot"]];
+export function rankFor(flights: number): { rank: string; next: string | null; toNext: number | null } {
+  let i = 0; for (let k = 0; k < RANKS.length; k++) if (flights >= RANKS[k]![0]) i = k;
+  const nx = RANKS[i + 1];
+  return { rank: RANKS[i]![1], next: nx ? nx[1] : null, toNext: nx ? nx[0] - flights : null };
+}
+/** A flight counts for the airline when it flies one of its routes, either way round. */
+export function onNetwork(f: { dep: string | null; arr: string | null }, routes: Array<{ dep: string; arr: string }>): boolean {
+  return !!f.dep && !!f.arr && routes.some((r) => (r.dep === f.dep && r.arr === f.arr) || (r.dep === f.arr && r.arr === f.dep));
+}
+export function cleanMessage(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  const t = v.replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, "").replace(/\s+\n/g, "\n").trim().slice(0, 400);
+  return t.length ? t : null;
+}
+
 const json = (status: number, b: unknown) => new Response(JSON.stringify(b), { status, headers: { ...CORS, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
 const fail = (status: number, error: string) => json(status, { error });
 
@@ -197,6 +214,54 @@ export async function crewRoute(p: string, req: Request, db: D1, user: User, rea
     await db.prepare("DELETE FROM crew_members WHERE crew_id = ? AND user_id = ?").bind(id, uid).run();
     return json(200, { ok: true });
   }
+  if (sub === "/chat" && req.method === "GET") {
+    const after = Number(new URL(req.url).searchParams.get("after") ?? 0) || 0;
+    const { results } = await db.prepare(
+      "SELECT id, user_id AS uid, name, body, at FROM crew_messages WHERE crew_id = ? AND id > ? ORDER BY id DESC LIMIT 80",
+    ).bind(id, after).all<{ id: number; uid: string; name: string; body: string; at: number }>();
+    return json(200, { messages: results.reverse().map((r) => ({ id: r.id, name: r.name, body: r.body, at: r.at, you: r.uid === user.id, mine: r.uid === user.id || owner })) });
+  }
+  if (sub === "/chat" && req.method === "POST") {
+    const b = await readBody();
+    const body = cleanMessage(b?.body);
+    if (!body) return fail(400, "Write a message first.");
+    const last = await db.prepare("SELECT at FROM crew_messages WHERE crew_id = ? AND user_id = ? ORDER BY id DESC LIMIT 1").bind(id, user.id).first<{ at: number }>();
+    if (last && Date.now() - last.at < 1500) return fail(429, "One moment between messages.");
+    const me = await db.prepare("SELECT name FROM crew_members WHERE crew_id = ? AND user_id = ?").bind(id, user.id).first<{ name: string }>();
+    await db.batch([
+      db.prepare("INSERT INTO crew_messages (crew_id, user_id, name, body, at) VALUES (?, ?, ?, ?, ?)").bind(id, user.id, me?.name ?? "Pilot", body, Date.now()),
+      db.prepare("DELETE FROM crew_messages WHERE crew_id = ? AND at < ?").bind(id, Date.now() - 30 * 86_400_000),
+    ]);
+    return json(200, { ok: true });
+  }
+  if (sub === "/unsend" && req.method === "POST") {
+    const mid = Number((await readBody())?.id);
+    if (!Number.isInteger(mid)) return fail(400, "Pick a message.");
+    await db.prepare(`DELETE FROM crew_messages WHERE crew_id = ? AND id = ?${owner ? "" : " AND user_id = ?"}`).bind(...(owner ? [id, mid] : [id, mid, user.id])).run();
+    return json(200, { ok: true });
+  }
+  if (sub === "/airline" && req.method === "POST") {
+    if (!owner) return fail(403, "Only the crew's owner sets up the airline.");
+    const b = await readBody();
+    if (b?.off === true) { await db.batch([db.prepare("DELETE FROM crew_airline WHERE crew_id = ?").bind(id), db.prepare("DELETE FROM crew_routes WHERE crew_id = ?").bind(id)]); return json(200, { ok: true }); }
+    const code = typeof b?.code === "string" && /^[A-Z]{3}$/i.test(b.code.trim()) ? b.code.trim().toUpperCase() : null;
+    if (!code) return fail(400, "An airline code is three letters, like GLX.");
+    const hub = b?.hub == null || b.hub === "" ? null : icao(b.hub);
+    if (b?.hub && !hub) return fail(400, "The hub is an ICAO code, like OMDB.");
+    await db.prepare("INSERT OR REPLACE INTO crew_airline (crew_id, code, hub, updated_at) VALUES (?, ?, ?, ?)").bind(id, code, hub, Date.now()).run();
+    return json(200, { ok: true });
+  }
+  if (sub === "/routes" && req.method === "POST") {
+    if (!owner) return fail(403, "Only the crew's owner changes the routes.");
+    const b = await readBody();
+    const dep = icao(b?.dep), arr = icao(b?.arr);
+    if (!dep || !arr || dep === arr) return fail(400, "Use two different ICAO codes, like OMDB and EGLL.");
+    if (b?.remove === true) { await db.prepare("DELETE FROM crew_routes WHERE crew_id = ? AND ((dep = ? AND arr = ?) OR (dep = ? AND arr = ?))").bind(id, dep, arr, arr, dep).run(); return json(200, { ok: true }); }
+    const n = await db.prepare("SELECT COUNT(*) AS n FROM crew_routes WHERE crew_id = ?").bind(id).first<{ n: number }>();
+    if ((n?.n ?? 0) >= 80) return fail(400, "An airline can have up to 80 routes.");
+    await db.prepare("INSERT OR IGNORE INTO crew_routes (crew_id, dep, arr) VALUES (?, ?, ?)").bind(id, dep, arr).run();
+    return json(200, { ok: true });
+  }
   if (sub !== "" || req.method !== "GET") return fail(404, "Not found.");
 
   const { results: members } = await db.prepare(
@@ -220,6 +285,32 @@ export async function crewRoute(p: string, req: Request, db: D1, user: User, rea
   ).bind(since, ...ids).all<{ uid: string; summary: string }>() : { results: [] as Array<{ uid: string; summary: string }> };
   const flights = rows.map((r) => { const f = crewFlight(r.summary, names.get(r.uid) ?? "Pilot", r.uid === user.id); return f ? { ...f, uid: r.uid } : null; }).filter((f): f is CrewFlight & { uid: string } => !!f);
 
+  // Airline mode: the network, and each pilot's flights on it since they joined.
+  const airlineRow = await db.prepare("SELECT code, hub FROM crew_airline WHERE crew_id = ?").bind(id).first<{ code: string; hub: string | null }>();
+  let airline: unknown = null;
+  if (airlineRow) {
+    const { results: routes } = await db.prepare("SELECT dep, arr FROM crew_routes WHERE crew_id = ? ORDER BY dep, arr").bind(id).all<{ dep: string; arr: string }>();
+    const { results: joined } = await db.prepare("SELECT user_id AS uid, joined_at FROM crew_members WHERE crew_id = ?").bind(id).all<{ uid: string; joined_at: number }>();
+    const since = Math.min(...joined.map((j) => j.joined_at), now);
+    const { results: all } = ids.length ? await db.prepare(
+      `SELECT user_id AS uid, summary FROM flights WHERE status = 'completed' AND off_block_at >= ? AND user_id IN (${ph}) ORDER BY off_block_at DESC LIMIT 3000`,
+    ).bind(since, ...ids).all<{ uid: string; summary: string }>() : { results: [] as Array<{ uid: string; summary: string }> };
+    const joinedAt = new Map(joined.map((j) => [j.uid, j.joined_at]));
+    const per = new Map<string, { flights: number; minutes: number; scores: number[] }>();
+    for (const r of all) {
+      const f = crewFlight(r.summary, "", false);
+      if (!f || f.at < (joinedAt.get(r.uid) ?? 0) || !onNetwork(f, routes)) continue;
+      const p = per.get(r.uid) ?? { flights: 0, minutes: 0, scores: [] };
+      p.flights++; p.minutes += f.minutes ?? 0; if (f.score !== null) p.scores.push(f.score);
+      per.set(r.uid, p);
+    }
+    const roster = members.map((m) => {
+      const p = per.get(m.uid) ?? { flights: 0, minutes: 0, scores: [] };
+      return { name: m.name, you: m.uid === user.id, flights: p.flights, hours: Math.round(p.minutes / 6) / 10, avgScore: p.scores.length ? Math.round(p.scores.reduce((a, b) => a + b, 0) / p.scores.length) : null, ...rankFor(p.flights) };
+    }).sort((a, b) => b.flights - a.flights || b.hours - a.hours);
+    airline = { code: airlineRow.code, hub: airlineRow.hub, routes, roster, totalFlights: roster.reduce((a, r) => a + r.flights, 0) };
+  }
+
   const [dep, arr] = crew.event_week === week.key && crew.event_dep && crew.event_arr ? [crew.event_dep, crew.event_arr] : suggestedEvent(id, week.key);
   const inWeek = flights.filter((f) => f.at >= week.from && f.at < week.to);
   return json(200, {
@@ -227,6 +318,7 @@ export async function crewRoute(p: string, req: Request, db: D1, user: User, rea
     members: owner ? outMembers : outMembers.map(({ ref: _r, ...m }) => m),
     event: { week: week.key, endsAt: week.to, dep, arr, picked: crew.event_week === week.key, board: eventBoard(inWeek, dep, arr) },
     logbook: flights.slice(0, 40).map(({ uid: _u, ...f }) => f),
+    airline,
     stats: { flightsThisWeek: inWeek.length, hoursThisWeek: Math.round(inWeek.reduce((s, f) => s + (f.minutes ?? 0), 0) / 6) / 10 },
   });
 }

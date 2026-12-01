@@ -1,3 +1,4 @@
+import { download, toGpx, toKml, trackFileName } from "../data/trackExport";
 import { ShareCardButton } from "../components/ShareCard";
 import { PilotCardButton } from "../components/PilotCard";
 import { ReplayVideo } from "../components/ReplayVideo";
@@ -256,6 +257,8 @@ export function FlightDetail({ id, review }: { id: string; review?: boolean }) {
           {flight.simulator.source === "replay" && <span className="pill demo"><span className="dot" />Demo</span>}
           <span className="pill">{flight.status === "completed" ? "Completed" : flight.status === "incomplete" ? "Incomplete" : "In progress"}</span>
           <ShareCardButton flight={flight} track={trail} />
+          {trail.length > 1 && <button className="btn small" title="A 3D track of this flight for Google Earth" onClick={() => download(trackFileName(flight, "kml"), toKml(flight, trail), "application/vnd.google-earth.kml+xml")}>Google Earth (.KML)</button>}
+          {trail.length > 1 && <button className="btn small" title="This flight's track as GPX" onClick={() => download(trackFileName(flight, "gpx"), toGpx(flight, trail), "application/gpx+xml")}>.GPX</button>}
         </div>
       </div>
       <AircraftHero icaoType={flight.aircraft?.icaoType ?? flight.plan?.aircraftIcao} title={flight.aircraft?.title}>

@@ -56,6 +56,10 @@ export interface Settings {
   crewShare: boolean;
   /** Airliner cabin chimes at take-off, 10,000 ft, top of descent, landing and the gate. */
   cabinChimes: boolean;
+  /** Night cockpit: the screen turns red and dim. */
+  nightRed?: boolean;
+  /** How much darker night cockpit makes the screen, 0 to 75 (%). */
+  nightDim?: number;
   fuelUnit: "kg" | "lb";
   accent: "glideslope" | "aurora" | "ice";
   theme: "system" | "dark" | "light";

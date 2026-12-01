@@ -183,6 +183,11 @@ export function SettingsScreen() {
               <input className="lg-range" type="range" min={0} max={100} step={5} value={s.glassLevel ?? 95} disabled={s.reduceTransparency} aria-label="Liquid Glass strength" onChange={(e) => settingsStore.set({ glassLevel: Number(e.target.value) })} />
               <div className="between faint" style={{ fontSize: 12 }}><span>Frosted</span><span>Crystal clear</span></div>
             </div>
+            <label className="between" style={{ padding: "8px 0" }}><span>Night cockpit (red, dim screen)</span><input className="switch" type="checkbox" checked={!!s.nightRed} onChange={(e) => settingsStore.set({ nightRed: e.target.checked })} /></label>
+            {s.nightRed && <div style={{ padding: "4px 0 8px" }}>
+              <div className="between"><span>Night cockpit dimming</span><b className="data">{s.nightDim ?? 35}%</b></div>
+              <input className="lg-range" type="range" min={0} max={75} step={5} value={s.nightDim ?? 35} aria-label="Night cockpit dimming" onChange={(e) => settingsStore.set({ nightDim: Number(e.target.value) })} />
+            </div>}
             <label className="between" style={{ padding: "8px 0" }}><span>Reduce transparency</span><input className="switch" type="checkbox" checked={s.reduceTransparency} onChange={(e) => settingsStore.set({ reduceTransparency: e.target.checked })} /></label>
           </Section>
           <EmailsInSettings />

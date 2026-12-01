@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 import { Icon } from "./ui";
 
-export const APP_VERSION = "1.11.0";
+export const APP_VERSION = "1.12.0";
 /** What people call this release. The number above is the build that updates follow. */
 export const LAUNCH_NAME = "1.0";
 export const versionLabel = (v: string) => (v === "1.7.0" ? `${LAUNCH_NAME} · launch` : v);
@@ -15,6 +15,9 @@ const KEY = "glidepath.seenVersion";
 export type WnIcon = "map" | "flight" | "remote" | "book" | "gear" | "spark" | "download" | "search" | "tower" | "cloud" | "layers" | "target" | "headset";
 export interface WnItem { v: string; ic: WnIcon; t: string; d: string }
 export const WHATS_NEW: WnItem[] = [
+  { v: "1.12.0", ic: "tower", t: "Scratchpad and chronometer", d: "More → Scratchpad: copy your clearance (C R A F T) and the ATIS, typed or with the Pencil, and Glidepath checks the frequency you wrote is tuned in the sim. Pilot tools has a chronometer for holds and timed approaches, and a flight timer from take-off." },
+  { v: "1.12.0", ic: "map", t: "Crew chat and virtual airlines", d: "Crews now have a chat, and an owner can run the crew as an airline: a three-letter code, a hub, a route network, and ranks from Cadet to Chief Pilot for flights flown on it." },
+  { v: "1.12.0", ic: "spark", t: "Your year in review, Google Earth and night cockpit", d: "More → Year in review shows your year of flying and makes a picture to share. Any flight with a track exports to Google Earth (.KML) or .GPX from the Logbook. And the moon button at the top turns the screen red and dim for flying with the lights off." },
   { v: "1.11.0", ic: "map", t: "Crews: fly with friends", d: "Make a crew in More → Crews and send your friends its code. While you fly, you see each other on the Live map in gold. Every week your crew gets one route to fly, ranked by landing, and a shared logbook of everyone's flights." },
   { v: "1.11.0", ic: "tower", t: "Taxi route to your gate", d: "In the airport diagram, pick your gate and a green line shows the way along the sim's own taxiways, with the taxiways to follow (\"Taxi via A C D\"). A suggestion only: ATC's route always wins." },
   { v: "1.11.0", ic: "headset", t: "The First Officer calls the approach", d: "With the First Officer on, you hear \"one thousand, stable\", \"minimums\" and glidepath warnings on any screen, and it reads out top of descent. Plus optional cabin chimes, and Briefing → Send to MSFS saves your SimBrief plan as a .PLN file the world map can load (needs Bridge 1.8.0)." },

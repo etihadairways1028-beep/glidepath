@@ -16,7 +16,18 @@ export interface CrewDetail {
   id: string; name: string; code: string; owner: boolean; members: CrewMember[];
   event: { week: string; endsAt: number; dep: string; arr: string; picked: boolean; board: CrewFlight[] };
   logbook: CrewFlight[]; stats: { flightsThisWeek: number; hoursThisWeek: number };
+  airline: CrewAirline | null;
 }
+export interface CrewAirline { code: string; hub: string | null; routes: Array<{ dep: string; arr: string }>; totalFlights: number;
+  roster: Array<{ name: string; you: boolean; flights: number; hours: number; avgScore: number | null; rank: string; next: string | null; toNext: number | null }> }
+export interface CrewMessage { id: number; name: string; body: string; at: number; you: boolean; mine: boolean }
+
+export const crewChat = (id: string, after = 0) => authed<{ messages: CrewMessage[] }>(`/crews/${id}/chat?after=${after}`).then((r) => r.messages);
+export const sendCrewMessage = (id: string, body: string) => authed(`/crews/${id}/chat`, "POST", { body });
+export const unsendCrewMessage = (id: string, mid: number) => authed(`/crews/${id}/unsend`, "POST", { id: mid });
+export const setAirline = (id: string, code: string, hub: string) => authed(`/crews/${id}/airline`, "POST", { code, hub });
+export const endAirline = (id: string) => authed(`/crews/${id}/airline`, "POST", { off: true });
+export const setRoute = (id: string, dep: string, arr: string, remove = false) => authed(`/crews/${id}/routes`, "POST", { dep, arr, remove });
 
 export const listCrews = () => authed<{ crews: CrewSummary[] }>("/crews").then((r) => r.crews);
 export const getCrew = (id: string) => authed<CrewDetail>(`/crews/${id}`);

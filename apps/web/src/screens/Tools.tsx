@@ -4,6 +4,7 @@
  */
 import { useEffect, useState } from "react";
 import { useLive } from "../data/derive";
+import { Chrono } from "../components/Chrono";
 
 const n = (s: string) => { const v = Number(String(s).replace(",", ".")); return Number.isFinite(v) ? v : null; };
 const r0 = (v: number) => Math.round(v).toLocaleString("en-US");
@@ -156,7 +157,7 @@ export function ToolsScreen() {
     <>
       <div className="page-head"><div><h1 className="title">Pilot tools</h1><p className="muted" style={{ margin: "4px 0 0" }}>Quick calculators. They work offline, and each one shows its formula.</p></div></div>
       <div className="tl-grid">
-        <Clocks /><Crosswind /><Descent /><Glidepath /><Fuel /><Convert />
+        <Clocks /><Chrono /><Crosswind /><Descent /><Glidepath /><Fuel /><Convert />
       </div>
     </>
   );

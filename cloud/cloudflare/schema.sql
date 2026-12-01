@@ -170,3 +170,27 @@ CREATE TABLE IF NOT EXISTS crew_live (
   data TEXT NOT NULL,
   updated_at INTEGER NOT NULL
 );
+
+-- Crew chat: short messages inside a crew, kept 30 days.
+CREATE TABLE IF NOT EXISTS crew_messages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  crew_id TEXT NOT NULL REFERENCES crews(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  body TEXT NOT NULL,
+  at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS crew_messages_crew ON crew_messages(crew_id, id);
+-- Virtual airline mode: a crew run as an airline, with a three-letter code, a hub and a route network.
+CREATE TABLE IF NOT EXISTS crew_airline (
+  crew_id TEXT PRIMARY KEY REFERENCES crews(id) ON DELETE CASCADE,
+  code TEXT NOT NULL,
+  hub TEXT,
+  updated_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS crew_routes (
+  crew_id TEXT NOT NULL REFERENCES crews(id) ON DELETE CASCADE,
+  dep TEXT NOT NULL,
+  arr TEXT NOT NULL,
+  PRIMARY KEY (crew_id, dep, arr)
+);
