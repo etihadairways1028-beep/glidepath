@@ -537,3 +537,28 @@ html[data-theme="light"] .g4.sub4 .legal p, html[data-theme="light"] .g4.sub4 .l
 .g4 .wordmark { display: none !important; }
 .g4.sub4:not(.narrow) main { width: min(1180px, 100%) !important; margin: 0 auto !important; padding: 0 24px !important; box-sizing: border-box; }
 .g4 .scroll-bar { background: #5b8def !important; height: 2px; }
+
+/* ---------- Hero: tappable screens ---------- */
+.g4 .ap-live { position: absolute; inset: 0; }
+.g4 .ap-phone .ap-live { top: 6.2%; bottom: auto; aspect-ratio: 640 / 1385; width: 100%; }
+.g4 .ap-live img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .45s ease; }
+.g4 .ap-phone .ap-live img { object-fit: cover; object-position: top; }
+.g4 .ap-live img.on { opacity: 1; }
+.g4 .ap-tabs { position: absolute; inset: 0; z-index: 4; }
+.g4 .ap-tab { position: absolute; padding: 0; border: 0; background: transparent; border-radius: 999px; cursor: pointer; transform: translateZ(0); }
+.g4 .ap-tab:hover { background: rgba(255,255,255,.14); box-shadow: inset 0 0 0 1px rgba(255,255,255,.35), 0 0 18px rgba(140,180,255,.45); }
+.g4 .ap-tab:focus-visible { outline: 2px solid #8ab4ff; outline-offset: 2px; }
+.g4 .ap-tab:active { transform: scale(.92); }
+/* a soft ring on the iPad's tabs until someone taps one */
+.g4 .ap-stage:not(.touched) #ap-pad-screen .ap-tab[data-k="map"]::after { content: ""; position: absolute; inset: -2px; border-radius: inherit; box-shadow: 0 0 0 0 rgba(140,180,255,.6); animation: apNudge 2.4s ease-out infinite; }
+@keyframes apNudge { 0% { box-shadow: 0 0 0 0 rgba(140,180,255,.55); } 70%, 100% { box-shadow: 0 0 0 12px rgba(140,180,255,0); } }
+.g4 .ap-hint { position: absolute; left: 0; right: 0; bottom: -30px; margin: 0; text-align: center; font-size: 13px; color: rgba(235,240,250,.7); transition: opacity .4s; }
+.g4 .ap-hint.done { opacity: 0; }
+html[data-theme="light"] .g4 .ap-hint { color: rgba(20,30,50,.7); }
+/* keep the whole iPhone on screen */
+@media (min-width: 981px) { .g4 .hero4-grid .ap-stage { margin: 0 0 0 -10px !important; } }
+.g4 .ap-phone { width: 25%; right: 1%; }
+@media (prefers-reduced-motion: reduce) { .g4 .ap-tab::after { animation: none !important; } }
+.g4 .ap-phone .ap-live img { top: 0 !important; height: 100% !important; bottom: 0 !important; }
+.g4 .ap-chip-a { left: 5% !important; bottom: 24% !important; }
+@media (max-width: 980px) { .g4 .ap-chip-a { left: 2% !important; } .g4 .ap-hint { bottom: -24px; font-size: 12px; } }
