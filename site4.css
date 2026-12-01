@@ -407,3 +407,41 @@ html[data-theme="light"] .g4 :is(.nav, .transcript, .ticks, .nots, .steps li, .d
   .g4 :is(.transcript, .ticks, .nots, .steps li, .dl, .faq-list details, .share figure.plain, .row-text, .works) { -webkit-backdrop-filter: blur(12px) saturate(170%) !important; backdrop-filter: blur(12px) saturate(170%) !important; }
 }
 .g4 .nav { position: relative; isolation: isolate; }
+
+/* ================= Motion ================= */
+/* the sky behind the glass drifts slowly */
+html:has(body.g4)::before { inset: -6%; animation: g4sky 60s ease-in-out infinite alternate; will-change: transform; }
+@keyframes g4sky { 0% { transform: scale(1) translate(0, 0); } 50% { transform: scale(1.08) translate(-2%, 1.5%); } 100% { transform: scale(1.04) translate(2%, -1%); } }
+/* hero: words rise in, the devices glide up and keep floating */
+.g4 .hero4-copy > * { animation: g4rise .9s cubic-bezier(.2,.9,.25,1) both; }
+.g4 .hero4-copy > :nth-child(2) { animation-delay: .08s; } .g4 .hero4-copy > :nth-child(3) { animation-delay: .16s; }
+.g4 .hero4-copy > :nth-child(4) { animation-delay: .24s; } .g4 .hero4-copy > :nth-child(5) { animation-delay: .32s; }
+@keyframes g4rise { from { opacity: 0; transform: translateY(26px); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+.g4 .ap-stage { animation: g4in 1.3s .15s cubic-bezier(.2,.9,.25,1) both; }
+@keyframes g4in { from { opacity: 0; transform: translateY(60px) scale(.94); } to { opacity: 1; transform: none; } }
+.g4 .ap-pad { animation: g4bob 8s ease-in-out infinite; }
+.g4 .ap-phone { animation: g4bob2 7s -2s ease-in-out infinite; }
+@keyframes g4bob { 0%,100% { translate: 0 0; } 50% { translate: 0 -10px; } }
+@keyframes g4bob2 { 0%,100% { translate: 0 0; } 50% { translate: 0 -16px; } }
+/* sections: glass panes rise out of a blur, one after another */
+.g4 .reveal { transform: translateY(40px) scale(.98); filter: blur(10px); transition: opacity .9s ease, transform 1s cubic-bezier(.2,.9,.25,1), filter .9s ease; }
+.g4 .reveal.in { filter: none; }
+.g4 .reveal :is(.ticks > li, .nots > li, .steps > li, .transcript li, .faq-list details) { opacity: 0; transform: translateY(22px) scale(.97); transition: opacity .6s ease, transform .8s cubic-bezier(.2,1.3,.4,1); transition-delay: calc(var(--i, 0) * 70ms + 150ms); }
+.g4 .reveal.in :is(.ticks > li, .nots > li, .steps > li, .transcript li, .faq-list details) { opacity: 1; transform: none; }
+.g4 .reveal.in .steps > li:hover { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-4px) scale(1.01); }
+/* screenshots tip back into place as they arrive */
+.g4 .row.reveal .pad { transform: perspective(1400px) rotateY(-14deg) rotateX(6deg) translateX(30px); transition: transform 1.2s cubic-bezier(.2,.9,.25,1) .1s; }
+.g4 .row.flip.reveal .pad { transform: perspective(1400px) rotateY(14deg) rotateX(6deg) translateX(-30px); }
+.g4 .row.reveal.in .pad { transform: none; }
+/* a shine sweeps across each screen once it lands */
+.g4 .pad .pad-screen::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,.22) 50%, transparent 65%); transform: translateX(-120%); }
+.g4 .reveal.in .pad .pad-screen::after { animation: g4shine 1.6s .7s ease both; }
+@keyframes g4shine { to { transform: translateX(120%); } }
+/* the eyebrow line draws itself */
+.g4 .sec-head .eyebrow { display: inline-block; position: relative; }
+.g4 .sec-head .eyebrow::after { content: ""; position: absolute; left: 0; bottom: -4px; height: 2px; width: 100%; background: linear-gradient(90deg, #5b8def, rgba(91,141,239,0)); transform: scaleX(0); transform-origin: left; transition: transform .9s .3s cubic-bezier(.2,.9,.25,1); }
+.g4 .sec-head.in .eyebrow::after { transform: scaleX(1); }
+@media (prefers-reduced-motion: reduce) {
+  html:has(body.g4)::before, .g4 .hero4-copy > *, .g4 .ap-stage, .g4 .ap-pad, .g4 .ap-phone { animation: none !important; }
+  .g4 .reveal, .g4 .reveal * { filter: none !important; transform: none !important; opacity: 1 !important; transition: none !important; }
+}
