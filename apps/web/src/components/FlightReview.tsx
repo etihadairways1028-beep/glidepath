@@ -151,7 +151,7 @@ export function ReviewScore({ flight, frames }: { flight: FlightSummary; frames:
         </div>
       )}
       <div className="rv-ask">
-        <button className="btn" onClick={() => askCopilot("How do I improve on this flight?", coachQuestion(flight, r), builtinCoach(r))}><span aria-hidden="true">✦ </span>How do I improve?</button>
+        <button className="btn" onClick={() => askCopilot("How do I improve on this flight?", coachQuestion(flight, r), builtinCoach(r))}>How do I improve?</button>
         <span className="faint">Copilot coaches you through this flight's weakest part.</span>
       </div>
     </section>

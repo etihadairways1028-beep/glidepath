@@ -764,3 +764,7 @@ html:root[data-theme="light"]:not([data-look]) main :is(.glass:not(.tabbar):not(
 html:root[data-theme="light"]:not([data-look]) main :is(.glass, .b-card, .b-tile) :is(.muted, .faint, small, .field > span, .k, .tl-sub, .eyebrow) { color: #36415a !important; }
 html:root[data-theme="light"]:not([data-look]) main :is(.glass, .b-card, .b-tile) { color: #0d1424; }
 html:root[data-theme="light"]:not([data-look]) main > .stack > :is(p.muted, p.faint), html:root[data-theme="light"]:not([data-look]) main .title + p { color: #23304a !important; text-shadow: 0 0 10px rgba(255,255,255,.8); }
+/* Support topics: line icons in a small glass tile (no emoji) */
+.sup-topic .ic { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; margin-bottom: 6px; color: #fff;
+  background: linear-gradient(180deg, rgba(120,170,255,.42), rgba(70,120,230,.26)); box-shadow: inset 0 1px 0 rgba(255,255,255,.45); }
+html:root[data-theme="light"] .sup-topic .ic { color: #1d4ed8; background: linear-gradient(180deg, rgba(255,255,255,.9), rgba(220,232,250,.7)); }

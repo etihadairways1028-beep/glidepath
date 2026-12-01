@@ -277,7 +277,7 @@ export function CopilotScreen() {
               <button key={q.id} className="chip-btn" onClick={() => void ask(q.label, q.id)} disabled={!live.flight}>{q.label}</button>
             ))}
             {aiReady && (live.flight ? AI_FLIGHT_PROMPTS : AI_HELP_PROMPTS).map((t) => (
-              <button key={t} className="chip-btn ai" onClick={() => void ask(t)} disabled={busy}><span aria-hidden="true">✦ </span>{t}</button>
+              <button key={t} className="chip-btn ai" onClick={() => void ask(t)} disabled={busy}>{t}</button>
             ))}
           </div>
           <form className="composer" onSubmit={(e) => { e.preventDefault(); void ask(input); }}>
