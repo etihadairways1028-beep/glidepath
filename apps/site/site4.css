@@ -320,3 +320,51 @@ html .g4 .ap-chip span { color: rgba(255,255,255,.82) !important; }
 .g4 .ap-chip b em { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 8px; background: #2fb862; color: #fff; font-size: 12px; font-weight: 700; vertical-align: 1px; }
 html .g4 .hero4 .btn.primary, html[data-theme="light"] .g4 .hero4 .btn.primary { background: linear-gradient(180deg, #ffffff, #e9edf3) !important; color: #0b0e14 !important; }
 html[data-theme="light"] .g4 .hero4 .btn.glassbtn { color: #fff !important; }
+
+/* ================= Liquid glass, everywhere below the hero =================
+   A soft, dim picture of the sky sits fixed behind the page so the glass has
+   something to bend; every card, list and button is a pane of clear glass with
+   a lit rim, a light that follows the pointer inside it, and (Chrome, Edge) a
+   real refracting lens. */
+html:has(body.g4)::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: url(assets/shots/glass-bg.webp) center / cover no-repeat; opacity: .5; }
+html[data-theme="light"]:has(body.g4)::before { opacity: .16; filter: invert(1) hue-rotate(180deg) saturate(.6); }
+.g4 { --glass: linear-gradient(180deg, rgba(255,255,255,.085), rgba(255,255,255,.025));
+  --glass-rim: inset 0 1px 0 rgba(255,255,255,.28), inset 0 -1px 0 rgba(255,255,255,.06), inset 0 0 0 1px rgba(255,255,255,.09), 0 24px 50px -30px rgba(0,0,0,.7); }
+html[data-theme="light"] .g4 { --glass: linear-gradient(180deg, rgba(255,255,255,.75), rgba(255,255,255,.45));
+  --glass-rim: inset 0 1px 0 #fff, inset 0 0 0 1px rgba(20,30,50,.08), 0 24px 50px -32px rgba(20,30,50,.35); }
+
+.g4 :is(.transcript, .ticks, .nots, .steps li, .dl, .faq-list details, .share figure.plain, .works, .row-text) {
+  position: relative; isolation: isolate; background: var(--glass) !important; border: 0 !important; box-shadow: var(--glass-rim) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(160%) !important; backdrop-filter: blur(18px) saturate(160%) !important; }
+.g4 :is(.ticks, .nots) { padding: 22px 24px 22px 44px !important; border-radius: 20px; }
+.g4 .transcript, .g4 .dl { border-radius: 24px !important; }
+.g4 .steps { gap: 18px; }
+.g4 .steps li { padding: 24px !important; border-radius: 20px; }
+.g4 .faq-list { gap: 10px; }
+.g4 .faq-list details { border-radius: 18px !important; padding: 0 22px !important; }
+.g4 .share figure.plain { padding: 12px; border-radius: 22px; margin: 0; }
+.g4 .share figure.plain img { border-radius: 12px; }
+.g4 .share figure.plain figcaption { padding: 12px 8px 6px; }
+.g4 .works { display: inline-block; padding: 14px 22px; border-radius: 999px; }
+.g4 .shot-hero .wrap { text-align: center; }
+.g4 .row-text { padding: 30px 32px; border-radius: 24px; }
+@media (max-width: 860px) { .g4 .row-text { padding: 22px; } .g4 .works { border-radius: 22px; } }
+
+/* the light inside the glass follows the pointer */
+.g4 :is(.transcript, .ticks, .nots, .steps li, .dl, .faq-list details, .share figure.plain, .row-text, .btn, .theme-btn)::after {
+  content: "" !important; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 1; opacity: 0; transition: opacity .35s;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%), rgba(255,255,255,.13), transparent 60%); }
+.g4 :is(.transcript, .ticks, .nots, .steps li, .dl, .faq-list details, .share figure.plain, .row-text, .btn, .theme-btn):hover::after { opacity: 1; }
+.g4 :is(.steps li, .ticks, .nots, .share figure.plain, .row-text) { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .5s cubic-bezier(.2,.9,.25,1); }
+
+/* buttons: clear glass pills */
+.g4 .btn:not(.primary), .g4 .theme-btn, .g4 .nav .signin, .g4 .try-start { position: relative; overflow: hidden; border: 0 !important; color: var(--ink);
+  background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.04)) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 -1px 0 rgba(255,255,255,.08), inset 0 0 0 1px rgba(255,255,255,.14), 0 10px 24px -14px rgba(0,0,0,.6) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(170%); backdrop-filter: blur(10px) saturate(170%); border-radius: 999px; }
+html[data-theme="light"] .g4 .btn:not(.primary), html[data-theme="light"] .g4 .theme-btn { background: linear-gradient(180deg, rgba(255,255,255,.85), rgba(255,255,255,.5)) !important; box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px rgba(20,30,50,.1), 0 10px 24px -16px rgba(20,30,50,.4) !important; }
+.g4 .btn.primary { border-radius: 999px; box-shadow: inset 0 1px 0 #fff, inset 0 -2px 6px rgba(120,140,170,.25), 0 14px 34px -18px rgba(255,255,255,.3) !important; }
+.g4 .btn { transition: background .2s, transform .35s cubic-bezier(.2,1.4,.4,1), translate .35s cubic-bezier(.2,1.4,.4,1); }
+.g4 .btn:active { transform: scale(.96); }
+@media (prefers-reduced-motion: reduce) { .g4 :is(.steps li, .ticks, .nots, .share figure.plain, .row-text) { transform: none !important; } }
