@@ -16,11 +16,48 @@
   var stage = document.getElementById("ap-stage");
   if (stage) {
     var still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    var shots = stage.querySelectorAll("#ap-pad-screen img"), cur = 0;
-    if (!still && shots.length > 1) setInterval(function () {
-      if (document.hidden) return;
-      shots[cur].classList.remove("on"); cur = (cur + 1) % shots.length; shots[cur].classList.add("on");
-    }, 4800);
+    // The screens are real app screenshots (demo flight). Tap a tab in either device's tab bar and
+    // that screen shows, like the app; until someone taps, the iPad tours a few screens by itself.
+    var TABS = {
+      ipad: { y: 90.98, h: 6.59, w: 9.78, x: { home: 15.76, map: 25.54, flight: 35.33, remote: 45.11, charts: 64.67, more: 74.45 } },
+      phone: { y: 91.23, h: 6.4, w: 12.96, x: { home: 4.62, map: 17.58, flight: 30.55, remote: 43.51, more: 82.42 } },
+    };
+    var NAMES = { home: "Home", map: "Map", flight: "Flight", remote: "Remote", charts: "Charts", more: "More" };
+    var touched = false, hint = document.getElementById("ap-hint");
+    function show(box, dev, k) {
+      var cur = box.querySelector("img.on");
+      if (cur && cur.dataset.k === k) return;
+      var img = box.querySelector('img[data-k="' + k + '"]');
+      if (!img) {
+        img = document.createElement("img");
+        img.dataset.k = k; img.alt = "Glidepath on an " + (dev === "ipad" ? "iPad" : "iPhone") + ": the " + NAMES[k] + " screen";
+        img.width = dev === "ipad" ? 1600 : 640; img.height = dev === "ipad" ? 1112 : 1385; img.decoding = "async";
+        img.src = "assets/shots/hero/" + dev + "-" + k + ".webp";
+        box.insertBefore(img, box.querySelector(".ap-tabs"));
+      }
+      var go = function () { if (cur) cur.classList.remove("on"); img.classList.add("on"); };
+      if (img.complete) go(); else img.addEventListener("load", go, { once: true });
+      box.querySelectorAll(".ap-tab").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.k === k)); });
+    }
+    document.querySelectorAll(".ap-live").forEach(function (box) {
+      var dev = box.dataset.dev, t = TABS[dev];
+      var bar = document.createElement("div"); bar.className = "ap-tabs"; bar.setAttribute("role", "group"); bar.setAttribute("aria-label", (dev === "ipad" ? "iPad" : "iPhone") + " screens");
+      Object.keys(t.x).forEach(function (k) {
+        var b = document.createElement("button");
+        b.type = "button"; b.className = "ap-tab"; b.dataset.k = k;
+        b.setAttribute("aria-label", "Show the " + NAMES[k] + " screen"); b.setAttribute("aria-pressed", "false");
+        b.style.left = t.x[k] + "%"; b.style.top = t.y + "%"; b.style.width = t.w + "%"; b.style.height = t.h + "%";
+        b.addEventListener("click", function () { touched = true; stage.classList.add("touched"); if (hint) hint.classList.add("done"); show(box, dev, k); });
+        bar.appendChild(b);
+      });
+      box.appendChild(bar);
+      var first = box.querySelector("img.on"); if (first) bar.querySelector('[data-k="' + first.dataset.k + '"]').setAttribute("aria-pressed", "true");
+    });
+    var pad = document.getElementById("ap-pad-screen"), tour = ["home", "map", "flight", "copilot", "remote"], ti = 0;
+    if (!still && pad) setInterval(function () {
+      if (touched || document.hidden) return;
+      ti = (ti + 1) % tour.length; show(pad, "ipad", tour[ti]);
+    }, 5200);
     if (!still && matchMedia("(pointer: fine)").matches) {
       var hero = stage.closest("section") || document.body, raf = 0;
       hero.addEventListener("pointermove", function (e) {
