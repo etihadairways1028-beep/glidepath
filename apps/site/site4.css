@@ -445,3 +445,53 @@ html:has(body.g4)::before { inset: -6%; animation: g4sky 60s ease-in-out infinit
   html:has(body.g4)::before, .g4 .hero4-copy > *, .g4 .ap-stage, .g4 .ap-pad, .g4 .ap-phone { animation: none !important; }
   .g4 .reveal, .g4 .reveal * { filter: none !important; transform: none !important; opacity: 1 !important; transition: none !important; }
 }
+
+/* ================= Hover (mouse only, see hover.js) ================= */
+/* nav: a liquid glass pill slides and stretches between links */
+.hv .g4 .nav .links { position: relative; }
+.hv .g4 .nav .links a { position: relative; z-index: 1; transition: color .25s; }
+.hv .g4 .hv-pill { position: absolute; left: 0; top: 50%; height: 36px; border-radius: 999px; pointer-events: none; opacity: 0; z-index: 0;
+  background: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.06));
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.7), inset 0 -1px 1px rgba(255,255,255,.2), inset 0 0 0 1px rgba(255,255,255,.18), 0 6px 18px -8px rgba(0,0,0,.5);
+  transition: transform .45s cubic-bezier(.3,1.5,.5,1), width .45s cubic-bezier(.3,1.5,.5,1), opacity .25s; }
+html[data-theme="light"].hv .g4 .hv-pill { background: linear-gradient(180deg, rgba(255,255,255,.95), rgba(255,255,255,.6)); box-shadow: inset 0 1px 1px #fff, inset 0 0 0 1px rgba(20,30,50,.1), 0 6px 18px -8px rgba(20,30,50,.35); }
+.hv .g4 .nav .links.hv-on .hv-pill { opacity: 1; }
+.hv .g4 .nav .links a:hover { color: var(--ink); }
+
+/* cards and screenshots: tilt, lift, a glare that follows the pointer, the rim lights up */
+.hv .g4 :is(.transcript, .ticks, .nots, .steps > li, .dl, .faq-list details, .share figure.plain, .row-text, .pad, .works) {
+  transform: perspective(1000px) rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg)) !important;
+  transition: transform .6s cubic-bezier(.2,.9,.25,1), box-shadow .4s, opacity .6s ease, filter .9s ease !important; transform-style: preserve-3d; }
+.hv .g4 :is(.transcript, .ticks, .nots, .steps > li, .dl, .faq-list details, .share figure.plain, .row-text, .pad, .works).hv-in {
+  transform: perspective(1000px) rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg)) translateY(-6px) scale(1.02) !important;
+  transition: transform .15s ease-out, box-shadow .4s !important; }
+.hv .g4 .reveal:not(.in) :is(.ticks > li, .nots > li, .steps > li, .faq-list details) { transform: translateY(22px) scale(.97) !important; }
+.hv .g4 .row.reveal:not(.in) .pad { transform: perspective(1400px) rotateY(-14deg) rotateX(6deg) translateX(30px) !important; }
+.hv .g4 .hv-glare { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 3; opacity: 0; transition: opacity .35s;
+  background: radial-gradient(420px circle at var(--hx, 50%) var(--hy, 0%), rgba(255,255,255,.22), rgba(255,255,255,.05) 35%, transparent 60%); mix-blend-mode: screen; }
+.hv .g4 .hv-in > .hv-glare { opacity: 1; }
+.hv .g4 .hv-in::before { filter: brightness(1.6) drop-shadow(0 0 6px rgba(160,200,255,.6)); }
+.hv .g4 :is(.transcript, .ticks, .nots, .steps > li, .dl, .faq-list details, .share figure.plain, .row-text).hv-in { box-shadow: inset 0 0 0 1px rgba(255,255,255,.2), inset 0 1px 1px rgba(255,255,255,.8), 0 40px 80px -30px rgba(0,0,0,.75), 0 0 40px -10px rgba(91,141,239,.35) !important; }
+.hv .g4 .pad.hv-in { box-shadow: 0 0 0 1px rgba(255,255,255,.3), 0 60px 120px -30px rgba(0,0,0,.8), 0 0 60px -10px rgba(91,141,239,.4) !important; }
+.hv .g4 .pad .pad-screen img { transition: transform .8s cubic-bezier(.2,.9,.25,1); }
+.hv .g4 .pad.hv-in .pad-screen img { transform: scale(1.04); }
+/* list rows light up one at a time */
+.hv .g4 :is(.ticks, .nots) > li { transition: background .25s, transform .3s cubic-bezier(.3,1.5,.5,1), opacity .6s ease !important; border-radius: 12px; }
+.hv .g4 .reveal.in :is(.ticks, .nots) > li:hover { background: rgba(255,255,255,.07); transform: translateX(6px) !important; }
+
+/* buttons: shine sweep, glow, a little wobble */
+.hv .g4 :is(.btn, .theme-btn) { overflow: hidden; }
+.hv .g4 :is(.btn, .theme-btn).hv-shine::after { content: "" !important; opacity: 1 !important; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 3;
+  background: linear-gradient(105deg, transparent 30%, rgba(255,255,255,.6) 48%, rgba(255,255,255,.15) 55%, transparent 70%); animation: hvShine .8s cubic-bezier(.3,.7,.3,1) both; }
+.hv .g4 .btn.primary.hv-shine::after { background: linear-gradient(105deg, transparent 30%, rgba(120,160,255,.45) 48%, transparent 66%); }
+@keyframes hvShine { from { transform: translateX(-110%); } to { transform: translateX(110%); } }
+.hv .g4 :is(.btn, .theme-btn):hover { animation: hvWob .6s cubic-bezier(.3,1.6,.5,1); box-shadow: inset 0 1px 1px rgba(255,255,255,.8), inset 0 0 0 1px rgba(255,255,255,.3), 0 0 28px -4px rgba(140,180,255,.55), 0 14px 30px -14px rgba(0,0,0,.6) !important; }
+@keyframes hvWob { 0% { scale: 1 1; } 30% { scale: 1.08 .94; } 55% { scale: .97 1.04; } 80% { scale: 1.02 .99; } 100% { scale: 1 1; } }
+.hv .g4 .btn span[aria-hidden] { display: inline-block; transition: transform .35s cubic-bezier(.3,1.6,.5,1); }
+.hv .g4 .btn:hover span[aria-hidden] { transform: translateX(5px); }
+
+/* hero: whatever you point at comes forward */
+.hv .g4 .ap-pad, .hv .g4 .ap-phone, .hv .g4 .ap-chip { transition: transform .6s cubic-bezier(.2,.9,.25,1), box-shadow .4s, filter .4s; }
+.hv .g4 .ap-pad.hv-up { transform: translateZ(40px) scale(1.015); filter: brightness(1.05); }
+.hv .g4 .ap-phone.hv-up { transform: translateZ(120px) scale(1.05) rotateZ(-2deg); }
+.hv .g4 .ap-chip.hv-up { transform: translateZ(160px) scale(1.08); }
