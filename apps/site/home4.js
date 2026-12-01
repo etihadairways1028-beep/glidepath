@@ -35,6 +35,8 @@
       hero.addEventListener("pointerleave", function () { stage.style.setProperty("--ry", "0deg"); stage.style.setProperty("--rx", "0deg"); });
     }
   }
+  // stagger the glass items so they arrive one after another
+  document.querySelectorAll(".ticks, .nots, .steps, .transcript ol, .faq-list").forEach(function (list) { Array.prototype.forEach.call(list.children, function (li, i) { li.style.setProperty("--i", String(Math.min(i, 10))); }); });
   // Liquid hover: the light in each pane follows the pointer, panes lean a touch, buttons pull toward it.
   if (matchMedia("(hover: hover) and (pointer: fine)").matches && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
     var PANES = ".transcript, .ticks, .nots, .steps li, .dl, .faq-list details, .share figure.plain, .row-text, .btn, .theme-btn";
