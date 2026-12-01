@@ -368,3 +368,42 @@ html[data-theme="light"] .g4 .btn:not(.primary), html[data-theme="light"] .g4 .t
 .g4 .btn { transition: background .2s, transform .35s cubic-bezier(.2,1.4,.4,1), translate .35s cubic-bezier(.2,1.4,.4,1); }
 .g4 .btn:active { transform: scale(.96); }
 @media (prefers-reduced-motion: reduce) { .g4 :is(.steps li, .ticks, .nots, .share figure.plain, .row-text) { transform: none !important; } }
+
+/* ================= INSANE liquid glass (the look from before, on everything) =================
+   Clear glass, barely frosted, a bright curved specular rim (top-left and bottom-right),
+   the lens bending what's behind it, pointer light, magnetic pull, jelly press (press.js). */
+html:has(body.g4)::before { opacity: .78; }
+.g4 :is(.transcript, .ticks, .nots, .steps li, .dl, .faq-list details, .share figure.plain, .works, .row-text, .pad, .btn, .theme-btn) {
+  position: relative; isolation: isolate; }
+.g4 :is(.nav, .transcript, .ticks, .nots, .steps li, .dl, .faq-list details, .share figure.plain, .works, .row-text, .btn:not(.primary), .theme-btn, .ap-chip, .menu-sheet) {
+  background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.02) 55%, rgba(255,255,255,.05)), rgba(255,255,255,.035) !important;
+  -webkit-backdrop-filter: blur(6px) saturate(180%) brightness(1.08) !important; backdrop-filter: blur(6px) saturate(180%) brightness(1.08) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.10), inset 0 1px 1px rgba(255,255,255,.55), inset 0 -1px 1px rgba(255,255,255,.18),
+    inset 0 -18px 30px -24px rgba(255,255,255,.25), inset 0 18px 30px -24px rgba(255,255,255,.35), 0 18px 50px -20px rgba(0,0,0,.55) !important; }
+html[data-theme="light"] .g4 :is(.nav, .transcript, .ticks, .nots, .steps li, .dl, .faq-list details, .share figure.plain, .works, .row-text, .btn:not(.primary), .theme-btn, .menu-sheet) {
+  background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,.25)) !important;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.7), inset 0 1px 1px #fff, inset 0 -18px 30px -24px rgba(255,255,255,.6), 0 18px 50px -24px rgba(20,30,50,.35) !important; }
+/* the specular rim, like light caught by a curved edge */
+.g4 :is(.nav, .transcript, .ticks, .nots, .dl, .faq-list details, .share figure.plain, .works, .row-text, .btn, .theme-btn, .ap-chip, .pad)::before {
+  content: "" !important; position: absolute; inset: 0; border-radius: inherit; padding: 1.3px; pointer-events: none; z-index: 2;
+  background: linear-gradient(135deg, rgba(255,255,255,.95) 0%, rgba(255,255,255,.25) 18%, rgba(255,255,255,.04) 45%, rgba(255,255,255,.04) 60%, rgba(255,255,255,.45) 85%, rgba(255,255,255,.85) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.g4 .btn.primary::before { opacity: .7; }
+.g4 .nav, .g4 .btn, .g4 .theme-btn, .g4 .works { border-radius: 999px; }
+/* pointer light: always a soft sheen, brighter under the pointer */
+.g4 :is(.transcript, .ticks, .nots, .steps li, .dl, .faq-list details, .share figure.plain, .row-text)::after { opacity: .55; z-index: -1;
+  background: radial-gradient(360px circle at var(--mx, 30%) var(--my, 0%), rgba(255,255,255,.16), transparent 55%); }
+.g4 :is(.transcript, .ticks, .nots, .steps li, .dl, .faq-list details, .share figure.plain, .row-text):hover::after { opacity: 1; }
+/* glass pops when touched */
+.g4 :is(.steps li, .ticks, .nots, .share figure.plain, .row-text, .faq-list details):hover { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-4px) scale(1.01); }
+.g4 :is(.btn, .theme-btn) { transition: transform .35s cubic-bezier(.2,1.4,.4,1), translate .35s cubic-bezier(.2,1.4,.4,1), box-shadow .3s, background .2s !important; }
+.g4 :is(.btn, .theme-btn):hover { transform: scale(1.05); }
+.g4 :is(.btn, .theme-btn):active { transform: scale(.95); }
+.g4 .pad { box-shadow: 0 0 0 1px rgba(255,255,255,.14), 0 50px 100px -30px rgba(0,0,0,.7) !important; }
+/* iPad and phones: lighter glass so scrolling stays smooth */
+@media (pointer: coarse) {
+  .g4 :is(.transcript, .ticks, .nots, .steps li, .dl, .faq-list details, .share figure.plain, .row-text, .works) { -webkit-backdrop-filter: blur(12px) saturate(170%) !important; backdrop-filter: blur(12px) saturate(170%) !important; }
+}
+.g4 .nav { position: relative; isolation: isolate; }

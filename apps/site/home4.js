@@ -51,6 +51,6 @@
     });
   }
   // The nav bar is the one piece of glass that bends what's behind it (Chrome and Edge).
-  if (window.liquidGlass) window.liquidGlass.watch([[".g4 .nav", { bezel: 16, strength: 40, extra: "blur(14px) saturate(160%)" }], [".g4 .ap-chip", { bezel: 14, strength: 55, extra: "blur(3px) saturate(180%) brightness(1.05)" }], [".g4 :is(.btn:not(.primary), .theme-btn, .try-start)", { bezel: 14, strength: 45, extra: "blur(4px) saturate(170%) brightness(1.05)" }]]);
-  if (window.liquidGlass && matchMedia("(hover: hover) and (pointer: fine)").matches) window.liquidGlass.watch([[".g4 :is(.transcript, .ticks, .nots, .steps li, .dl, .faq-list details, .share figure.plain, .row-text, .works)", { bezel: 24, strength: 60, extra: "blur(14px) saturate(160%) brightness(1.04)" }]]);
+  if (window.liquidGlass) window.liquidGlass.watch([[".g4 .nav", { bezel: 20, strength: 64, extra: "blur(1px) saturate(190%) brightness(1.08)" }], [".g4 .ap-chip", { bezel: 14, strength: 55, extra: "blur(3px) saturate(180%) brightness(1.05)" }], [".g4 :is(.btn:not(.primary), .theme-btn, .try-start, .works)", { bezel: 18, strength: 60, extra: "blur(0.6px) saturate(190%) brightness(1.1)" }]]);
+  if (window.liquidGlass && matchMedia("(hover: hover) and (pointer: fine)").matches) window.liquidGlass.watch([[".g4 :is(.transcript, .ticks, .nots, .steps li, .dl, .faq-list details, .share figure.plain, .row-text)", { bezel: 26, strength: 70, extra: "blur(8px) saturate(150%) brightness(1.04)" }]]);
 })();
