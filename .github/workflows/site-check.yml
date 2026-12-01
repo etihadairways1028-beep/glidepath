@@ -21,7 +21,7 @@ jobs:
           grep -q "$EXPECT" /tmp/home.html && echo "Home page: has \"$EXPECT\"." || { echo "::error::Home page doesn't have \"$EXPECT\"."; FAIL=1; }
           echo "Hero badge: $(grep -o 'class="lh-badge"[^>]*><span>[^<]*' /tmp/home.html | sed 's/.*<span>//')"
           curl -fsSL "$S/features.html" | grep -q "Every feature, in detail" && echo "Features page: live." || { echo "::error::Features page missing."; FAIL=1; }
-          grep -q 'class="hero4"' /tmp/home.html && grep -q 'id="flight" class="phases"' /tmp/home.html && grep -q 'devices.webp' /tmp/home.html && echo "Hero, real screenshots and the flight section are there." || { echo "::error::Hero missing."; FAIL=1; }
+          grep -q 'class="hero4"' /tmp/home.html && grep -q 'id="flight" class="phases"' /tmp/home.html && grep -q 'id="ap-stage"' /tmp/home.html && echo "Hero, real screenshots and the flight section are there." || { echo "::error::Hero missing."; FAIL=1; }
           curl -fsSI "$S/assets/video/hero3.mp4" | grep -qi '^content-type: video/mp4' && echo "Hero film: served." || { echo "::error::Hero film missing."; FAIL=1; }
           curl -fsSL "$S/classic.html" | grep -q 'id="lh-map"' && echo "Classic page: live." || { echo "::error::Classic page missing."; FAIL=1; }
           curl -fsS -o /dev/null "$S/home.js" && echo "home.js: served." || { echo "::error::home.js missing."; FAIL=1; }
