@@ -3,6 +3,7 @@
  * (taxi, take-off, cruise reached, top of descent, approach, landing, on
  * blocks), built from live data. Spoken too when voice callouts are on.
  */
+import { say as foSay } from "../data/firstOfficer";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useLive } from "../data/derive";
 import { settingsStore, store, useSettings } from "../data/store";
@@ -20,11 +21,9 @@ export function postFlightMessage(title: string, body: string, tone: Msg["tone"]
   emit();
   window.setTimeout(() => { msgs = msgs.filter((x) => x.id !== m.id); emit(); }, href ? 15000 : 7000);
   void systemNotify(title, body, href);
-  if (settingsStore.get().voiceCallouts && "speechSynthesis" in window) {
-    const u = new SpeechSynthesisUtterance(`${title}. ${body}`);
-    u.rate = 1.03; u.lang = "en-US";
-    window.speechSynthesis.speak(u);
-  }
+  // Read out loud with Callouts on, or by the First Officer when it's on (top of descent, cruise, landed…).
+  const st = settingsStore.get();
+  if ((st.voiceCallouts || st.firstOfficer) && "speechSynthesis" in window) void foSay(`${title}. ${body}`);
 }
 /** A system notification too, when allowed and the app isn't on screen. Tapping it opens the app. */
 async function systemNotify(title: string, body: string, href?: string) {

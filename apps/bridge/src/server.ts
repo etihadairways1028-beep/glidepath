@@ -21,7 +21,11 @@ import { randomInt, timingSafeEqual } from "node:crypto";
 import { WebSocketServer, type WebSocket } from "ws";
 import { RELAY_HEADER, type CloudLink } from "./cloudlink.js";
 import type { Updater } from "./updater.js";
-import type { FlightSummary } from "@glidepath/protocol";
+import { FlightPlan as FlightPlanSchema, plnFileName, toPln, type FlightSummary } from "@glidepath/protocol";
+import { homedir } from "node:os";
+
+/** Documents\\Glidepath flight plans on Windows (where the world map's Load dialog can find it). */
+export const plnFolder = (env = process.env) => join(env.GLIDEPATH_PLN_DIR ?? join(env.USERPROFILE ?? homedir(), "Documents"), env.GLIDEPATH_PLN_DIR ? "" : "Glidepath flight plans");
 import { Bonjour } from "bonjour-service";
 import {
   ClientMessage, PROTOCOL_VERSION,
@@ -403,7 +407,7 @@ export class LanServer {
       if (!local) return json(res, 403, { error: "Only on the PC itself." });
       return json(res, 200, { code: this.newPairCode() });
     }
-    const POSTS = ["/api/prefs", "/api/plan", "/api/ai/config", "/api/ai/chat", "/api/pair", "/api/discord", "/api/cloud/login", "/api/cloud/logout", "/api/update/check", "/api/update/install", "/api/flight/complete", "/api/flight/unload"];
+    const POSTS = ["/api/prefs", "/api/plan", "/api/plan/pln", "/api/ai/config", "/api/ai/chat", "/api/pair", "/api/discord", "/api/cloud/login", "/api/cloud/logout", "/api/update/check", "/api/update/install", "/api/flight/complete", "/api/flight/unload"];
     const DELETABLE = /^\/api\/flights\/[0-9a-f-]{36}$/.test(p);
     if (req.method !== "GET" && !(req.method === "POST" && POSTS.includes(p)) && !(req.method === "DELETE" && DELETABLE)) return text(res, 405, "Method not allowed");
     if (p === "/") {
@@ -571,6 +575,20 @@ export class LanServer {
     }
     if (p === "/api/pclink") return json(res, 200, { online: !!this.pcLink?.status().online, bid: this.identity.bridgeId });
     if (p === "/api/plan" && req.method === "GET") return json(res, 200, { plan: this.session.currentPlan });
+    // Save the current flight plan (SimBrief or one the app sent) as a .PLN the MSFS world map can load.
+    if (p === "/api/plan/pln" && req.method === "POST") {
+      const sent = FlightPlanSchema.safeParse(((await readBody(req, 600_000)) as { plan?: unknown } | null)?.plan);
+      const plan = sent.success ? sent.data : this.session.currentPlan;
+      if (!plan) return json(res, 409, { error: "No flight plan yet. Load your SimBrief flight first." });
+      try {
+        const dir = plnFolder();
+        mkdirSync(dir, { recursive: true });
+        const file = join(dir, plnFileName(plan));
+        writeFileSync(file, toPln(plan), "utf8");
+        this.log.info(`Saved the flight plan for MSFS: ${file}`);
+        return json(res, 200, { path: file, folder: dir, name: plnFileName(plan) });
+      } catch (e) { return json(res, 500, { error: `Couldn't save the file: ${(e as Error).message}` }); }
+    }
     if (p === "/api/plan" && req.method === "POST") {
       if (!this.external) return json(res, 503, { error: "External data is disabled" });
       const body = await readBody(req);

@@ -61,7 +61,7 @@ function parseSayIntentions(j: any): NetworkSnapshot {
   return { network: "sayintentions", updatedAt: new Date().toISOString(), pilots, controllers: [] };
 }
 
-const FEED: Record<Exclude<Network, "sim">, string> = {
+const FEED: Record<Exclude<Network, "sim" | "crew">, string> = {
   vatsim: "https://data.vatsim.net/v3/vatsim-data.json",
   ivao: "https://api.ivao.aero/v2/tracker/whazzup",
   sayintentions: "https://tracker.sayintentions.ai/api/map",
@@ -111,6 +111,7 @@ export async function getLiveNetwork(n: Network): Promise<LiveNetwork> {
     const s = await b.get<NetworkSnapshot>("/api/ext/simtraffic").catch(() => { throw new Error("Update the Bridge on your PC to see sim traffic."); });
     return { ...s, atc: [] };
   }
+  if (n === "crew") throw new Error("Crewmates come from Crews.");
   try {
     if (!b) throw new Error("no bridge");
     snap = await b.get<NetworkSnapshot>(`/api/ext/${n}`);
@@ -134,13 +135,13 @@ export async function getLiveNetwork(n: Network): Promise<LiveNetwork> {
 }
 
 /* ---------------- one tapped aircraft ---------------- */
-const rawFeed = new Map<Exclude<Network, "sim">, { at: number; j: any }>();
+const rawFeed = new Map<Exclude<Network, "sim" | "crew">, { at: number; j: any }>();
 /**
  * Everything the network shares about one aircraft: flight plan, squawk, rating, time online.
  * From the Bridge when connected (older Bridges don't have this), otherwise from the feed this device already loaded.
  */
 export async function getPilotDetails(p: Pick<NetworkPilot, "network" | "callsign">): Promise<PilotDetails | null> {
-  if (p.network === "sim") return null; // AI aircraft have no flight plan to share
+  if (p.network === "sim" || p.network === "crew") return null; // AI aircraft and crewmates have no network flight plan
   const net = p.network;
   const b = activeBridge();
   if (b) {

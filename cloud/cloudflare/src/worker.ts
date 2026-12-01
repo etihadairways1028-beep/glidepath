@@ -9,6 +9,7 @@
  * (the PEPPER secret), so a copy of the database alone isn't enough to test
  * guesses. Ten wrong passwords lock that email for 15 minutes.
  */
+import { crewRoute } from "./crews";
 import { esc } from "./mails";
 import { ofpText, parseSimbrief, simbriefUrl } from "../../../packages/protocol/src/simbrief";
 import { composeMonthlyBrief } from "../../../packages/flight-engine/src/brief";
@@ -659,6 +660,10 @@ async function route(req: Request, env: Env, ctx?: ExecutionContext): Promise<Re
     return json(200, { ok: true });
   }
 
+  if (p === "/crews" || p.startsWith("/crews/") || p === "/crew/pos") {
+    const r = await crewRoute(p, req, env.DB, user, () => body<Record<string, unknown>>(req));
+    if (r) return r;
+  }
   if (p === "/challenge" && req.method === "GET") {
     const range = monthRange(url.searchParams.get("month"));
     const joined = await env.DB.prepare("SELECT name FROM challenge WHERE user_id = ?").bind(user.id).first<{ name: string }>();

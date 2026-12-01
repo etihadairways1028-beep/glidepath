@@ -8,6 +8,7 @@
 import { useEffect, useState } from "react";
 import { InkPage } from "../components/Ink";
 import { Notice } from "../components/ui";
+import { SaveForMsfs } from "../components/SaveForMsfs";
 import { publicGet } from "../data/cloud";
 import { fuel, useLive } from "../data/derive";
 import { useFuelRecord } from "../data/fuelReceipt";
@@ -161,6 +162,7 @@ export function BriefingScreen() {
           <button role="tab" aria-selected={tab === "fuel"} className={tab === "fuel" ? "on" : ""} onClick={() => setTab("fuel")}>Fuel receipt</button>
         </div>
       </div>
+      {L.plan && <SaveForMsfs plan={L.plan} />}
       {tab === "ofp" ? <OfpTab /> : tab === "load" ? <LoadsheetTab /> : <ReceiptTab />}
     </div>
   );

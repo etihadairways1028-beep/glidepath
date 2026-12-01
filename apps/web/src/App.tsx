@@ -67,9 +67,14 @@ import { applyGlass } from "./glassLevel";
 import { ScreenGuard } from "./components/ScreenGuard";
 import { CareerScreen } from "./screens/CareerScreen";
 import { ChallengeScreen } from "./screens/Challenge";
+import { ApproachVoice } from "./screens/Approach";
+import { CabinChimes } from "./components/CabinChimes";
+import { CrewsScreen } from "./screens/Crews";
+import { startCrewShare } from "./data/crews";
 import { initLive } from "./data/live";
 import { reviewApproach } from "@glidepath/flight-engine";
 initLive();
+startCrewShare();
 if (location.search.includes("gpdebug")) Object.assign(window, { __gpStore: store, __gpReview: reviewApproach, __gpBridge: activeBridge, __gpDemo: activeDemo });
 import { BridgeIconTip } from "./components/InstallCard";
 import { Glance } from "./screens/Glance";
@@ -90,7 +95,7 @@ if (typeof window !== "undefined") {
     requestAnimationFrame(() => { const m = document.getElementById("main"); if (m) m.scrollTop = back ? scrollMemory.get(to) ?? 0 : 0; if (!back) window.scrollTo(0, 0); });
   });
 }
-const TITLES: Record<string, string> = { home: "", map: "Live map", flight: "Flight", remote: "Remote", logbook: "Logbook", review: "Flight review", copilot: "Copilot", charts: "Charts", checklists: "Checklists", briefing: "Briefing", performance: "Performance", approach: "Landing helper", tools: "Pilot tools", cockpit: "EFB", weather: "Weather", airports: "Airports", glance: "Glance", career: "Career", challenge: "Landing challenge", account: "Account", settings: "Settings", updates: "Updates", support: "Support" };
+const TITLES: Record<string, string> = { home: "", map: "Live map", flight: "Flight", remote: "Remote", logbook: "Logbook", review: "Flight review", copilot: "Copilot", charts: "Charts", checklists: "Checklists", briefing: "Briefing", performance: "Performance", approach: "Landing helper", tools: "Pilot tools", cockpit: "EFB", weather: "Weather", airports: "Airports", glance: "Glance", career: "Career", challenge: "Landing challenge", crews: "Crews", account: "Account", settings: "Settings", updates: "Updates", support: "Support" };
 
 /* ---------- hash router (works on GitHub Pages and on the Bridge) ---------- */
 export function useRoute(): string[] {
@@ -174,6 +179,7 @@ const NAV: Array<{ id: string; label: string; icon: () => ReactNode; mobile: boo
   { id: "airports", label: "Airports", icon: Icon.tower, mobile: false },
   { id: "glance", label: "Glance mode", icon: Icon.expand, mobile: false },
   { id: "career", label: "Career", icon: Icon.career, mobile: false },
+  { id: "crews", label: "Crews", icon: Icon.crew, mobile: false },
   { id: "challenge", label: "Landing challenge", icon: Icon.trophy, mobile: false },
   { id: "account", label: "Account", icon: Icon.person, mobile: false },
   { id: "settings", label: "Settings", icon: Icon.gear, mobile: false },
@@ -317,6 +323,7 @@ export function App() {
     case "forgot": body = <ForgotPassword />; break;
     case "career": body = <CareerScreen />; break;
     case "challenge": body = <ChallengeScreen />; break;
+    case "crews": body = <CrewsScreen />; break;
     case "reset": body = <ResetPassword token={rest[0]} />; break;
     case "glance": body = <Glance />; break;
     case "copilot": body = <CopilotScreen />; break;
@@ -367,6 +374,8 @@ export function App() {
           <UpdateCenter />
           <Celebrate />
           <FirstOfficer />
+          <ApproachVoice />
+          <CabinChimes />
           <FlightCompletePrompt />
           <WhatsNew />
           <div key={screen || "home"} className={`page page-enter${full ? " full" : ""}`}><ScreenGuard where={location.hash || "#/home"}>{body}</ScreenGuard></div>
@@ -377,7 +386,7 @@ export function App() {
           {NAV.filter((n) => n.mobile).map((n) => (
             <a key={n.id} className={`tab${screen === n.id ? " on" : ""}`} href={`#/${n.id}`}>{n.icon()}{n.label === "Live map" ? "Map" : n.label}</a>
           ))}
-          <a className={`tab${["airports", "settings", "glance", "account", "support", "updates", "forgot", "reset", "career", "challenge", "cockpit", "weather", "checklists", "performance", "approach", "tools", "copilot"].includes(screen ?? "") ? " on" : ""}`} href="#/settings" onClick={(e) => { e.preventDefault(); setLaunch((v) => !v); }} aria-expanded={launch}>{Icon.more()}More</a>
+          <a className={`tab${["airports", "settings", "glance", "account", "support", "updates", "forgot", "reset", "career", "challenge", "crews", "cockpit", "weather", "checklists", "performance", "approach", "tools", "copilot"].includes(screen ?? "") ? " on" : ""}`} href="#/settings" onClick={(e) => { e.preventDefault(); setLaunch((v) => !v); }} aria-expanded={launch}>{Icon.more()}More</a>
         </nav>
       )}
       {launch && <Launcher onClose={() => setLaunch(false)} />}

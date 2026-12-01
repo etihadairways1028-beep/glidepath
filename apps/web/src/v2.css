@@ -647,3 +647,40 @@ pre.doc-paper { font: 600 13.5px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, m
 .fo-err { margin: 0; font-size: 13px; color: #ff9b85; }
 .fo-hf { display: flex; align-items: center; gap: 8px; font-size: 13px; opacity: .85; }
 @media (prefers-reduced-motion: reduce) { .fo-wave, .fo-mic, .fo-panel { animation: none !important; } }
+
+/* ---------- Crews ---------- */
+.crew-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.crew-tile { display: flex; align-items: center; gap: 12px; text-align: left; cursor: pointer; color: inherit; font: inherit; border: 0; }
+.crew-tile-txt { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.crew-tile-txt b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crew-badge { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 14px; font-weight: 800; letter-spacing: .02em; color: #1a1300;
+  background: linear-gradient(180deg, #ffe680, #ffc21a); box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 6px 16px -8px rgba(255,190,20,.8); }
+.crew-badge.small { width: 30px; height: 30px; border-radius: 10px; font-size: 13px; }
+.crew-flying { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: #FFD60A; white-space: nowrap; }
+.crew-flying i { width: 8px; height: 8px; border-radius: 50%; background: #FFD60A; box-shadow: 0 0 0 0 rgba(255,214,10,.6); animation: crewPing 1.8s ease-out infinite; }
+@keyframes crewPing { 0% { box-shadow: 0 0 0 0 rgba(255,214,10,.55); } 80%, 100% { box-shadow: 0 0 0 9px rgba(255,214,10,0); } }
+.crew-forms { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 720px) { .crew-forms { grid-template-columns: 1fr; } }
+.crew-code { display: grid; justify-items: end; gap: 2px; }
+.crew-code small { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; opacity: .7; }
+.crew-code b { font-size: 26px; letter-spacing: .14em; }
+.crew-live, .crew-log, .crew-members { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.crew-live li, .crew-log li, .crew-members li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.05); }
+html[data-theme="light"] .crew-live li, html[data-theme="light"] .crew-log li, html[data-theme="light"] .crew-members li { background: rgba(10,20,40,.04); }
+.crew-log li > span:nth-child(2) { flex: 1; min-width: 0; }
+.crew-route { font-weight: 700; min-width: 112px; }
+.crew-log .grade { min-width: 30px; text-align: center; padding: 2px 6px; border-radius: 8px; color: #04121f; font-weight: 800; font-size: 12.5px; }
+
+/* ---------- Taxi chart: route to gate ---------- */
+.tc-route polyline { fill: none; stroke: #30D158; stroke-linecap: round; stroke-linejoin: round; }
+.tc-route .tc-route-glow { stroke: rgba(48,209,88,.28); }
+.tc-route polyline:not(.tc-route-glow) { animation: tcMarch 1.2s linear infinite; }
+@keyframes tcMarch { to { stroke-dashoffset: -200; } }
+@media (prefers-reduced-motion: reduce) { .tc-route polyline { animation: none !important; } }
+.tc-key .k-route { background: #30D158; }
+.tc-gatebar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 14px; margin: 8px 0; }
+.tc-gatebar label { display: grid; gap: 4px; font-size: 12px; font-weight: 600; opacity: .9; }
+.tc-gatebar select { min-width: 190px; }
+.tc-routeinfo { font-size: 14px; padding-bottom: 8px; }
+.tc-routeinfo b { color: #30D158; }
+.save-pln { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; } .save-pln small { flex: 1 1 260px; }

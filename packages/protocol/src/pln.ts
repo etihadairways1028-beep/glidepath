@@ -77,3 +77,65 @@ export function parsePln(xml: string, now = Date.now()): FlightPlan {
     originUtcOffsetH: null, destinationUtcOffsetH: null, fuelUnits: "kg", fuelRampKg: null, fuelBurnKg: null, fuelLandingKg: null, fetchedAt: now,
   };
 }
+
+const xml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+/** 51.4706, -0.4619, 83 → N51° 28' 14.16",W0° 27' 42.84",+000083.00 (the format the world map writes). */
+export function worldPosition(lat: number, lon: number, altFt: number | null = 0): string {
+  const one = (v: number, pos: string, neg: string) => {
+    const a = Math.abs(v), d = Math.floor(a), mf = (a - d) * 60, m = Math.floor(mf), s = (mf - m) * 60;
+    return `${v < 0 ? neg : pos}${d}° ${m}' ${s.toFixed(2)}"`;
+  };
+  const alt = altFt ?? 0;
+  return `${one(lat, "N", "S")},${one(lon, "E", "W")},${alt < 0 ? "-" : "+"}${Math.abs(alt).toFixed(2).padStart(9, "0")}`;
+}
+
+/**
+ * Glidepath's flight plan → a .PLN the MSFS 2020 and 2024 world map can load (Load / Open flight plan),
+ * with the departure and arrival procedures named on their waypoints so the sim can rebuild them.
+ * Waypoints are written as intersections with their real positions, so the route matches the OFP.
+ */
+export function toPln(p: FlightPlan): string {
+  const o = p.origin, d = p.destination;
+  const title = `${o.icao} to ${d.icao}`;
+  const rwyNum = (r: string | null | undefined) => (r ? r.replace(/[LRC]$/i, "").replace(/^0+(?=\d)/, "") : null);
+  const rwyDes = (r: string | null | undefined) => { const m = r?.match(/([LRC])$/i); return m ? ({ L: "LEFT", R: "RIGHT", C: "CENTER" } as Record<string, string>)[m[1]!.toUpperCase()] : null; };
+  const wp = (id: string, type: string, lat: number, lon: number, alt: number | null, extra = "") =>
+    `        <ATCWaypoint id="${xml(id)}">\n            <ATCWaypointType>${type}</ATCWaypointType>\n            <WorldPosition>${worldPosition(lat, lon, alt)}</WorldPosition>\n${extra}            <ICAO>\n                <ICAOIdent>${xml(id)}</ICAOIdent>\n            </ICAO>\n        </ATCWaypoint>\n`;
+  let body = "";
+  const depRw = rwyNum(o.runway);
+  body += wp(o.icao, "Airport", o.lat, o.lon, o.elevationFt ?? 0, depRw ? `            <RunwayNumberFP>${depRw}</RunwayNumberFP>\n${rwyDes(o.runway) ? `            <RunwayDesignatorFP>${rwyDes(o.runway)}</RunwayDesignatorFP>\n` : ""}` : "");
+  for (const f of p.fixes) {
+    if (!f.ident || f.ident === o.icao || f.ident === d.icao || /^(TOC|TOD|T\/C|T\/D)$/i.test(f.ident)) continue;
+    let extra = "";
+    if (f.proc === "sid" && p.sid) extra += `            <DepartureFP>${xml(p.sid)}</DepartureFP>\n`;
+    else if (f.proc === "star" && p.star) extra += `            <ArrivalFP>${xml(p.star)}</ArrivalFP>\n`;
+    else if (f.via && f.via !== "DCT" && /^[A-Z]{1,2}\d{1,4}[A-Z]?$/i.test(f.via)) extra += `            <ATCAirway>${xml(f.via)}</ATCAirway>\n`;
+    body += wp(f.ident, "Intersection", f.lat, f.lon, f.altitudeFt ?? null, extra);
+  }
+  body += wp(d.icao, "Airport", d.lat, d.lon, d.elevationFt ?? 0, d.runway && rwyNum(d.runway) ? `            <RunwayNumberFP>${rwyNum(d.runway)}</RunwayNumberFP>\n` : "");
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<SimBase.Document Type="AceXML" version="1,0">
+    <Descr>AceXML Document</Descr>
+    <FlightPlan.FlightPlan>
+        <Title>${xml(title)}</Title>
+        <FPType>IFR</FPType>
+        <RouteType>HighAlt</RouteType>
+        <CruisingAlt>${Math.round(p.cruiseAltitudeFt ?? 30000)}</CruisingAlt>
+        <DepartureID>${xml(o.icao)}</DepartureID>
+        <DepartureLLA>${worldPosition(o.lat, o.lon, o.elevationFt ?? 0)}</DepartureLLA>
+        <DestinationID>${xml(d.icao)}</DestinationID>
+        <DestinationLLA>${worldPosition(d.lat, d.lon, d.elevationFt ?? 0)}</DestinationLLA>
+        <Descr>${xml(`${title}${p.callsign ? ` (${p.callsign})` : ""}, from Glidepath`)}</Descr>
+        <DepartureName>${xml(o.name ?? o.icao)}</DepartureName>
+        <DestinationName>${xml(d.name ?? d.icao)}</DestinationName>
+        <AppVersion>
+            <AppVersionMajor>11</AppVersionMajor>
+            <AppVersionBuild>282174</AppVersionBuild>
+        </AppVersion>
+${body}    </FlightPlan.FlightPlan>
+</SimBase.Document>
+`;
+}
+
+/** A file name like EGLL-EHAM.pln */
+export const plnFileName = (p: FlightPlan) => `${p.origin.icao}-${p.destination.icao}.pln`.replace(/[^A-Za-z0-9.-]/g, "");

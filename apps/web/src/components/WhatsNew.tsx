@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 import { Icon } from "./ui";
 
-export const APP_VERSION = "1.10.0";
+export const APP_VERSION = "1.11.0";
 /** What people call this release. The number above is the build that updates follow. */
 export const LAUNCH_NAME = "1.0";
 export const versionLabel = (v: string) => (v === "1.7.0" ? `${LAUNCH_NAME} · launch` : v);
@@ -15,6 +15,9 @@ const KEY = "glidepath.seenVersion";
 export type WnIcon = "map" | "flight" | "remote" | "book" | "gear" | "spark" | "download" | "search" | "tower" | "cloud" | "layers" | "target" | "headset";
 export interface WnItem { v: string; ic: WnIcon; t: string; d: string }
 export const WHATS_NEW: WnItem[] = [
+  { v: "1.11.0", ic: "map", t: "Crews: fly with friends", d: "Make a crew in More → Crews and send your friends its code. While you fly, you see each other on the Live map in gold. Every week your crew gets one route to fly, ranked by landing, and a shared logbook of everyone's flights." },
+  { v: "1.11.0", ic: "tower", t: "Taxi route to your gate", d: "In the airport diagram, pick your gate and a green line shows the way along the sim's own taxiways, with the taxiways to follow (\"Taxi via A C D\"). A suggestion only: ATC's route always wins." },
+  { v: "1.11.0", ic: "headset", t: "The First Officer calls the approach", d: "With the First Officer on, you hear \"one thousand, stable\", \"minimums\" and glidepath warnings on any screen, and it reads out top of descent. Plus optional cabin chimes, and Briefing → Send to MSFS saves your SimBrief plan as a .PLN file the world map can load (needs Bridge 1.8.0)." },
   { v: "1.10.0", ic: "headset", t: "Talking First Officer", d: "Turn it on in Copilot, then tap the microphone and talk. Say \"before start checklist\" and it reads each item while you answer \"set\" or \"checked\", and it checks the sim agrees: answer \"set\" with the parking brake off and it tells you. Ask \"when do we start down?\", \"fuel check\" or \"how was my landing?\", and it calls eighty knots, positive rate and seventy knots on the runway." },
   { v: "1.9.1", ic: "spark", t: "Write on your charts", d: "Open an official chart and tap Write on chart: circle your taxi route, highlight the minimums, note the frequencies, with Apple Pencil, a mouse or your finger. Notes are kept per chart." },
   { v: "1.9.1", ic: "spark", t: "Windy in Weather", d: "Winds, rain, clouds, storms and gusts along your route from Windy, from the surface up to FL390, in knots." },

@@ -2,3 +2,4 @@ node_modules
 wrangler.toml
 .dev.vars
 .wrangler
+wrangler.local.toml

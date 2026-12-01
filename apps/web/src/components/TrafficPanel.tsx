@@ -40,7 +40,7 @@ export function TrafficPanel({ traffic, atcCount, onPick, onAirport, onClose }: 
   const busiest = useMemo(() => {
     const m = new Map<string, { dep: number; arr: number }>();
     for (const p of traffic) {
-      if (p.network === "sim") continue;
+      if (p.network === "sim" || p.network === "crew") continue;
       if (p.dep) { const e = m.get(p.dep) ?? { dep: 0, arr: 0 }; e.dep++; m.set(p.dep, e); }
       if (p.arr) { const e = m.get(p.arr) ?? { dep: 0, arr: 0 }; e.arr++; m.set(p.arr, e); }
     }

@@ -3,6 +3,7 @@
  * every taxiway with its name, hold-short bars, gates and stands, and your aircraft moving
  * live. North up, pinch/scroll to zoom, drag to pan. Generated, not an official chart.
  */
+import { taxiRoute } from "../data/taxiRoute";
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPE } from "react";
 import { createPortal } from "react-dom";
 import { activeBridge } from "../data/bridge";
@@ -88,6 +89,19 @@ function TaxiChartView({ l, stale }: { l: AirportLayout; stale: boolean }) {
   const [px, setPx] = useState(900);
 
   const g = useMemo(() => buildGeo(l, P), [l, P]);
+  // Route to a gate: picked here, worked out from where the aircraft is now.
+  const gateNames = useMemo(() => [...new Set(l.parking.map((p) => p.name).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })), [l]);
+  const [gate, setGate] = useState(() => { try { return sessionStorage.getItem(`gp.gate.${l.icao}`) ?? ""; } catch { return ""; } });
+  const [routeAt, setRouteAt] = useState(0);
+  const route = useMemo(() => {
+    if (!gate) return null;
+    const f = store.get().frame; if (!f) return null;
+    return taxiRoute(l, [f.position.lat, f.position.lon], gate);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [l, gate, routeAt]);
+  useEffect(() => { try { gate ? sessionStorage.setItem(`gp.gate.${l.icao}`, gate) : sessionStorage.removeItem(`gp.gate.${l.icao}`); } catch { /* private */ } }, [gate, l.icao]);
+  // Keep the green line starting at the aircraft while it taxis.
+  useEffect(() => { if (!gate) return; const t = setInterval(() => setRouteAt(Date.now()), 8000); return () => clearInterval(t); }, [gate]);
 
   const fit = (): View => {
     const { x0, x1, y0, y1 } = g.box; const pad = Math.max(x1 - x0, y1 - y0) * (aspectOf() > 1 ? 0.17 : 0.1) + 90; // room for the runway numbers outside the ends
@@ -186,11 +200,26 @@ function TaxiChartView({ l, stale }: { l: AirportLayout; stale: boolean }) {
           <button className={`btn small${full ? " primary" : ""}`} onClick={() => setFull(!full)} aria-pressed={full}>{full ? "Close" : "Full screen"}</button>
         </div>
       </div>
+      {here && gateNames.length > 0 && (
+        <div className="tc-gatebar">
+          <label><span>Route to gate</span>
+            <select className="input" value={gate} onChange={(e) => setGate(e.target.value)}>
+              <option value="">Pick a gate or stand…</option>
+              {gateNames.map((n) => <option key={n} value={n}>{n}</option>)}
+            </select>
+          </label>
+          {gate && (route
+            ? <span className="tc-routeinfo"><b>{route.via.length ? `Taxi via ${route.via.join(" ")}` : "Straight to the stand"}</b> to {gate} · {route.lengthM >= 1000 ? `${(route.lengthM / 1000).toFixed(1)} km` : `${route.lengthM} m`}{route.crossesRunway ? " · crosses a runway: hold short and get clearance" : ""}</span>
+            : <span className="tc-routeinfo muted">No route found from here to {gate} on the sim's taxiways.</span>)}
+          {gate && <button className="btn small" onClick={() => setGate("")}>Clear</button>}
+        </div>
+      )}
       {info.length > 0 && <div className="tc-info">{info.map(([k, v]) => <span key={k}><em>{k}</em>{v}</span>)}</div>}
       <div className="tc-stage">
       <svg ref={svgRef} className="tc-svg" style={{ aspectRatio: `1 / ${aspect}` }} viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} onPointerDown={down} onPointerMove={moveQ} onPointerUp={up} onPointerCancel={up} role="img" aria-label={`Taxi chart of ${l.icao}`}>
         <rect x={vb.x - vb.w} y={vb.y - vb.h} width={vb.w * 3} height={vb.h * 3} className="tc-bg" />
         {layers}
+        {route && <g className="tc-route"><polyline className="tc-route-glow" points={route.points.map((q) => P(q).join(",")).join(" ")} style={{ strokeWidth: 16 * u }} /><polyline points={route.points.map((q) => P(q).join(",")).join(" ")} style={{ strokeWidth: 5 * u, strokeDasharray: `${14 * u} ${9 * u}` }} /></g>}
         {here && <TaxiMe P={P} u={u} />}
       </svg>
       <div className="tc-north" aria-hidden="true"><svg viewBox="0 0 20 30" width="16" height="24"><path d="M10 1 L17 26 L10 20 L3 26 Z" /></svg><span>N</span></div>
@@ -198,7 +227,8 @@ function TaxiChartView({ l, stale }: { l: AirportLayout; stale: boolean }) {
       </div>
       <div className="tc-key">
         <span><i className="k-twy" />Taxiway</span><span><i className="k-rwy" />Runway</span><span><i className="k-hold" />Hold short</span><span><i className="k-lbl">A</i>Taxiway name</span>
-        <span className="tc-note">Drawn from MSFS scenery, not an official chart. Follow ATC and your official charts.</span>
+        {route && <span><i className="k-route" />Your route</span>}
+        <span className="tc-note">Drawn from MSFS scenery, not an official chart. The route is a suggestion: follow ATC and your official charts.</span>
       </div>
     </div>
   );

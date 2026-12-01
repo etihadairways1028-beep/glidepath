@@ -7,6 +7,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { ApproachGuide, Tone } from "@glidepath/flight-engine";
 import { onFinal, saveSetup, useApproach, type LiveApproach } from "../data/approach";
 import { useLive } from "../data/derive";
+import { useSettings } from "../data/store";
+import { hush, say as foSay } from "../data/firstOfficer";
 
 const fmt = (n: number) => Math.round(n).toLocaleString("en-US");
 
@@ -102,15 +104,26 @@ function Num({ k, v, unit, sub, tone }: { k: string; v: ReactNode; unit?: string
   return <div className={`ap-num${tone ? ` t-${tone}` : ""}`}><em>{k}</em><b>{v}{unit ? <small>{unit}</small> : null}</b>{sub ? <span>{sub}</span> : null}</div>;
 }
 
-/** Spoken callouts: big deviations and heights above the threshold. Off unless you turn it on. */
+/**
+ * Spoken approach callouts, on whichever screen is open: heights above the threshold with a
+ * stable/unstable check, minimums, and big glidepath or centreline deviations. On with the
+ * landing helper's Callouts switch, or whenever the First Officer is on.
+ */
+export function ApproachVoice() {
+  const a = useApproach();
+  useCallouts(a);
+  return null;
+}
 function useCallouts(a: LiveApproach) {
+  const fo = useSettings().firstOfficer;
   const last = useRef<{ key: string; t: number }>({ key: "", t: 0 });
   const heights = useRef<Set<number>>(new Set());
   const g = a.guide;
   useEffect(() => {
-    if (!a.setup.voice || !g || typeof speechSynthesis === "undefined") return;
+    const on = a.setup.voice || fo;
+    if (!on || !g || typeof speechSynthesis === "undefined") return;
     if (!onFinal(g) && g.state !== "established") { if (g.distNm > 15) heights.current.clear(); return; }
-    const say = (t: string) => { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.rate = 1.05; speechSynthesis.speak(u); } catch { /* no voice */ } };
+    const say = (t: string) => { try { hush(); void foSay(t); } catch { /* no voice */ } };
     for (const h of [1000, 500, 100]) {
       if (g.hatFt <= h && g.hatFt > h - 150 && !heights.current.has(h)) {
         heights.current.add(h);
@@ -128,7 +141,7 @@ function useCallouts(a: LiveApproach) {
     const key = g.vDots < -1.3 ? "Glidepath. Too low." : g.vDots > 1.5 ? "High on glidepath." : Math.abs(g.hDots) > 1.5 ? (g.hDots > 0 ? "Right of centreline." : "Left of centreline.") : "";
     if (key && (key !== last.current.key || now - last.current.t > 8000)) { last.current = { key, t: now }; say(key); }
     if (!key) last.current.key = "";
-  }, [g, a.setup.voice, a.toMinsFt]);
+  }, [g, a.setup.voice, fo, a.toMinsFt]);
 }
 
 /** Plain instruction from the deviations: what to do, not just where you are. */
@@ -195,7 +208,6 @@ function VsGauge({ vs, need }: { vs: number | null; need: number | null }) {
 export function ApproachScreen() {
   const a = useApproach();
   const L = useLive();
-  useCallouts(a);
   const g = a.guide;
   const [open, setOpen] = useState(false);
   const [classic, setClassic] = useState(() => { try { return localStorage.getItem("glidepath.apClassic") === "1"; } catch { return false; } });

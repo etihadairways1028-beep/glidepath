@@ -143,3 +143,30 @@ CREATE TABLE IF NOT EXISTS pc_links (
 CREATE INDEX IF NOT EXISTS pc_links_code ON pc_links (code_hash);
 CREATE TABLE IF NOT EXISTS pc_find_log (ip_hash TEXT NOT NULL, at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS pc_find_log_ip ON pc_find_log (ip_hash, at);
+
+-- Crews: small groups of friends who fly together. A crew has a join code; members see each other
+-- live on the map while they fly, a weekly crew event (one route for everyone) and a shared logbook.
+CREATE TABLE IF NOT EXISTS crews (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  code TEXT NOT NULL UNIQUE,
+  owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  event_dep TEXT,
+  event_arr TEXT,
+  event_week TEXT,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS crew_members (
+  crew_id TEXT NOT NULL REFERENCES crews(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  joined_at INTEGER NOT NULL,
+  PRIMARY KEY (crew_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS crew_members_user ON crew_members(user_id);
+-- The latest position of a pilot who is in at least one crew, sent only while they fly.
+CREATE TABLE IF NOT EXISTS crew_live (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  data TEXT NOT NULL,
+  updated_at INTEGER NOT NULL
+);

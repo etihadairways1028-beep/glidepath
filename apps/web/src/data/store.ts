@@ -50,6 +50,12 @@ export interface Settings {
   showIvao: boolean;
   showSayIntentions: boolean;
   showSimTraffic: boolean;
+  /** Crewmates on the map while they fly. */
+  showCrew: boolean;
+  /** Send my position to my crews while I fly. */
+  crewShare: boolean;
+  /** Airliner cabin chimes at take-off, 10,000 ft, top of descent, landing and the gate. */
+  cabinChimes: boolean;
   fuelUnit: "kg" | "lb";
   accent: "glideslope" | "aurora" | "ice";
   theme: "system" | "dark" | "light";
@@ -82,7 +88,7 @@ export interface Settings {
 }
 
 const DEFAULT_SETTINGS: Settings = {
-  bridgeUrl: "", token: "", simbriefUser: "", showVatsim: true, showIvao: false, showSayIntentions: false, showSimTraffic: true, fuelUnit: "kg", accent: "glideslope", theme: "system", wallpaper: "flight", voiceCallouts: false, reduceTransparency: false, glassLevel: 95, mapStyle: "map", map3d: false, flightMessages: true, approachCoach: true, systemNotifications: false, atcAlerts: true, lightMessages: true, showAtc: true, showRadar: false, showMetars: false,
+  bridgeUrl: "", token: "", simbriefUser: "", showVatsim: true, showIvao: false, showSayIntentions: false, showSimTraffic: true, showCrew: true, crewShare: true, cabinChimes: false, fuelUnit: "kg", accent: "glideslope", theme: "system", wallpaper: "flight", voiceCallouts: false, reduceTransparency: false, glassLevel: 95, mapStyle: "map", map3d: false, flightMessages: true, approachCoach: true, systemNotifications: false, atcAlerts: true, lightMessages: true, showAtc: true, showRadar: false, showMetars: false,
 };
 
 const initial: AppState = {

@@ -7,9 +7,9 @@ import { useEffect, useState } from "react";
 import type { FlightPlan } from "@glidepath/protocol";
 import { activeBridge } from "./bridge";
 
-export interface NetworkPilot { callsign: string; lat: number; lon: number; altFt: number; gsKt: number; hdg: number; type: string | null; dep: string | null; arr: string | null; network: Network; squawk?: string | null }
-export type Network = "vatsim" | "ivao" | "sayintentions" | "sim";
-export const NETWORK_LABEL: Record<Network, string> = { vatsim: "VATSIM", ivao: "IVAO", sayintentions: "SayIntentions", sim: "Sim AI traffic" };
+export interface NetworkPilot { callsign: string; lat: number; lon: number; altFt: number; gsKt: number; hdg: number; type: string | null; dep: string | null; arr: string | null; network: Network; squawk?: string | null; pilotName?: string; crewName?: string }
+export type Network = "vatsim" | "ivao" | "sayintentions" | "sim" | "crew";
+export const NETWORK_LABEL: Record<Network, string> = { vatsim: "VATSIM", ivao: "IVAO", sayintentions: "SayIntentions", sim: "Sim AI traffic", crew: "Your crews" };
 export interface NetworkController { callsign: string; frequency: string | null; facility: string; atis: string[]; network: Network }
 export interface NetworkSnapshot { network: Network; updatedAt: string; pilots: NetworkPilot[]; controllers: NetworkController[] }
 export interface Metar { icao: string; raw: string; observed: string | null; windDir: number | "VRB" | null; windKt: number | null; gustKt: number | null; visibility: string | null; tempC: number | null; dewC: number | null; qnhHpa: number | null; category: string | null; clouds: Array<{ cover: string; baseFt: number | null }> }

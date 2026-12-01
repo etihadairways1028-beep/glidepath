@@ -55,7 +55,7 @@ export function TrafficSheet({ p, info, me, onClose }: { p: NetworkPilot; info: 
   return (
     <div className="map-sheet glass strong pad traffic-sheet" role="dialog" aria-label={`${p.callsign} details`}>
       <div className="ts-hero">
-      <div className="ts-kicker">{p.network === "sim" ? "Sim AI aircraft" : "Flight"}</div>
+      <div className="ts-kicker">{p.network === "sim" ? "Sim AI aircraft" : p.network === "crew" ? `Crew · ${p.type ?? ""}`.replace(/ · $/, "") : "Flight"}</div>
       <div className="ts-head">
         <span className="ts-logo" aria-hidden="true">{(airline?.code ?? p.callsign).slice(0, 3)}</span>
         <div className="ts-id">
@@ -101,7 +101,7 @@ export function TrafficSheet({ p, info, me, onClose }: { p: NetworkPilot; info: 
 
       {d === undefined && !err && <p className="faint ts-note">Loading the flight plan…</p>}
       {err && <p className="faint ts-note">The flight plan couldn't be loaded right now.</p>}
-      {d === null && <p className="faint ts-note">{p.network === "sim" ? "An AI aircraft in your simulator. Position, altitude and speed come from the sim through your Bridge." : `${p.callsign} has no flight plan on ${NETWORK_LABEL[p.network]}.`}</p>}
+      {d === null && <p className="faint ts-note">{p.network === "crew" ? "A pilot in one of your crews, flying with Glidepath right now." : p.network === "sim" ? "An AI aircraft in your simulator. Position, altitude and speed come from the sim through your Bridge." : `${p.callsign} has no flight plan on ${NETWORK_LABEL[p.network]}.`}</p>}
       {d && (d.route || d.alternate || d.eteMin || d.enduranceMin || d.pob || d.remarks) && (
         <details className="ts-more" open>
           <summary>Flight plan</summary>

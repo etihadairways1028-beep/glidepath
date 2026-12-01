@@ -975,7 +975,7 @@ function line(coords: number[][]) {
   return { type: "FeatureCollection" as const, features: coords.length > 1 ? [{ type: "Feature" as const, properties: {}, geometry: { type: "LineString" as const, coordinates: coords } }] : [] };
 }
 /** One colour per network so you can tell them apart at a glance. */
-export const NET_COLOR: Record<string, string> = { vatsim: "#30D158", ivao: "#64D2FF", sayintentions: "#FF9F0A", sim: "#D9A4FF" };
+export const NET_COLOR: Record<string, string> = { vatsim: "#30D158", ivao: "#64D2FF", sayintentions: "#FF9F0A", sim: "#D9A4FF", crew: "#FFD60A" };
 
 /** Top-down narrow-body airliner, nose up, in a 48x48 box. */
 export const AIRLINER_PATH = "M24 2C26 2 26.8 4.6 26.8 8L26.8 18.2L45.5 27.6L45.5 30.4L26.8 25.8L26.6 37.4L34 42.1L34 44.2L25.3 42.3L24 46L22.7 42.3L14 44.2L14 42.1L21.4 37.4L21.2 25.8L2.5 30.4L2.5 27.6L21.2 18.2L21.2 8C21.2 4.6 22 2 24 2Z";

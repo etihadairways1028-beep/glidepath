@@ -8,6 +8,7 @@
  *    takes priority when it is set up. All grounded in the same live facts.
  */
 
+import { playChime } from "../data/chimes";
 import { useEffect, useRef, useState } from "react";
 import { copilotAnswer, QUICK_QUESTIONS, type QuickQuestion } from "@glidepath/flight-engine";
 import { Icon, Notice, Section } from "../components/ui";
@@ -301,12 +302,20 @@ export function CopilotScreen() {
             )}
           </Section>
 
+          <Section title="Cabin chimes">
+            <label className="between" style={{ padding: "2px 0 8px" }}>
+              <span>Play cabin chimes</span>
+              <input className="switch" type="checkbox" checked={!!s.cabinChimes} onChange={(e) => { settingsStore.set({ cabinChimes: e.target.checked }); if (e.target.checked) playChime("double"); }} />
+            </label>
+            <p className="faint" style={{ fontSize: 12.5, margin: 0 }}>The cabin's "ding-dong" before take-off, at top of descent and at the gate, and a single chime passing 10,000 ft and on approach. Made on this device; keep it open (and not muted) to hear them.</p>
+          </Section>
+
           <Section title="Talking First Officer">
             <label className="between" style={{ padding: "2px 0 8px" }}>
               <span>Talk to your First Officer</span>
               <input className="switch" type="checkbox" checked={!!s.firstOfficer} onChange={(e) => { settingsStore.set({ firstOfficer: e.target.checked }); if (e.target.checked) speakTest("First Officer here. Tap the microphone to talk to me."); }} />
             </label>
-            <p className="faint" style={{ fontSize: 12.5, margin: 0 }}>A microphone button on every screen. Say "before start checklist" and it reads each item, you answer "set" or "checked", and it checks the sim agrees. Ask "when do we start down?", "fuel check" or "how was my landing?". It also calls "eighty knots", "positive rate" and "seventy knots". Speech is handled by your device's browser.</p>
+            <p className="faint" style={{ fontSize: 12.5, margin: 0 }}>A microphone button on every screen. Say "before start checklist" and it reads each item, you answer "set" or "checked", and it checks the sim agrees. Ask "when do we start down?", "fuel check" or "how was my landing?". It also calls "eighty knots", "positive rate" and "seventy knots", the approach (one thousand, stable, minimums, glidepath) and reads out top of descent and other flight messages. Speech is handled by your device's browser.</p>
           </Section>
 
           <Section title="Spoken callouts">

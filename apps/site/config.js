@@ -4,6 +4,6 @@ window.GLIDEPATH = {
   downloadUrl: "https://github.com/etihadairways1028-beep/glidepath/releases/latest/download/GlidepathBridge-Setup.exe",
   /** The name people see for this release; version is the Bridge build number that updates follow. */
   launch: "1.0",
-  version: "1.7.0",
-  sha256: "29cb3d3d99da4ff8b93128e9caf284f1e35c4b321963abf5a3017121edbe35ac",
+  version: "1.8.0",
+  sha256: "28eb92e5e825b6696377515b80bc1477cbd694abd6594abdd11869b5a337f665",
 };
