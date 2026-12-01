@@ -457,10 +457,10 @@ html[data-theme="light"].hv .g4 .hv-pill { background: linear-gradient(180deg, r
 .hv .g4 .nav .links a:hover { color: var(--ink); }
 
 /* cards and screenshots: tilt, lift, a glare that follows the pointer, the rim lights up */
-.hv .g4 :is(.transcript, .ticks, .nots, .steps > li, .dl, .faq-list details, .share figure.plain, .row-text, .pad, .works) {
+.hv .g4 :is(.transcript, .ticks, .nots, .steps > li, .dl, .faq-list details, .share figure.plain, .row-text, .pad, .works, .topic, .contact, .box, .gmsg) {
   transform: perspective(1000px) rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg)) !important;
   transition: transform .6s cubic-bezier(.2,.9,.25,1), box-shadow .4s, opacity .6s ease, filter .9s ease !important; transform-style: preserve-3d; }
-.hv .g4 :is(.transcript, .ticks, .nots, .steps > li, .dl, .faq-list details, .share figure.plain, .row-text, .pad, .works).hv-in {
+.hv .g4 :is(.transcript, .ticks, .nots, .steps > li, .dl, .faq-list details, .share figure.plain, .row-text, .pad, .works, .topic, .contact, .box, .gmsg).hv-in {
   transform: perspective(1000px) rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg)) translateY(-6px) scale(1.02) !important;
   transition: transform .15s ease-out, box-shadow .4s !important; }
 .hv .g4 .reveal:not(.in) :is(.ticks > li, .nots > li, .steps > li, .faq-list details) { transform: translateY(22px) scale(.97) !important; }
@@ -502,3 +502,33 @@ html[data-theme="light"]:has(body.g4)::before {
 /* let the cloud background show through the page (the page colour stays on <html>) */
 body.g4, html[data-theme="light"] body.g4 { background: transparent !important; }
 html[data-theme="light"]:has(body.g4) { background: #eef3f9 !important; }
+
+/* ================= Sub-pages (features, support, privacy) in the same glass look ================= */
+.sub4 main, .sub4 .legal { position: relative; }
+.g4 :is(.topic, .contact, .box, .sub4 .glass:not(.nav), .sub4 .gmsg) {
+  position: relative; isolation: isolate; border: 0 !important;
+  background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.02) 55%, rgba(255,255,255,.05)), rgba(255,255,255,.035) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(180%) brightness(1.06) !important; backdrop-filter: blur(10px) saturate(180%) brightness(1.06) !important;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.10), inset 0 1px 1px rgba(255,255,255,.55), inset 0 -1px 1px rgba(255,255,255,.18),
+    inset 0 18px 30px -24px rgba(255,255,255,.35), 0 18px 50px -20px rgba(0,0,0,.55) !important; }
+html[data-theme="light"] .g4 :is(.topic, .contact, .box, .sub4 .glass:not(.nav), .sub4 .gmsg) {
+  background: linear-gradient(180deg, rgba(255,255,255,.7), rgba(255,255,255,.42)) !important;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.8), inset 0 1px 1px #fff, 0 18px 50px -24px rgba(20,30,50,.35) !important; }
+.g4 :is(.topic, .contact, .box)::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.3px; pointer-events: none; z-index: 2;
+  background: linear-gradient(135deg, rgba(255,255,255,.9) 0%, rgba(255,255,255,.2) 18%, rgba(255,255,255,.04) 45%, rgba(255,255,255,.04) 60%, rgba(255,255,255,.4) 85%, rgba(255,255,255,.8) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.g4 .topic { border-radius: 20px !important; transition: transform .5s cubic-bezier(.2,.9,.25,1), box-shadow .3s !important; }
+.g4 .topic[aria-expanded="true"] { box-shadow: inset 0 0 0 1.5px rgba(120,170,255,.75), 0 0 30px -8px rgba(91,141,239,.55) !important; }
+.g4 .topic .ic { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; margin-bottom: 10px; font-size: 0;
+  background: linear-gradient(180deg, rgba(120,170,255,.35), rgba(91,141,239,.18)); box-shadow: inset 0 1px 0 rgba(255,255,255,.45); }
+.g4 .topic .ic svg { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+html[data-theme="light"] .g4 .topic .ic svg { stroke: #1d4ed8; }
+.g4 .contact, .g4 .box { border-radius: 24px !important; }
+.g4.sub4 .legal h2 { letter-spacing: -.02em; }
+.g4.sub4 .legal p, .g4.sub4 .legal li { color: rgba(235,240,250,.82); }
+html[data-theme="light"] .g4.sub4 .legal p, html[data-theme="light"] .g4.sub4 .legal li { color: #2a3448; }
+.g4.sub4 :is(.legal, main > section) { position: relative; z-index: 1; }
+/* support and privacy keep their own column, clear of the floating nav */
+.g4.narrow main.sup { width: min(1180px, 100%) !important; margin: 0 auto !important; padding: 120px 24px 40px !important; }
+.g4.narrow main.legal { width: min(820px, 100%) !important; margin: 0 auto !important; padding: 120px 24px 60px !important; }

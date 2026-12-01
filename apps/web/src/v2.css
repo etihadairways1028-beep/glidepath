@@ -755,3 +755,12 @@ html.night-red { background: #000; }
 .v2-night { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; color: inherit; cursor: pointer; border-radius: 999px; }
 .v2-night.on { color: #ff5a40; }
 @media (max-width: 640px) { .v2-night { width: 38px; height: 38px; } }
+
+/* Light mode over the bright cloud wallpaper: same clear glass, a touch more frost behind text,
+   and darker secondary text so it stays readable. */
+html:root[data-theme="light"]:not([data-look]) main :is(.glass:not(.tabbar):not(.side), .b-card, .b-tile) {
+  -webkit-backdrop-filter: blur(12px) saturate(150%) brightness(1.06) !important; backdrop-filter: blur(12px) saturate(150%) brightness(1.06) !important;
+}
+html:root[data-theme="light"]:not([data-look]) main :is(.glass, .b-card, .b-tile) :is(.muted, .faint, small, .field > span, .k, .tl-sub, .eyebrow) { color: #36415a !important; }
+html:root[data-theme="light"]:not([data-look]) main :is(.glass, .b-card, .b-tile) { color: #0d1424; }
+html:root[data-theme="light"]:not([data-look]) main > .stack > :is(p.muted, p.faint), html:root[data-theme="light"]:not([data-look]) main .title + p { color: #23304a !important; text-shadow: 0 0 10px rgba(255,255,255,.8); }

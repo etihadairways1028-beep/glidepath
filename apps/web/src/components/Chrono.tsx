@@ -46,7 +46,9 @@ export function Chrono({ compact = false }: { compact?: boolean }) {
   const reset = () => set({ ...st, startedAt: null, heldMs: 0, laps: [] });
   const lap = () => running && set({ ...st, laps: [elapsed, ...st.laps].slice(0, 8) });
 
-  const up = L.flight?.wheelsUpAt ?? null, down = L.flight?.wheelsDownAt ?? null;
+  // Only this flight: a take-off more than a day ago (an old or demo record) doesn't count.
+  const up0 = L.flight?.wheelsUpAt ?? null, down = L.flight?.wheelsDownAt ?? null;
+  const up = up0 && (down ?? now) - up0 >= 0 && (down ?? now) - up0 < 24 * 3_600_000 ? up0 : null;
   const flightMs = up ? (down ?? now) - up : null;
 
   return (
