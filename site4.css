@@ -532,3 +532,8 @@ html[data-theme="light"] .g4.sub4 .legal p, html[data-theme="light"] .g4.sub4 .l
 /* support and privacy keep their own column, clear of the floating nav */
 .g4.narrow main.sup { width: min(1180px, 100%) !important; margin: 0 auto !important; padding: 120px 24px 40px !important; }
 .g4.narrow main.legal { width: min(820px, 100%) !important; margin: 0 auto !important; padding: 120px 24px 60px !important; }
+/* plain, solid headings: no gradient-filled text, no giant faded wordmark */
+.g4 .hero h1, .g4 .hero h1 .h1-grad, .g4 .lh-grad { background: none !important; color: inherit !important; -webkit-text-fill-color: currentColor !important; }
+.g4 .wordmark { display: none !important; }
+.g4.sub4:not(.narrow) main { width: min(1180px, 100%) !important; margin: 0 auto !important; padding: 0 24px !important; box-sizing: border-box; }
+.g4 .scroll-bar { background: #5b8def !important; height: 2px; }
