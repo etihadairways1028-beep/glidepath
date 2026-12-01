@@ -399,8 +399,6 @@ html[data-theme="light"] .g4 :is(.nav, .transcript, .ticks, .nots, .steps li, .d
 /* glass pops when touched */
 .g4 :is(.steps li, .ticks, .nots, .share figure.plain, .row-text, .faq-list details):hover { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-4px) scale(1.01); }
 .g4 :is(.btn, .theme-btn) { transition: transform .35s cubic-bezier(.2,1.4,.4,1), translate .35s cubic-bezier(.2,1.4,.4,1), box-shadow .3s, background .2s !important; }
-.g4 :is(.btn, .theme-btn):hover { transform: scale(1.05); }
-.g4 :is(.btn, .theme-btn):active { transform: scale(.95); }
 .g4 .pad { box-shadow: 0 0 0 1px rgba(255,255,255,.14), 0 50px 100px -30px rgba(0,0,0,.7) !important; }
 /* iPad and phones: lighter glass so scrolling stays smooth */
 @media (pointer: coarse) {
@@ -485,7 +483,7 @@ html[data-theme="light"].hv .g4 .hv-pill { background: linear-gradient(180deg, r
   background: linear-gradient(105deg, transparent 30%, rgba(255,255,255,.6) 48%, rgba(255,255,255,.15) 55%, transparent 70%); animation: hvShine .8s cubic-bezier(.3,.7,.3,1) both; }
 .hv .g4 .btn.primary.hv-shine::after { background: linear-gradient(105deg, transparent 30%, rgba(120,160,255,.45) 48%, transparent 66%); }
 @keyframes hvShine { from { transform: translateX(-110%); } to { transform: translateX(110%); } }
-.hv .g4 :is(.btn, .theme-btn):hover { animation: hvWob .6s cubic-bezier(.3,1.6,.5,1); box-shadow: inset 0 1px 1px rgba(255,255,255,.8), inset 0 0 0 1px rgba(255,255,255,.3), 0 0 28px -4px rgba(140,180,255,.55), 0 14px 30px -14px rgba(0,0,0,.6) !important; }
+.hv .g4 :is(.btn, .theme-btn):hover { filter: brightness(1.08) saturate(1.1); box-shadow: inset 0 1px 1px rgba(255,255,255,.8), inset 0 0 0 1px rgba(255,255,255,.3), 0 0 28px -4px rgba(140,180,255,.55), 0 14px 30px -14px rgba(0,0,0,.6) !important; }
 @keyframes hvWob { 0% { scale: 1 1; } 30% { scale: 1.08 .94; } 55% { scale: .97 1.04; } 80% { scale: 1.02 .99; } 100% { scale: 1 1; } }
 .hv .g4 .btn span[aria-hidden] { display: inline-block; transition: transform .35s cubic-bezier(.3,1.6,.5,1); }
 .hv .g4 .btn:hover span[aria-hidden] { transform: translateX(5px); }
@@ -495,3 +493,12 @@ html[data-theme="light"].hv .g4 .hv-pill { background: linear-gradient(180deg, r
 .hv .g4 .ap-pad.hv-up { transform: translateZ(40px) scale(1.015); filter: brightness(1.05); }
 .hv .g4 .ap-phone.hv-up { transform: translateZ(120px) scale(1.05) rotateZ(-2deg); }
 .hv .g4 .ap-chip.hv-up { transform: translateZ(160px) scale(1.08); }
+
+/* Background: flying above the clouds (night in dark mode, day in light mode), calm enough to read over */
+html:has(body.g4)::before { opacity: 1 !important; filter: none !important;
+  background: linear-gradient(180deg, rgba(8,10,16,.5) 0%, rgba(8,10,16,.28) 40%, rgba(8,10,16,.55) 100%), url(assets/shots/clouds-night.webp) 50% 40% / cover no-repeat !important; }
+html[data-theme="light"]:has(body.g4)::before {
+  background: linear-gradient(180deg, rgba(240,246,252,.35) 0%, rgba(240,246,252,.15) 40%, rgba(240,246,252,.45) 100%), url(assets/shots/clouds-day.webp) 50% 40% / cover no-repeat !important; }
+/* let the cloud background show through the page (the page colour stays on <html>) */
+body.g4, html[data-theme="light"] body.g4 { background: transparent !important; }
+html[data-theme="light"]:has(body.g4) { background: #eef3f9 !important; }

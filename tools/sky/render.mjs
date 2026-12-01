@@ -1,0 +1,10 @@
+import puppeteer from "puppeteer-core";
+import fs from "node:fs";
+const [, , mode, w, h, out, cover = "0.8"] = process.argv;
+const b = await puppeteer.launch({ executablePath: "/usr/bin/google-chrome", headless: "new", args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--disable-gpu-watchdog"], protocolTimeout: 600000 });
+const pg = await b.newPage(); pg.on("pageerror", (e) => console.log("ERR", e.message)); pg.on("console", (m) => console.log(m.text()));
+await pg.goto(`file:///tmp/sky/clouds.html?mode=${mode}&w=${w}&h=${h}&cover=${cover}`);
+await pg.waitForFunction("window.DONE === true", { timeout: 600000 });
+const data = await pg.evaluate(() => document.getElementById("c").toDataURL("image/png"));
+fs.writeFileSync(out, Buffer.from(data.split(",")[1], "base64"));
+await b.close();

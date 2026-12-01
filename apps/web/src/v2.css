@@ -50,9 +50,9 @@
 }
 
 /* ---------- Canvas: a real sky (day) or night ---------- */
-html:root:not([data-look]):is([data-wall="flight"], :not([data-wall])) .sky { background: linear-gradient(180deg, rgba(2,5,14,.62) 0%, rgba(2,5,14,.28) 45%, rgba(2,5,14,.35) 100%), url("./assets/flyover-night.webp") 62% 100% / cover no-repeat, #02050E !important; }
+html:root:not([data-look]):is([data-wall="flight"], :not([data-wall])) .sky { background: linear-gradient(180deg, rgba(2,5,14,.38) 0%, rgba(2,5,14,.12) 38%, rgba(2,5,14,.3) 70%, rgba(2,5,14,.55) 100%), url("./assets/clouds-night.webp") 50% 38% / cover no-repeat, #050a18 !important; }
 html:root:not([data-look]):is([data-wall="flight"], :not([data-wall])) .sky > * { display: none !important; }
-html:root[data-theme="light"]:not([data-look]):is([data-wall="flight"], :not([data-wall])) .sky { background: linear-gradient(180deg, rgba(225,240,255,.18) 0%, rgba(225,240,255,.05) 45%, rgba(225,240,255,.3) 100%), url("./assets/flyover-day.webp") 62% 100% / cover no-repeat, #5FA6EE !important; }
+html:root[data-theme="light"]:not([data-look]):is([data-wall="flight"], :not([data-wall])) .sky { background: linear-gradient(180deg, rgba(232,242,255,.3) 0%, rgba(232,242,255,.2) 40%, rgba(232,242,255,.42) 100%), url("./assets/clouds-day.webp") 50% 38% / cover no-repeat, #4F8FD8 !important; }
 html:root[data-theme="light"]:not([data-look]) .sky .ss-orb { opacity: .22 !important; }
 html:root[data-theme="light"]:not([data-look]) .sky .ss-clouds { opacity: .55 !important; }
 
@@ -684,3 +684,10 @@ html[data-theme="light"] .crew-live li, html[data-theme="light"] .crew-log li, h
 .tc-routeinfo { font-size: 14px; padding-bottom: 8px; }
 .tc-routeinfo b { color: #30D158; }
 .save-pln { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; } .save-pln small { flex: 1 1 260px; }
+
+/* Hover pop (hoverpop.js does the swell and ripple): the glass also brightens and glows. */
+@media (hover: hover) and (pointer: fine) {
+  html:root :is(.btn, .chip, .v2-pill, .seg button, .ts-chip, .radar-btn, .launch-app, .more-tile):hover:not(:disabled) {
+    filter: brightness(1.1) saturate(1.12) drop-shadow(0 0 14px rgba(140, 180, 255, .42));
+  }
+}

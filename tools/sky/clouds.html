@@ -1,0 +1,79 @@
+<!doctype html><html><body style="margin:0;background:#000">
+<canvas id="c"></canvas>
+<script>
+const P = new URLSearchParams(location.search);
+const W = +P.get("w") || 1280, H = +P.get("h") || 720, MODE = P.get("mode") || "night";
+const c = document.getElementById("c"); c.width = W; c.height = H;
+const gl = c.getContext("webgl2", { preserveDrawingBuffer: true });
+const vs = `#version 300 es
+in vec2 p; void main(){ gl_Position = vec4(p,0.,1.); }`;
+const fs = `#version 300 es
+precision highp float; out vec4 o; uniform vec2 R; uniform float NIGHT; uniform float COVER;
+float hash(vec3 p){ p = fract(p*0.3183099+.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+float noise(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f);
+  return mix(mix(mix(hash(i+vec3(0,0,0)),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z); }
+float fbm(vec3 p){ float a=.5, s=0.; for(int i=0;i<6;i++){ s+=a*noise(p); p=p*2.03+vec3(1.7,9.2,3.1); a*=.5; } return s; }
+// a layer of cumulus between y=0 and y=1.6 (units ~ 1 km)
+float dens(vec3 p){
+  if (p.y < 0. || p.y > 1.6) return 0.;
+  float h = p.y / 1.6;
+  float shape = smoothstep(0., .25, h) * smoothstep(1., .45, h);          // flat bottoms, rounded tops
+  float cov = fbm(vec3(p.xz*0.09, 0.) ) ;                                    // big patches
+  float d = fbm(p*vec3(.35,.55,.35) + vec3(0., 0., 0.)) ;
+  float v = (cov*0.9 + d*0.75) - COVER - h*0.35;
+  return clamp(v*3.2*shape, 0., 1.);
+}
+void main(){
+  vec2 uv = (gl_FragCoord.xy - .5*R) / R.y;
+  vec3 ro = vec3(0., 3.1, 0.);
+  vec3 fw = normalize(vec3(0., -0.13, 1.)), rt = normalize(cross(vec3(0,1,0), fw)), up = cross(fw, rt);
+  vec3 rd = normalize(fw + uv.x*rt*1.05 + uv.y*up*1.05);
+  vec3 sun = normalize(NIGHT > .5 ? vec3(.42, .2, 1.) : vec3(.45, .32, 1.));
+  // sky
+  float t = clamp(rd.y*1.6 + .1, 0., 1.);
+  vec3 skyTop = NIGHT > .5 ? vec3(.008,.016,.05) : vec3(.03,.20,.60);
+  vec3 skyHor = NIGHT > .5 ? vec3(.10,.16,.30) : vec3(.58,.76,.95);
+  vec3 col = mix(skyHor, skyTop, pow(t, .55));
+  float sd = max(dot(rd, sun), 0.);
+  vec3 sunCol = NIGHT > .5 ? vec3(.62,.72,.95) : vec3(1., .95, .86);
+  col += sunCol * (smoothstep(.99992, .99995, sd)*2.5 + pow(sd, 300.)*(NIGHT>.5?.35:.5) + pow(sd, 25.)*(NIGHT>.5?.10:.18) + pow(sd, 4.)*(NIGHT>.5?.04:.08));
+  if (NIGHT > .5) { vec3 q = floor(rd*620.); float s = hash(q); col += vec3(.9,.92,1.) * step(.9975, s) * smoothstep(0., .25, rd.y) * (s-.9975)*400.; }
+  // clouds: march from the top of the layer down to the bottom
+  if (rd.y < 0.) {
+    float t0 = (1.6 - ro.y)/rd.y, t1 = (0. - ro.y)/rd.y;
+    float T = 1.; vec3 acc = vec3(0.);
+    vec3 lit = NIGHT > .5 ? vec3(.46,.52,.70) : vec3(1.04,1.0,.96);
+    vec3 amb = NIGHT > .5 ? vec3(.05,.07,.14) : vec3(.48,.60,.80);
+    float stepLen = (t1 - t0) / 72.;
+    float jitter = hash(vec3(gl_FragCoord.xy, 1.));
+    for (int i = 0; i < 72; i++) {
+      vec3 p = ro + rd * (t0 + (float(i)+jitter) * stepLen);
+      float d = dens(p);
+      if (d > .01) {
+        float l = dens(p + sun*.18) + dens(p + sun*.45)*.6;          // how much cloud is between here and the sun
+        float sh = exp(-l*2.2);
+        float hgt = clamp(p.y/1.6, 0., 1.);
+        vec3 c = amb*(.55+.45*hgt) + lit*sh*(.85+.6*pow(sd, 4.));
+        float a = 1. - exp(-d*stepLen*5.5);
+        acc += T * a * c; T *= 1. - a;
+        if (T < .02) break;
+      }
+    }
+    float far = 1. - exp(-t0*0.012);                                   // haze toward the horizon
+    vec3 below = NIGHT > .5 ? vec3(.010,.018,.042) : vec3(.10,.28,.52); // what shows through the gaps
+    vec3 cl = acc + T*below;
+    col = mix(cl, skyHor*(NIGHT>.5?1.:1.02), clamp(far,0.,1.));
+  }
+  col = 1. - exp(-col*1.25);                                         // soft tone mapping
+  col = pow(col, vec3(1./1.08));
+  o = vec4(col, 1.);
+}`;
+const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
+const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr); gl.useProgram(pr);
+const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
+const loc = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+gl.uniform2f(gl.getUniformLocation(pr, "R"), W, H); gl.uniform1f(gl.getUniformLocation(pr, "NIGHT"), MODE === "night" ? 1 : 0); gl.uniform1f(gl.getUniformLocation(pr, "COVER"), +(P.get("cover") || 0.8));
+gl.viewport(0, 0, W, H); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.finish();
+window.DONE = true;
+</script></body></html>

@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { settingsStore, useSettings } from "../data/store";
 
 export const WALLPAPERS = [
-  { id: "flight", label: "Night sky", swatch: "radial-gradient(70% 50% at 50% -8%, rgba(56,110,230,.45), transparent 70%), linear-gradient(180deg, #03050c, #08112a 78%, #2a1a2a)" },
+  { id: "flight", label: "Above the clouds", swatch: "radial-gradient(40% 30% at 72% 18%, rgba(190,210,255,.55), transparent 70%), linear-gradient(180deg, #050b1c 0%, #18284a 44%, #8d9cc0 52%, #2a3656 70%, #0a1226 100%)" },
   { id: "aurora", label: "Aurora", swatch: "radial-gradient(60% 60% at 25% 30%, #2F5BFF, transparent 70%), radial-gradient(60% 60% at 80% 30%, #8A3FFC, transparent 70%), radial-gradient(60% 60% at 60% 85%, #00BFA6, transparent 70%), #060818" },
   { id: "sunset", label: "Sunset", swatch: "radial-gradient(60% 60% at 25% 30%, #FF7A45, transparent 70%), radial-gradient(60% 60% at 80% 30%, #FF3D7F, transparent 70%), radial-gradient(60% 60% at 60% 85%, #FFC24B, transparent 70%), #1A0B1E" },
   { id: "ocean", label: "Ocean", swatch: "radial-gradient(60% 60% at 25% 30%, #0A84FF, transparent 70%), radial-gradient(60% 60% at 80% 30%, #00C7BE, transparent 70%), radial-gradient(60% 60% at 60% 85%, #3355FF, transparent 70%), #04121F" },
