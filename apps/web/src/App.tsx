@@ -39,7 +39,7 @@ const LAST = "glidepath.lastRoute";
 })();
 import { findBridgeOnNetwork, initCloud, saveBridge, syncFlights, useCloud } from "./data/cloud";
 import type { FlightSummary } from "@glidepath/protocol";
-import { activeDemo, startDemo } from "./data/demo";
+import { activeDemo, startDemo, stopDemo } from "./data/demo";
 import { initAutoConnect, tryRelay } from "./data/connect";
 import { UpdateCenter } from "./components/UpdateCenter";
 import { FlightCompletePrompt } from "./components/FlightReview";
@@ -54,7 +54,8 @@ import { cloudBases } from "./data/cloud";
 import { CockpitScreen } from "./screens/Cockpit";
 import { WeatherScreen } from "./screens/Weather";
 import { GlideslopeBanners, useFlightMessages, useApproachCoach } from "./components/Glideslope";
-import { Account, ForgotPassword, ResetPassword, hasBeenWelcomed, Welcome } from "./screens/Account";
+import { Account, ForgotPassword, ResetPassword } from "./screens/Account";
+import { DemoGuide, FirstRun, needsFirstRun, Tour } from "./screens/FirstRun";
 import { CopilotScreen } from "./screens/Copilot";
 import { useCallouts } from "./data/copilot";
 import { Home } from "./screens/Home";
@@ -306,7 +307,7 @@ export function App() {
     return () => { window.removeEventListener("pointermove", on); window.removeEventListener("pointerdown", on); document.removeEventListener("pointerout", out); };
   }, []);
 
-  const [welcomed, setWelcomed] = useState(hasBeenWelcomed);
+  const [welcomed, setWelcomed] = useState(() => !needsFirstRun());
   const [screen, ...rest] = route;
   // Which tab the liquid highlight sits under (the last one is "More").
   const [launch, setLaunch] = useState(false);
@@ -348,12 +349,16 @@ export function App() {
   }
 
   if (screen === "overlay") return <Overlay layout={rest[0]} />;
-  if (!welcomed) return (<><Sky /><Welcome onDone={() => setWelcomed(true)} /></>);
+  if (!welcomed) return (<><Sky /><FirstRun onDone={() => setWelcomed(true)} /></>);
+  // Run setup again (Settings), or "Set up Glidepath" from the demo's checklist.
+  if (screen === "setup") return (<><Sky /><FirstRun startIn="setup" onDone={() => { const demo = !!activeDemo(); stopDemo(); location.hash = "#/home"; if (demo) location.reload(); }} /></>);
 
   return (
     <>
       <Sky />
       <GlideslopeBanners />
+      <Tour />
+      <DemoGuide />
       <div className={`shell${screen === "glance" ? " glance" : ""}`}>
         {screen !== "glance" && (
           <nav className="glass side" aria-label="Main">

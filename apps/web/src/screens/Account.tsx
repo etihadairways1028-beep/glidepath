@@ -110,7 +110,7 @@ function DeleteAccount({ email }: { email: string }) {
   );
 }
 
-function SignInCard({ onDone, canCancel }: { onDone: () => void; canCancel: boolean }) {
+export function SignInCard({ onDone, canCancel }: { onDone: () => void; canCancel: boolean }) {
   const [mode, setMode] = useState<"in" | "up">("in");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");

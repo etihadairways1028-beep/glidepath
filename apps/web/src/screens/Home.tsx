@@ -223,7 +223,7 @@ function FlightHeading() {
   );
 }
 
-function Onboarding() {
+export function Onboarding({ inSetup = false }: { inSetup?: boolean } = {}) {
   const cloud = useCloud();
   const signedIn = cloud.status === "ready" && !!cloud.active;
   const email = cloud.accounts.find((a) => a.slot === cloud.active)?.email ?? null;
@@ -271,19 +271,21 @@ function Onboarding() {
               : <><span className="dot" />Waiting for your PC to sign in…</>}
           </p>
         )}
-        <div className="row wrap" style={{ marginTop: 16 }}>
-          <button className="btn" onClick={() => startDemo()}>Watch a demo flight</button>
-        </div>
+        {!inSetup && (
+          <div className="row wrap" style={{ marginTop: 16 }}>
+            <button className="btn" onClick={() => startDemo()}>Watch a demo flight</button>
+          </div>
+        )}
       </div>
       <div className="ob-alt">
         <h3 className="ob-alt-h">Or use the code (same Wi-Fi)</h3>
-        <PairWithCode />
+        <PairWithCode stay={inSetup} />
       </div>
     </section>
   );
 }
 
-function PairWithCode() {
+function PairWithCode({ stay = false }: { stay?: boolean }) {
   const [code, setCode] = useState("");
   const [addr, setAddr] = useState("");
   const [showAddr, setShowAddr] = useState(false);
@@ -295,7 +297,8 @@ function PairWithCode() {
     try {
       await pairWithCode(code, showAddr ? addr : undefined);
       connectFromSettings();
-      location.hash = "#/home";
+      if (!stay) location.hash = "#/home";
+      else setMsg("Connected. This device remembers your PC and connects by itself whenever the Bridge is running.");
     } catch (err) {
       setMsg((err as Error).message);
       if (/address below/.test((err as Error).message)) setShowAddr(true);

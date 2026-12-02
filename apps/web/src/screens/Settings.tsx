@@ -133,6 +133,7 @@ export function SettingsScreen() {
             <p className="muted" style={{ marginTop: 0 }}>Replays a synthetic Heathrow to Manchester flight through the real flight engine, so you can explore every screen without the simulator.</p>
             <div className="row wrap">
               <button className="btn" onClick={() => { setActiveBridge(null); startDemo(); location.hash = "#/home"; }}>Start demo flight</button>
+              <a className="btn" href="#/setup">Run setup again</a>
               {mode === "demo" && (
                 <div className="seg" role="group" aria-label="Demo speed">{[10, 30, 60, 120].map((v) => <button key={v} className={useApp.length >= 0 && store.get().demoSpeed === v ? "on" : ""} onClick={() => store.set({ demoSpeed: v })}>{v}×</button>)}</div>
               )}
