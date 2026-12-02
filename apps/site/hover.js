@@ -4,7 +4,7 @@
    touch screens or with "reduce motion" on. */
 (function () {
   "use strict";
-  if (!matchMedia("(hover: hover) and (pointer: fine)").matches || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!(matchMedia("(any-hover: hover)").matches || matchMedia("(any-pointer: fine)").matches) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   document.documentElement.classList.add("hv");
 
   // 1. Nav: one glass pill that stretches and slides to whichever link you're over.
