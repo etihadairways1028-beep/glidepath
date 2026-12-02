@@ -76,7 +76,7 @@ export function initSync(): void {
   window.addEventListener("glidepath-procs-local", schedulePush);
   window.addEventListener("focus", () => void pullSync());
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") void pullSync(); });
-  window.setInterval(() => { if (document.visibilityState === "visible") void pullSync(); }, 20_000);
+  window.setInterval(() => { if (document.visibilityState === "visible") void pullSync(); }, 45_000);
   let lastActive = cloudStore.get().active;
   cloudStore.subscribe(() => { const a = cloudStore.get().active; if (a !== lastActive) { lastActive = a; setStamp(0); void pullSync(); } });
   void pullSync();

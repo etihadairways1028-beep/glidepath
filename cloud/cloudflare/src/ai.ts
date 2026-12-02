@@ -50,6 +50,33 @@ GLIDEPATH GUIDE
 
 const today = () => new Date().toISOString().slice(0, 10);
 
+// ------------------------------------------------------------ the shared free allowance
+/**
+ * Workers AI's free allowance is 10,000 Neurons a day for the whole account, shared by AI answers
+ * and voice. Glidepath keeps its own running estimate and stops at NEURON_BUDGET (some headroom),
+ * so the service never hits the hard wall in the middle of an answer. If Cloudflare says the
+ * allowance is gone anyway, the day is marked as spent and everyone gets a clear message.
+ * Prices: developers.cloudflare.com/workers-ai/platform/pricing (December 2026).
+ */
+export const NEURON_BUDGET = 9000;
+export const NEURONS_PER_ANSWER = 20;               // measured 10-20 for a Copilot answer
+/** Whisper large v3 turbo: 46.63 Neurons per audio minute; length estimated from size (~24 kbit/s), rounded up. */
+export const sttNeurons = (bytes: number) => Math.ceil((Math.max(1, bytes / 3000) / 60) * 46.63) + 1;
+const NEURON_ROW = "*neurons";
+export const AI_SPENT = "Glidepath AI has used today's free allowance. It's back at midnight UTC; built-in answers still work.";
+export const VOICE_SPENT = "Voice has used today's free allowance. Type instead; it's back at midnight UTC.";
+async function neuronsUsed(env: AiEnv): Promise<number> {
+  const r = await env.DB.prepare("SELECT n FROM ai_usage WHERE day = ? AND user_id = ?").bind(today(), NEURON_ROW).first<{ n: number }>();
+  return r?.n ?? 0;
+}
+const spendStmt = (env: AiEnv, n: number) =>
+  env.DB.prepare("INSERT INTO ai_usage (day, user_id, n) VALUES (?, ?, ?) ON CONFLICT(day, user_id) DO UPDATE SET n = n + excluded.n").bind(today(), NEURON_ROW, n);
+/** Cloudflare's "daily free allocation used up" error (code 4006), as opposed to a model failing. */
+export const outOfAllowance = (e: unknown) => /\b4006\b|daily free allocation|neurons/i.test(String((e as Error)?.message ?? e));
+async function markSpent(env: AiEnv) {
+  await env.DB.prepare("INSERT INTO ai_usage (day, user_id, n) VALUES (?, ?, ?) ON CONFLICT(day, user_id) DO UPDATE SET n = MAX(n, excluded.n)").bind(today(), NEURON_ROW, NEURON_BUDGET).run();
+}
+
 interface Msg { role: "user" | "assistant"; content: string }
 
 
@@ -71,6 +98,7 @@ async function prepare(env: AiEnv, userId: string, body: unknown): Promise<Prepa
   ]);
   if ((mine?.n ?? 0) >= PER_USER_DAILY) return { status: 429, body: { error: `That's today's ${PER_USER_DAILY} AI questions. They reset at midnight UTC; built-in answers still work.`, left: 0 } };
   if ((all?.n ?? 0) >= GLOBAL_DAILY) return { status: 429, body: { error: "Glidepath AI has reached today's free limit for everyone. It resets at midnight UTC; built-in answers still work.", left: 0 } };
+  if ((await neuronsUsed(env)) + NEURONS_PER_ANSWER > NEURON_BUDGET) return { status: 429, body: { error: AI_SPENT, left: 0 } };
   const facts = JSON.stringify(b.facts ?? {}).slice(0, 6000);
   return { messages: [{ role: "system", content: `${SYSTEM_PROMPT}\n\nFLIGHT FACTS (live, JSON; empty if no flight is running):\n${facts}` }, ...clean], used: mine?.n ?? 0 };
 }
@@ -81,6 +109,7 @@ async function count(env: AiEnv, userId: string) {
   await env.DB.batch([
     env.DB.prepare("INSERT INTO ai_usage (day, user_id, n) VALUES (?, ?, 1) ON CONFLICT(day, user_id) DO UPDATE SET n = n + 1").bind(day, userId),
     env.DB.prepare("INSERT INTO ai_usage (day, user_id, n) VALUES (?, '*', 1) ON CONFLICT(day, user_id) DO UPDATE SET n = n + 1").bind(day),
+    spendStmt(env, NEURONS_PER_ANSWER),
     env.DB.prepare("DELETE FROM ai_usage WHERE day < ?").bind(new Date(Date.now() - 3 * 86_400_000).toISOString().slice(0, 10)),
   ]);
 }
@@ -106,6 +135,7 @@ export async function aiChat(env: AiEnv, userId: string, body: unknown): Promise
       answer = pickText(out);
       if (answer) { used = model; break; }
     } catch (e) {
+      if (outOfAllowance(e)) { await markSpent(env); return { status: 429, body: { error: AI_SPENT, left: 0 } }; }
       console.warn(`AI model ${model} failed: ${(e as Error).message}`);
     }
   }
@@ -177,7 +207,10 @@ export async function aiChatStream(env: AiEnv, userId: string, body: unknown): P
     try {
       const s = (await env.AI.run(model as Parameters<Ai["run"]>[0], { messages: pre.messages, max_tokens: 420, temperature: 0.3, stream: true, ...NO_THINKING[model] } as never)) as unknown as ReadableStream<Uint8Array>;
       reader = s.getReader();
-    } catch (e) { console.warn(`AI model ${model} failed: ${(e as Error).message}`); continue; }
+    } catch (e) {
+      if (outOfAllowance(e)) { await markSpent(env); return { status: 429, body: { error: AI_SPENT, left: 0 } }; }
+      console.warn(`AI model ${model} failed: ${(e as Error).message}`); continue;
+    }
     const filter = thinkFilter();
     let buf = "", first = "", finished = false;
     // Read until there's real text (or the model gives up).
@@ -246,6 +279,8 @@ export async function transcribe(env: AiEnv, userId: string, audio: ArrayBuffer)
   ]);
   if ((mine?.n ?? 0) >= STT_PER_USER_DAILY) return { status: 429, body: { error: "That's today's voice allowance. Type your question instead; it resets at midnight UTC." } };
   if ((all?.n ?? 0) >= STT_GLOBAL_DAILY) return { status: 429, body: { error: "Voice has reached today's free limit. Type your question instead." } };
+  const cost = sttNeurons(audio.byteLength);
+  if ((await neuronsUsed(env)) + cost > NEURON_BUDGET) return { status: 429, body: { error: VOICE_SPENT } };
   const bytes = new Uint8Array(audio);
   let b64 = ""; for (let i = 0; i < bytes.length; i += 0x8000) b64 += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   b64 = btoa(b64);
@@ -255,12 +290,16 @@ export async function transcribe(env: AiEnv, userId: string, audio: ArrayBuffer)
       const input = model.includes("turbo") ? { audio: b64, language: "en", vad_filter: true } : { audio: [...bytes] };
       const r = await env.AI.run(model as never, input as never) as { text?: string };
       text = (r?.text ?? "").trim(); break;
-    } catch (e) { lastErr = String(e); }
+    } catch (e) {
+      if (outOfAllowance(e)) { await markSpent(env); return { status: 429, body: { error: VOICE_SPENT } }; }
+      lastErr = String(e);
+    }
   }
   if (text === null) { console.log("stt failed", lastErr.slice(0, 200)); return { status: 502, body: { error: "Couldn't make out the recording. Try again." } }; }
   await env.DB.batch([
     env.DB.prepare("INSERT INTO ai_usage (day, user_id, n) VALUES (?, ?, 1) ON CONFLICT(day, user_id) DO UPDATE SET n = n + 1").bind(day, key),
     env.DB.prepare("INSERT INTO ai_usage (day, user_id, n) VALUES (?, '*stt', 1) ON CONFLICT(day, user_id) DO UPDATE SET n = n + 1").bind(day),
+    spendStmt(env, cost),
   ]);
   return { status: 200, body: { text: text.slice(0, 600) } };
 }

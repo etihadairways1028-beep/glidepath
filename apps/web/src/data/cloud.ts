@@ -69,17 +69,28 @@ async function call<T>(path: string, init: { method?: string; body?: unknown; sl
       });
       // A site without the forwarder answers 404 with a web page; the service itself answers in JSON.
       if (r.status === 404 && base === PROXY && !(r.headers.get("content-type") ?? "").includes("json")) { r = null; continue; }
-      if (bases[0] !== base) bases = [base, ...bases.filter((b) => b !== base)];
+      if (bases[0] !== base) { bases = [base, ...bases.filter((b) => b !== base)]; ls.set("gp.cloudBase", base === api ? "direct" : "proxy"); }
       break;
     } catch { r = null; }
   }
-  if (!r) throw new CloudError("Couldn't reach the account service. Check your internet connection, then try again.");
+  if (!r) throw new CloudError(unreachable());
   const j = await r.json().catch(() => ({})) as T & { error?: string };
   if (!r.ok) {
     if (r.status === 401 && init.slot && path !== "/auth/login") dropAccount(init.slot);
-    throw new CloudError(j.error ?? `The account service said ${r.status}.`);
+    throw new CloudError(j.error ?? httpError(r.status));
   }
   return j;
+}
+/** No answer at all: offline, or (when Cloudflare's free daily limit is used up) an error page the browser can't read. */
+export function unreachable(): string {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return "You're offline. Glidepath online (accounts, sync, crews and AI) needs the internet; flying with your PC still works.";
+  return "Couldn't reach Glidepath online. If your internet is working, the free service may be busy for today: try again in a few minutes. Flying with your PC, the map and charts still work.";
+}
+/** An error without a message from the service itself (Cloudflare's own pages). */
+export function httpError(status: number): string {
+  if (status === 429) return "Glidepath online is busy: today's free allowance is used up. It resets at midnight UTC. Flying with your PC, the map and charts still work.";
+  if (status >= 500) return "Glidepath online had a problem. Try again in a moment.";
+  return `The account service said ${status}.`;
 }
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -97,7 +108,11 @@ async function readConfig(): Promise<string | null> {
 
 export async function initCloud(): Promise<void> {
   api = (await readConfig()) ?? BUILT_IN_API;
-  bases = /^http:\/\/(localhost|127\.0\.0\.1)/.test(api) ? [api] : [location.origin === SITE ? `${SITE}/acct` : PROXY, api];
+  // The service directly first: through the website's forwarder every call counts twice against the
+  // free plan's daily requests. The forwarder is the fallback for networks that block workers.dev,
+  // and once it's the one that works on this device it stays first.
+  const proxy = location.origin === SITE ? `${SITE}/acct` : PROXY;
+  bases = /^http:\/\/(localhost|127\.0\.0\.1)/.test(api) ? [api] : ls.get<string | null>("gp.cloudBase", null) === "proxy" ? [proxy, api] : [api, proxy];
   const accounts = ls.get<CloudAccount[]>("gp.accounts", []).filter((a) => ls.get<string | null>(tokenKey(a.slot), null));
   const active = ls.get<string | null>("gp.activeAccount", accounts[0]?.slot ?? null);
   set({ status: "ready", accounts, active: accounts.some((a) => a.slot === active) ? active : accounts[0]?.slot ?? null });
@@ -310,9 +325,9 @@ export async function authedBytes<T>(path: string, data: Blob): Promise<T> {
       break;
     } catch { r = null; }
   }
-  if (!r) throw new CloudError("Couldn't reach the account service. Check your internet connection, then try again.");
+  if (!r) throw new CloudError(unreachable());
   const j = await r.json().catch(() => ({})) as T & { error?: string };
-  if (!r.ok) throw new CloudError(j.error ?? `The account service said ${r.status}.`);
+  if (!r.ok) throw new CloudError(j.error ?? httpError(r.status));
   return j;
 }
 
@@ -379,11 +394,11 @@ export async function streamGlidepathAi(messages: Array<{ role: "user" | "assist
       break;
     } catch { r = null; }
   }
-  if (!r) throw new CloudError("Couldn't reach Glidepath AI. Check your internet connection, then try again.");
+  if (!r) throw new CloudError(unreachable());
   if (!r.ok || !(r.headers.get("content-type") ?? "").includes("event-stream") || !r.body) {
     const j = await r.json().catch(() => ({})) as { error?: string };
     if (r.status === 401) dropAccount(a.slot);
-    throw new CloudError(j.error ?? `Glidepath AI said ${r.status}.`);
+    throw new CloudError(j.error ?? httpError(r.status));
   }
   const reader = r.body.getReader(); const dec = new TextDecoder();
   let buf = "", left: number | null = null, got = false;

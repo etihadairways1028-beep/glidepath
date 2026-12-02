@@ -81,7 +81,7 @@ async function tick() {
 export function startCrewShare() {
   try { inCrews = localStorage.getItem("gp.inCrews") === "1"; } catch { /* ignore */ }
   if (timer) return;
-  timer = setInterval(() => void tick(), 15_000);
+  timer = setInterval(() => void tick(), 30_000);
   setTimeout(() => void tick(), 5000);
   // Find out once per session whether I'm in a crew (another device may have joined one).
   setTimeout(() => { if (cloudStore.get().active) listCrews().then((l) => noteCrews(l.length), () => undefined); }, 8000);
