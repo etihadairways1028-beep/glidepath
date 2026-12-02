@@ -1,8 +1,8 @@
 /* The sky behind Glidepath: real aircraft types cross it now and then, one at a time.
    Airliners (777-300ER, A350-1000, 787-9, 737-800, A321neo) cruise high and slow, laying
-   contrails; a pair of F-22s or F-15s goes by fast; and every few minutes the Glidepath display
-   team flies through trailing blue and white smoke and finishes with a bomb burst, the airshow
-   celebration. The aircraft are pictures rendered from 3D models (assets/planes). At night they
+   contrails; a pair of F-22s or F-15s goes by fast; an airliner flies past with a fighter on each
+   wing; and the six-ship Glidepath display team flies through trailing blue and white smoke,
+   either finishing with a bomb burst or looping in formation and leaving a smoke ring. The aircraft are pictures rendered from 3D models (assets/planes). At night they
    show navigation lights, beacons and strobes. One canvas behind everything; idle between
    passes; skips "reduce motion" and hidden tabs. The app can turn it off: <html data-airshow="off">. */
 (function () {
@@ -14,9 +14,17 @@
   var LINERS = [["777-300ER", 73.9], ["A350-1000", 73.8], ["787-9", 62.8], ["737-800", 39.5], ["A321neo", 44.5]], FIGHTERS = ["F-22", "F-15"];
   var imgs = {};
   function plane(type, night) {
-    var k = type + (night ? "-n" : "-d"), m = META[k];
+    var k = type + "-d", m = META[k];
     if (!imgs[k]) { var im = new Image(); im.decoding = "async"; im.src = BASE + m.f; imgs[k] = im; }
-    return { img: imgs[k], m: m };
+    if (!night) return { img: imgs[k], m: m };
+    // moonlit: the day picture with a cool, dim wash (lights are drawn on top)
+    var nk = k + ":moon";
+    if (!imgs[nk]) {
+      var c = document.createElement("canvas"), box = { img: c, ready: false }; imgs[nk] = box;
+      var paint = function () { var src = imgs[k]; c.width = src.naturalWidth; c.height = src.naturalHeight; var g = c.getContext("2d"); g.drawImage(src, 0, 0); g.globalCompositeOperation = "source-atop"; g.fillStyle = "rgba(18,28,58,.42)"; g.fillRect(0, 0, c.width, c.height); box.ready = true; };
+      if (imgs[k].complete && imgs[k].naturalWidth) paint(); else imgs[k].addEventListener("load", paint, { once: true });
+    }
+    return { img: imgs[nk].img, m: m, moon: imgs[nk] };
   }
 
   // ---------- the jet, drawn once (side view, facing right) ----------
@@ -89,16 +97,16 @@
   }
 
   // ---------- what flies, and when ----------
-  var TEAM = [[0, 0, "255,255,255"], [-1, -1, "91,141,239"], [-1, 1, "91,141,239"], [-2, -2, "255,255,255"], [-2, 2, "255,255,255"]];
+  var TEAM = [[0, 0, "255,255,255"], [-1, -1, "91,141,239"], [-1, 1, "91,141,239"], [-2, -2, "255,255,255"], [-2, 2, "255,255,255"], [-2, 0, "91,141,239"]];
   var actors = [], trails = [], seq = 0, nextTimer = 0;
-  var PLAN = ["liner", "liner", "fighters", "liner", "team", "liner", "liner", "fighters", "liner", "team"];
+  var PLAN = ["team", "liner", "escort", "fighters", "loop", "liner", "liner", "team", "escort", "fighters", "liner", "loop"];
   function night() { return root.dataset.theme !== "light"; }
   function sprites(n) {
     var key = n ? "n" : "d";
     if (!sprites[key]) sprites[key] = { jet: makeJet(n), puffs: { "255,255,255": makePuff(n ? "190,200,225" : "255,255,255"), "91,141,239": makePuff(n ? "70,105,190" : "91,141,239") } };
     return sprites[key];
   }
-  function schedule(ms) { clearTimeout(nextTimer); nextTimer = setTimeout(next, ms != null ? ms : 14000 + Math.random() * 16000); }
+  function schedule(ms) { clearTimeout(nextTimer); nextTimer = setTimeout(next, ms != null ? ms : 8000 + Math.random() * 9000); }
   function next(kind) {
     if (!cv || !cv.isConnected) mount();
     if (!allowed()) return schedule();
@@ -107,25 +115,37 @@
     var n = night(), ltr = Math.random() < 0.5, now = performance.now(), u = Math.max(0.6, Math.min(1.3, W / 1440));
     if (kind === "liner") {
       var L = LINERS[Math.floor(Math.random() * LINERS.length)], p = plane(L[0], n);
-      var depth = 0.55 + Math.random() * 0.45, len = 150 * u * depth * (L[1] / 74);
+      var depth = 0.7 + Math.random() * 0.3, len = 240 * u * depth * (L[1] / 74);
       actors.push({ kind: "liner", type: L[0], p: p, ltr: ltr, n: n, t0: now, dur: (42000 + Math.random() * 16000) / Math.max(0.7, depth), len: len,
-        y0: H * (0.08 + (1 - depth) * 0.14 + Math.random() * 0.06), dy: (Math.random() - 0.5) * H * 0.03, depth: depth, trails: [[], []] });
+        y0: Math.max(110, H * (0.16 + (1 - depth) * 0.12 + Math.random() * 0.1)), dy: (Math.random() - 0.5) * H * 0.03, depth: depth, trails: [[], []] });
     } else if (kind === "fighters") {
-      var T = FIGHTERS[Math.floor(Math.random() * 2)], fp = plane(T, n), fy = H * (0.18 + Math.random() * 0.1);
-      for (var k = 0; k < 2; k++) actors.push({ kind: "fighter", type: T, p: fp, ltr: ltr, n: n, t0: now + k * 220, dur: 5200 + Math.random() * 1200, len: 76 * u, y0: fy + k * 20 * u, dy: -H * 0.04, off: k * 70 * u });
+      var T = FIGHTERS[Math.floor(Math.random() * 2)], fp = plane(T, n), fy = Math.max(130, H * (0.22 + Math.random() * 0.12));
+      for (var k = 0; k < 2; k++) actors.push({ kind: "fighter", type: T, p: fp, ltr: ltr, n: n, t0: now + k * 220, dur: 5200 + Math.random() * 1200, len: 110 * u, y0: fy + k * 20 * u, dy: -H * 0.04, off: k * 70 * u });
+    } else if (kind === "escort") {
+      // a flypast: an airliner low and slow with a fighter on each wing
+      var EL = LINERS[Math.floor(Math.random() * 3)], el = 300 * u, EF = FIGHTERS[Math.floor(Math.random() * 2)], ef = plane(EF, n);
+      actors.push({ kind: "escort", ltr: ltr, n: n, t0: now, dur: 21000, len: el, y0: Math.max(150, H * 0.3), dy: -H * 0.02,
+        liner: { kind: "liner", depth: 1, p: plane(EL[0], n), len: el * (EL[1] / 74), ltr: ltr, n: n },
+        wing: [{ kind: "fighter", p: ef, len: el * 0.36, ltr: ltr, n: n, ox: -0.06, oy: -0.24 }, { kind: "fighter", p: ef, len: el * 0.4, ltr: ltr, n: n, ox: -0.14, oy: 0.2 }] });
+    } else if (kind === "loop") {
+      // the team loops in formation, smoke on, and leaves a ring hanging in the sky
+      var ls = Math.max(0.45, Math.min(0.8, W / 1800)), R = Math.max(90, Math.min(210, H * 0.18)), x0 = -320 * ls;
+      var L1 = W * (0.36 + Math.random() * 0.12) - x0, total = L1 + 2 * Math.PI * R + W * 0.64 + 520 * ls;
+      actors.push({ kind: "loop", ltr: ltr, n: n, t0: now, dur: total / (0.27 * u), total: total, L1: L1, R: R, x0: x0, y0: Math.min(H * 0.74, Math.max(H * 0.42, 2 * R + 160 + 90 * ls)),
+        sp: sprites(n), jet: plane("F-15", n), scale: ls, last: 0 });
     } else {
-      actors.push({ kind: "team", ltr: ltr, n: n, t0: now, dur: 9000, sp: sprites(n), jet: plane("F-15", n), scale: Math.max(0.32, Math.min(0.6, W / 2600)), y0: H * (0.2 + Math.random() * 0.08), last: 0 });
+      actors.push({ kind: "team", ltr: ltr, n: n, t0: now, dur: 11000, sp: sprites(n), jet: plane("F-15", n), scale: Math.max(0.45, Math.min(0.8, W / 1800)), y0: Math.max(150, H * (0.27 + Math.random() * 0.08)), last: 0 });
     }
     if (!raf) raf = requestAnimationFrame(frame);
   }
 
   // ---------- drawing ----------
   function drawPlane(a, x, y, ang) {
-    var img = a.p.img; if (!img.complete || !img.naturalWidth) return null;
+    var img = a.p.img; if (a.p.moon ? !a.p.moon.ready : (!img.complete || !img.naturalWidth)) return null;
     var m = a.p.m, w = a.len, h = w * m.h / m.w;
     ctx.save(); ctx.translate(x, y); ctx.rotate(ang); if (!a.ltr) ctx.scale(-1, 1);
     // a touch of haze on the far ones, so they sit in the sky rather than on it
-    ctx.globalAlpha = a.kind === "liner" ? 0.72 + a.depth * 0.28 : 1;
+    ctx.globalAlpha = a.kind === "liner" ? 0.85 + a.depth * 0.15 : 1;
     ctx.drawImage(img, -w / 2, -h / 2, w, h);
     ctx.globalAlpha = 1; ctx.restore();
     var c = Math.cos(ang), s = Math.sin(ang), dir = a.ltr ? 1 : -1;
@@ -136,7 +156,7 @@
     var near = at(a.p.m.tipNear), far = at(a.p.m.tipFar), tail = at(a.p.m.tail), bea = at(a.p.m.beacon);
     var dot = function (p, col, r) { if (!p) return; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 7); ctx.fill(); };
     // flying right we see the left side: red on the near tip; flying left, green
-    dot(near, a.ltr ? "rgba(255,60,50,.95)" : "rgba(60,255,120,.95)", 1.6); dot(far, a.ltr ? "rgba(60,255,120,.7)" : "rgba(255,60,50,.7)", 1.3);
+    dot(near, a.ltr ? "rgba(255,60,50,1)" : "rgba(60,255,120,1)", 2.2); dot(far, a.ltr ? "rgba(60,255,120,.8)" : "rgba(255,60,50,.8)", 1.7);
     dot(tail, "rgba(255,255,255,.75)", 1.3);
     if (bea && (now / 1000) % 1.1 < 0.1) dot(bea, "rgba(255,40,30,1)", 2.2);
     var st = (now / 1000) % 1.3; if (st < 0.06 || (st > 0.16 && st < 0.22)) { dot(near, "rgba(255,255,255,1)", 3); dot(far, "rgba(255,255,255,.8)", 2.4); }
@@ -172,6 +192,8 @@
       if (k < 0) continue;
       if (k > 1.05) { if (a.trails) a.trails.forEach(function (t) { if (t.ref) t.ref.done = true; }); actors.splice(i, 1); if (!actors.length) schedule(); continue; }
       if (a.kind === "team") { team(a, k, now); continue; }
+      if (a.kind === "loop") { loop(a, k, now); continue; }
+      if (a.kind === "escort") { escort(a, k, now); continue; }
       var span = W + a.len * 2, x = -a.len + span * k - (a.off || 0), y = a.y0 + a.dy * k;
       if (!a.ltr) x = W - x;
       var ang = Math.atan2(a.dy / a.dur, span / a.dur) * (a.ltr ? 1 : -1);
@@ -180,7 +202,7 @@
       if (a.kind === "liner" && at) {
         // contrails from both engines, the far one a little fainter
         for (var e = 0; e < 2; e++) {
-          if (!a.trails[e].ref) { a.trails[e].ref = { pts: [], life: 16000, w: Math.max(1, a.len / 110), a: a.n ? 0.22 : 0.62 - e * 0.12, col: a.n ? "rgba(190,205,235,1)" : "rgba(255,255,255,1)" }; trails.push(a.trails[e].ref); }
+          if (!a.trails[e].ref) { a.trails[e].ref = { pts: [], life: 16000, w: Math.max(1, a.len / 110), a: a.n ? 0.38 - e * 0.08 : 0.66 - e * 0.12, col: a.n ? "rgba(190,205,235,1)" : "rgba(255,255,255,1)" }; trails.push(a.trails[e].ref); }
           var ep = at(a.p.m.eng[e]); if (ep) a.trails[e].ref.pts.push([ep[0], ep[1], now]);
         }
       }
@@ -190,9 +212,9 @@
   }
 
   // The display team: in formation with smoke on, then the bomb burst, each jet pulling up and away.
-  var BURST = [-1.35, -0.95, -0.55, -2.15, -1.75];   // climb-out directions (radians, screen up is negative)
+  var BURST = [-1.35, -0.95, -0.55, -2.15, -1.75, -1.15];   // climb-out directions (radians, screen up is negative)
   function team(a, k, now) {
-    var s = a.scale, split = 0.5, span = W + 520 * s * 2, emit = now - a.last > 28;
+    var s = a.scale, split = 0.55, span = W + 520 * s * 2, emit = now - a.last > 28;
     if (emit) a.last = now;
     var lead = -260 * s + span * Math.min(k, split);
     var sx = a.ltr ? lead : W - lead, sy = a.y0;
@@ -207,7 +229,7 @@
         x = sx + fx + Math.cos(heading) * dist; y = sy + fy + Math.sin(heading) * dist;
         ang = heading - (a.ltr ? 0 : Math.PI);
       }
-      var jet = a.jet, jw = 150 * s * 1.15, jh = jet && jet.img.naturalWidth ? jw * jet.m.h / jet.m.w : 0;
+      var jet = a.jet, jw = 150 * s * 1.45, jh = jet && (jet.moon ? jet.moon.ready : jet.img.naturalWidth) ? jw * jet.m.h / jet.m.w : 0;
       ctx.save(); ctx.translate(x, y); ctx.rotate(ang); if (!a.ltr) ctx.scale(-1, 1);
       if (jh) ctx.drawImage(jet.img, -jw / 2, -jh / 2, jw, jh); else ctx.drawImage(a.sp.jet, -110 * s, -40 * s, 220 * s, 80 * s);
       if (a.n) { ctx.fillStyle = "rgba(255,60,50,.95)"; ctx.beginPath(); ctx.arc(-jw * 0.12, jh * 0.3, 1.6, 0, 7); ctx.fill(); }
@@ -220,8 +242,45 @@
     }
   }
 
-  function boot() { schedule(window.GP_AIRSHOW_FIRST != null ? window.GP_AIRSHOW_FIRST : 5000); }
-  // call one up on demand: the app's "Show me" button (and tests): gpAirshow("liner" | "fighters" | "team")
+  // one jet of the team, smoke on: x, y and heading are worked out flying right, then mirrored
+  function teamJet(a, i, x, y, h, emit, now) {
+    var s = a.scale, m = TEAM[i], X = a.ltr ? x : W - x, ang = a.ltr ? h : -h;
+    var jet = a.jet, jw = 150 * s * 1.45, jh = jet && (jet.moon ? jet.moon.ready : jet.img.naturalWidth) ? jw * jet.m.h / jet.m.w : 0;
+    ctx.save(); ctx.translate(X, y); ctx.rotate(ang); if (!a.ltr) ctx.scale(-1, 1);
+    if (jh) ctx.drawImage(jet.img, -jw / 2, -jh / 2, jw, jh); else ctx.drawImage(a.sp.jet, -110 * s, -40 * s, 220 * s, 80 * s);
+    if (a.n) { ctx.fillStyle = "rgba(255,60,50,.95)"; ctx.beginPath(); ctx.arc(-jw * 0.12, jh * 0.3, 2, 0, 7); ctx.fill(); }
+    ctx.restore();
+    if (emit) {
+      var back = 82 * s, tx = x - Math.cos(h) * back, ty = y - Math.sin(h) * back;
+      puffs.push({ x: a.ltr ? tx : W - tx, y: ty + 2 * s, vx: (Math.random() - 0.5) * 6, vy: 1.5 + Math.random() * 3, t: now, life: 6 + Math.random() * 2,
+        r0: 13 * s, grow: 16 * s + Math.random() * 4, a0: a.n ? 0.36 : 0.6, img: a.sp.puffs[m[2]] });
+    }
+  }
+  // the loop: in level, a full loop as one rigid formation (upside down over the top), then out
+  function loop(a, k, now) {
+    var s = a.scale, R = a.R, C = 2 * Math.PI * R, d = k * a.total, x, y, h;
+    var emit = now - a.last > 15; if (emit) a.last = now;
+    if (d < a.L1) { x = a.x0 + d; y = a.y0; h = 0; }
+    else if (d < a.L1 + C) { var th = (d - a.L1) / R; x = a.x0 + a.L1 + R * Math.sin(th); y = a.y0 - R + R * Math.cos(th); h = -th; }
+    else { x = a.x0 + a.L1 + (d - a.L1 - C); y = a.y0; h = 0; }
+    var c = Math.cos(h), sn = Math.sin(h);
+    for (var i = 0; i < TEAM.length; i++) {
+      var fx = TEAM[i][0] * 150 * s, fy = TEAM[i][1] * 46 * s;
+      teamJet(a, i, x + fx * c - fy * sn, y + fx * sn + fy * c, h, emit && k > 0.02 && k < 0.98, now);
+    }
+  }
+  // the flypast: liner in the middle, a fighter tucked in on each side
+  function escort(a, k, now) {
+    var span = W + a.len * 2.4, x = -a.len * 1.2 + span * k, y = a.y0 + a.dy * k, ang = Math.atan2(a.dy, span) * (a.ltr ? 1 : -1), dir = a.ltr ? 1 : -1;
+    var X = a.ltr ? x : W - x;
+    var far = a.wing[0], near = a.wing[1];
+    lights(far, drawPlane(far, X + far.ox * a.len * dir, y + far.oy * a.len, ang), now);
+    lights(a.liner, drawPlane(a.liner, X, y, ang), now);
+    lights(near, drawPlane(near, X + near.ox * a.len * dir, y + near.oy * a.len, ang), now);
+  }
+
+  function boot() { schedule(window.GP_AIRSHOW_FIRST != null ? window.GP_AIRSHOW_FIRST : 3000); }
+  // call one up on demand: the app's "Show me" button (and tests): gpAirshow("liner" | "fighters" | "team" | "loop" | "escort")
   window.gpAirshow = function (kind) { if (!cv || !cv.isConnected) mount(); var off = root.dataset.airshow; root.dataset.airshow = "on"; next(kind || "team"); if (off === "off") root.dataset.airshow = off; };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();
