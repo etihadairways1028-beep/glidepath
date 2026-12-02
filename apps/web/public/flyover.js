@@ -92,7 +92,10 @@
     cv.className = "gp-airshow"; cv.setAttribute("aria-hidden", "true");
     var sky = document.querySelector(".sky");
     cv.style.cssText = "display:block !important;position:" + (sky ? "absolute" : "fixed") + ";inset:0;width:100%;height:100%;pointer-events:none;z-index:" + (sky ? "1" : "-1");
-    (sky || document.body).appendChild(cv);
+    // inside <main> when it is its own layer, so the planes fly over the hero film but under the content
+    var main = !sky && document.querySelector("body > main");
+    var host = sky || (main && getComputedStyle(main).zIndex !== "auto" ? main : document.body);
+    host.insertBefore(cv, host.firstChild);
     ctx = cv.getContext("2d");
     size(); addEventListener("resize", size);
   }
@@ -153,7 +156,7 @@
       // the team loops in formation, smoke on, and leaves a ring hanging in the sky
       var ls = Math.max(0.45, Math.min(0.8, W / 1800)), R = Math.max(90, Math.min(210, H * 0.18)), x0 = -320 * ls;
       var L1 = W * (0.36 + Math.random() * 0.12) - x0, total = L1 + 2 * Math.PI * R + W * 0.64 + 520 * ls;
-      actors.push({ kind: "loop", ltr: ltr, n: n, t0: now, dur: total / (0.27 * u), total: total, L1: L1, R: R, x0: x0, y0: Math.min(H * 0.74, Math.max(H * 0.42, 2 * R + 160 + 90 * ls)),
+      actors.push({ kind: "loop", ltr: ltr, n: n, t0: now, dur: total / (0.27 * u), total: total, L1: L1, R: R, x0: x0, y0: Math.min(H * 0.74, Math.max(H * 0.42, 2 * R + 160 + 200 * ls)),
         sp: sprites(n), jet: plane("F-15", n, TEAM_PAINT), scale: ls, last: 0 });
     } else {
       actors.push({ kind: "team", ltr: ltr, n: n, t0: now, dur: 11000, sp: sprites(n), jet: plane("F-15", n, TEAM_PAINT), scale: Math.max(0.45, Math.min(0.8, W / 1800)), y0: Math.max(150, H * (0.27 + Math.random() * 0.08)), last: 0 });
@@ -242,7 +245,7 @@
     var lead = -260 * s + span * Math.min(k, split);
     var sx = a.ltr ? lead : W - lead, sy = a.y0;
     for (var i = 0; i < TEAM.length; i++) {
-      var m = TEAM[i], fx = m[0] * 135 * s * (a.ltr ? 1 : -1), fy = m[1] * 36 * s, x, y, ang;
+      var m = TEAM[i], fx = m[0] * 185 * s * (a.ltr ? 1 : -1), fy = m[1] * 50 * s, x, y, ang;
       if (k <= split) { x = sx + fx; y = sy + fy; ang = 0; }
       else {
         // a smooth turn from level into the burst direction, then straight out
@@ -289,7 +292,7 @@
     else { x = a.x0 + a.L1 + (d - a.L1 - C); y = a.y0; h = 0; }
     var c = Math.cos(h), sn = Math.sin(h);
     for (var i = 0; i < TEAM.length; i++) {
-      var fx = TEAM[i][0] * 150 * s, fy = TEAM[i][1] * 46 * s;
+      var fx = TEAM[i][0] * 175 * s, fy = TEAM[i][1] * 52 * s;
       teamJet(a, i, x + fx * c - fy * sn, y + fx * sn + fy * c, h, emit && k > 0.02 && k < 0.98, now);
     }
   }
@@ -313,6 +316,10 @@
 
   function boot() { schedule(window.GP_AIRSHOW_FIRST != null ? window.GP_AIRSHOW_FIRST : 3000); }
   // call one up on demand: the app's "Show me" button (and tests): gpAirshow("liner" | "fighters" | "team" | "loop" | "escort")
-  window.gpAirshow = function (kind) { if (!cv || !cv.isConnected) mount(); var off = root.dataset.airshow; root.dataset.airshow = "on"; next(kind || "team"); if (off === "off") root.dataset.airshow = off; };
+  // (opts, for the link-preview card: place it exactly, e.g. { y0: 120, ltr: true })
+  window.gpAirshow = function (kind, opts) {
+    if (!cv || !cv.isConnected) mount(); var off = root.dataset.airshow, had = actors.length; root.dataset.airshow = "on"; next(kind || "team"); if (off === "off") root.dataset.airshow = off;
+    if (opts) for (var i = had; i < actors.length; i++) for (var key in opts) actors[i][key] = opts[key];
+  };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();

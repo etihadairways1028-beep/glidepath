@@ -562,3 +562,9 @@ html[data-theme="light"] .g4 .ap-hint { color: rgba(20,30,50,.7); }
 .g4 .ap-phone .ap-live img { top: 0 !important; height: 100% !important; bottom: 0 !important; }
 .g4 .ap-chip-a { left: 5% !important; bottom: 24% !important; }
 @media (max-width: 980px) { .g4 .ap-chip-a { left: 2% !important; } .g4 .ap-hint { bottom: -24px; font-size: 12px; } }
+
+/* The airshow flies behind the hero too: the hero's film and shade sit under the sky canvas
+   (which is fixed at z-index -1), and the hero itself lets the sky show through. */
+.g4 .hero4 { background: transparent !important; }
+.g4 .hero4-film { z-index: -3; }
+.g4 .hero4-shade { z-index: -2; }
