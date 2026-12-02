@@ -10,7 +10,7 @@
 
 export interface PushEnv { DB: D1Database; VAPID_JWK?: string }
 export interface Sub { endpoint: string; p256dh: string; auth: string }
-export interface PushMessage { title: string; body: string; url?: string; tag?: string }
+export interface PushMessage { title: string; body: string; url?: string; tag?: string; /** update in place without a sound (the flight on the lock screen) */ quiet?: boolean }
 
 const enc = new TextEncoder();
 export const b64u = {
@@ -83,7 +83,7 @@ export let lastPushReply = "";
 export async function sendPush(env: PushEnv, sub: Sub, msg: PushMessage, doFetch: typeof fetch = fetch): Promise<"ok" | "gone" | "error"> {
   const jwk = vapidKey(env);
   if (!jwk || !allowedEndpoint(sub.endpoint)) return "error";
-  const body = await encryptPayload(sub, enc.encode(JSON.stringify({ title: msg.title.slice(0, 80), body: msg.body.slice(0, 240), url: msg.url ?? "/app/", tag: msg.tag ?? "glidepath" })));
+  const body = await encryptPayload(sub, enc.encode(JSON.stringify({ title: msg.title.slice(0, 80), body: msg.body.slice(0, 240), url: msg.url ?? "/app/", tag: msg.tag ?? "glidepath", ...(msg.quiet ? { quiet: true } : {}) })));
   try {
     const r = await doFetch(sub.endpoint, {
       method: "POST",

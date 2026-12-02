@@ -68,7 +68,7 @@ export async function testPush(): Promise<string | null> {
 }
 
 /** Which kinds of notification the pilot wants (saved on the account, so every device follows). */
-export type PushPrefs = { tod: boolean; checklist: boolean; landed: boolean; review: boolean };
+export type PushPrefs = { progress: boolean; tod: boolean; checklist: boolean; landed: boolean; review: boolean };
 export async function getPushPrefs(): Promise<PushPrefs | null> {
   try { return await authed<PushPrefs>("/push/prefs"); } catch { return null; }
 }

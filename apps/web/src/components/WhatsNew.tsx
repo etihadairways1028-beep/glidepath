@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 import { Icon } from "./ui";
 
-export const APP_VERSION = "1.12.0";
+export const APP_VERSION = "1.12.1";
 /** What people call this release. The number above is the build that updates follow. */
 export const LAUNCH_NAME = "1.0";
 export const versionLabel = (v: string) => (v === "1.7.0" ? `${LAUNCH_NAME} · launch` : v);
@@ -15,6 +15,7 @@ const KEY = "glidepath.seenVersion";
 export type WnIcon = "map" | "flight" | "remote" | "book" | "gear" | "spark" | "download" | "search" | "tower" | "cloud" | "layers" | "target" | "headset";
 export interface WnItem { v: string; ic: WnIcon; t: string; d: string }
 export const WHATS_NEW: WnItem[] = [
+  { v: "1.12.1", ic: "spark", t: "Your flight on the lock screen", d: "With notifications on, one notification shows where your flight is (phase, level, speed, miles to go, landing time and top of descent) and updates itself quietly during the flight, so you can check without opening Glidepath. Settings → Notifications to switch it off. Needs Bridge 1.8.1." },
   { v: "1.12.0", ic: "tower", t: "Scratchpad and chronometer", d: "More → Scratchpad: copy your clearance (C R A F T) and the ATIS, typed or with the Pencil, and Glidepath checks the frequency you wrote is tuned in the sim. Pilot tools has a chronometer for holds and timed approaches, and a flight timer from take-off." },
   { v: "1.12.0", ic: "map", t: "Crew chat and virtual airlines", d: "Crews now have a chat, and an owner can run the crew as an airline: a three-letter code, a hub, a route network, and ranks from Cadet to Chief Pilot for flights flown on it." },
   { v: "1.12.0", ic: "spark", t: "Your year in review, Google Earth and night cockpit", d: "More → Year in review shows your year of flying and makes a picture to share. Any flight with a track exports to Google Earth (.KML) or .GPX from the Logbook. And the moon button at the top turns the screen red and dim for flying with the lights off." },

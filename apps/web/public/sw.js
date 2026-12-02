@@ -1,6 +1,6 @@
 // Offline shell for the hosted app. Live data always comes from the network;
 // only the app's own files are cached, so it opens instantly from the Home Screen.
-const CACHE = "glidepath-v78";
+const CACHE = "glidepath-v79";
 self.addEventListener("install", () => { self.skipWaiting(); });
 self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 
@@ -57,7 +57,9 @@ self.addEventListener("push", (e) => {
   e.waitUntil(self.registration.showNotification(m.title, {
     body: m.body,
     tag: m.tag,
-    renotify: true,
+    // The flight on the lock screen updates in place, quietly; everything else alerts.
+    renotify: !m.quiet,
+    silent: !!m.quiet,
     icon: new URL("icons/icon-192.png", scope).href,
     badge: new URL("icons/badge-72.png", scope).href,
     data: { url: m.url },

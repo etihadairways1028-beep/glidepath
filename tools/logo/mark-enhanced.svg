@@ -1,0 +1,23 @@
+<svg viewBox="0 0 100 100" width="100" height="100" xmlns="http://www.w3.org/2000/svg"><defs>
+<linearGradient id="ebg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6CC4FF"/><stop offset=".45" stop-color="#1172FF"/><stop offset="1" stop-color="#0838B0"/></linearGradient>
+<radialGradient id="eglow" cx=".72" cy=".72" r=".5"><stop offset="0" stop-color="#9FD3FF" stop-opacity=".75"/><stop offset="1" stop-color="#9FD3FF" stop-opacity="0"/></radialGradient>
+<linearGradient id="esh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".48" stop-color="#fff" stop-opacity=".06"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<linearGradient id="erw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity=".95"/></linearGradient>
+<linearGradient id="erim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".5" stop-color="#fff" stop-opacity=".15"/><stop offset="1" stop-color="#fff" stop-opacity=".45"/></linearGradient>
+<filter id="eblur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter>
+<clipPath id="ecl"><path d="M50 0C88 0 100 12 100 50S88 100 50 100 0 88 0 50 12 0 50 0Z"/></clipPath><linearGradient id="epath" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".6" stop-color="#fff"/></linearGradient></defs>
+<g clip-path="url(#ecl)">
+<rect width="100" height="100" fill="url(#ebg)"/>
+<path d="M-5 72 L105 54 L105 100 L-5 100Z" fill="#002E8A" opacity=".38"/>
+<rect width="100" height="100" fill="url(#eglow)"/>
+<path d="M14 28 C40 30 58 46 76 70" fill="none" stroke="#CFE6FF" stroke-opacity=".7" stroke-width="12" stroke-linecap="round" filter="url(#eblur)"/>
+<path d="M14 28 C40 30 58 46 76 70" fill="none" stroke="url(#epath)" stroke-width="8.5" stroke-linecap="round"/>
+<path d="M58 80.5 L86 80.5 L89 88.5 L55 88.5Z" fill="url(#erw)"/>
+<path d="M60 84.6 h4.5 M68 84.6 h4.5 M76 84.6 h4.5 M84 84.6 h2.5" stroke="#1172FF" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M58 92.5 h28" stroke="#fff" stroke-opacity=".45" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="76.5" cy="70" r="11" fill="#fff" opacity=".35" filter="url(#eblur)"/>
+<circle cx="76.5" cy="70" r="7" fill="#fff"/>
+<circle cx="76.5" cy="70" r="2.6" fill="#1172FF"/>
+<rect width="100" height="50" fill="url(#esh)"/>
+</g>
+<path d="M50 .8C87.4 .8 99.2 12.6 99.2 50S87.4 99.2 50 99.2 .8 87.4 .8 50 12.6 .8 50 .8Z" fill="none" stroke="url(#erim)" stroke-width="1.6"/></svg>

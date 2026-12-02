@@ -84,8 +84,8 @@ async function prefsOf(env: Env, userId: string): Promise<Prefs> {
   return { debrief: r ? !!r.debrief : true, inflight: r ? !!r.inflight : true, signin: r ? !!r.signin : true };
 }
 /** Lock screen notification kinds the Bridge may send; cl-* are checklist reminders. */
-const PUSH_KINDS = ["tod", "landed", "review", "test", "cl-taxi", "cl-approach", "cl-parked"];
-const PUSH_PREFS = ["tod", "checklist", "landed", "review"];
+const PUSH_KINDS = ["tod", "landed", "review", "test", "cl-taxi", "cl-approach", "cl-parked", "progress"];
+const PUSH_PREFS = ["progress", "tod", "checklist", "landed", "review"];
 const pushPref = (kind: string) => (kind.startsWith("cl-") ? "checklist" : kind);
 async function pushOff(env: Env, userId: string): Promise<string[]> {
   const r = await env.DB.prepare("SELECT off FROM push_prefs WHERE user_id = ?").bind(userId).first<{ off: string }>();
@@ -304,10 +304,14 @@ async function route(req: Request, env: Env, ctx?: ExecutionContext): Promise<Re
     if (!kind || !title) return fail(400, "Missing message.");
     // The pilot can turn each kind off in Settings (checklist reminders are one switch).
     if (kind !== "test" && (await pushOff(env, k.user_id)).includes(pushPref(kind))) return json(200, { sent: 0, reason: "Turned off in Settings." });
-    // One of each kind per flight, however often the Bridge asks.
-    if (kind !== "test" && !(await once(env, k.user_id, `push:${kind}:${String(b?.flight_id ?? "").slice(0, 60)}`, "1"))) return json(200, { sent: 0, reason: "Already sent for this flight." });
+    // One of each kind per flight, however often the Bridge asks. The flight on the lock screen is the
+    // exception: it is one notification updated in place, at most once every 3 minutes.
+    const fid = String(b?.flight_id ?? "").slice(0, 60);
+    if (kind === "progress") {
+      if (!(await once(env, k.user_id, `push:progress:${fid}`, String(Math.floor(Date.now() / 180_000))))) return json(200, { sent: 0, reason: "Updated less than 3 minutes ago." });
+    } else if (kind !== "test" && !(await once(env, k.user_id, `push:${kind}:${fid}`, "1"))) return json(200, { sent: 0, reason: "Already sent for this flight." });
     const url = typeof b?.url === "string" && b.url.startsWith("/") ? b.url.slice(0, 200) : "/app/";
-    return json(200, await pushToUser(env, k.user_id, { title, body: text, url, tag: `gp-${kind}` }));
+    return json(200, await pushToUser(env, k.user_id, { title, body: text, url, tag: `gp-${kind}`, quiet: kind === "progress" }));
   }
 
   if (p === "/auth/signup" && req.method === "POST") {

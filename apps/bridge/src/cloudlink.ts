@@ -83,7 +83,7 @@ export class CloudLink {
    * Tell the pilot's devices (lock screen notifications) about the flight. Best effort: never throws.
    * The account sends each kind once per flight, so repeats are harmless.
    */
-  async notify(kind: "tod" | "landed" | "review" | "cl-taxi" | "cl-approach" | "cl-parked", flightId: string, title: string, body: string, url = "/app/"): Promise<void> {
+  async notify(kind: "tod" | "landed" | "review" | "cl-taxi" | "cl-approach" | "cl-parked" | "progress", flightId: string, title: string, body: string, url = "/app/"): Promise<void> {
     if (!this.saved?.key) return;
     try {
       const r = await this.call<{ sent?: number }>("/relay/notify", { method: "POST", headers: { "x-relay-key": this.saved.key }, body: { kind, flight_id: flightId, title, body, url } });

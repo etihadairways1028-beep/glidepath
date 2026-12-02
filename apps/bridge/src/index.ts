@@ -5,6 +5,7 @@ import type { FlightEvent, FlightPhase, FlightSummary, LandingReport, TelemetryF
  *   Simulator adapter → FlightSession (engine + recorder) → LAN server
  */
 import { activityFor, DiscordPresence } from "./discord.js";
+import { LockScreen } from "./lockscreen.js";
 import { CloudLink } from "./cloudlink.js";
 import { Updater } from "./updater.js";
 import { PROTOCOL_VERSION, type AircraftInfo, type BridgeStatus, type SimConnectionState, type SimulatorInfo } from "@glidepath/protocol";
@@ -181,10 +182,13 @@ async function main(): Promise<void> {
   });
   session.on("flight", (f: FlightSummary) => {
     if (f.status !== "completed") return;
+    lock.done(f);
     const route = [apt(f, "dep"), apt(f, "arr")].filter(Boolean).join(" → ");
     void cloud.notify("review", f.id, "Your flight review is ready", `${route ? `${route}: ` : ""}see your scores and one thing to work on.`, `/app/#/review/${encodeURIComponent(f.id)}`);
   });
-  session.on("frame", (frame: TelemetryFrame, phase: FlightPhase) => discord.update(activityFor(session.activeFlight, frame, phase)));
+  // Your flight on the lock screen: one notification that updates itself (the last one says where you parked).
+  const lock = new LockScreen((id, title, body, final) => void cloud.notify("progress", final ? `${id}:end` : id, title, body, "/app/#/home"));
+  session.on("frame", (frame: TelemetryFrame, phase: FlightPhase) => { discord.update(activityFor(session.activeFlight, frame, phase)); lock.frame(session.activeFlight, frame, phase); });
   setInterval(() => { if (!lastFrameAt || Date.now() - lastFrameAt > 120_000) discord.update(null); }, 30_000).unref();
   server.setCharts(new ChartService(join(cfg.dataDir, "charts"), fetch, log.child("charts")));
 

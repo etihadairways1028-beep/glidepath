@@ -7,7 +7,7 @@
   "use strict";
   if (!window.matchMedia || !matchMedia("(hover: hover) and (pointer: fine)").matches) return;
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  var SEL = ".btn, .chip, .chip-btn, .round, .round-lg, .v2-pill, .theme-btn, .seg button, .ts-chip, .radar-btn, .nav .signin, .cta a, .try-start, .launch-app, .more-tile, .tabbar .tab, .ap-tab";
+  var SEL = ".btn, .chip, .chip-btn, .round, .round-lg, .v2-pill, .theme-btn, .seg button, .ts-chip, .radar-btn, .nav .signin, .cta a, .try-start, .launch-app, .more-tile, .tabbar .tab, .ap-tab, button, [role=button], a.tab";
   var held = new WeakMap();
   // how far it grows: a lot for buttons, less for wide tiles so they don't cover their neighbours
   function lift(el) {

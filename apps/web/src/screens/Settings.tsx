@@ -273,6 +273,7 @@ function PushSetup() {
 }
 
 const KINDS: Array<[keyof PushPrefs, string, string]> = [
+  ["progress", "Your flight on the lock screen", "One notification that updates itself during the flight (phase, level, speed, distance and landing time), so you can check without opening Glidepath"],
   ["checklist", "Checklist reminders", "Before take-off when you taxi, approach and landing, and parking at the gate"],
   ["tod", "Top of descent", "When it's time to start down"],
   ["landed", "Landing", "Your touchdown rate, grade and runway"],

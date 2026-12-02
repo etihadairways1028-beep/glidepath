@@ -55,7 +55,7 @@ export function ipcPath(i: number): string {
   return join(dir.replace(/\/$/, ""), `discord-ipc-${i}`);
 }
 
-const PHASE: Record<string, string> = {
+export const PHASE: Record<string, string> = {
   PREFLIGHT: "At the gate", PUSHBACK: "Pushing back", TAXI_OUT: "Taxiing out", TAKEOFF: "Taking off", CLIMB: "Climbing",
   CRUISE: "Cruising", DESCENT: "Descending", APPROACH: "On approach", LANDING: "Landing", TAXI_IN: "Taxiing in", COMPLETED: "Parked",
 };
