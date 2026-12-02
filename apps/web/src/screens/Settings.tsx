@@ -154,7 +154,7 @@ export function SettingsScreen() {
           <Section title="Background">
             <p className="faint" style={{ fontSize: 12.5, margin: "0 0 10px" }}>Used by the Liquid glass look. The other looks bring their own sky.</p>
             <WallpaperPicker />
-            <label className="between" style={{ padding: "10px 0 2px" }}><span>Airshow flyovers<br /><small className="faint">Now and then, the Glidepath display team crosses the "Above the clouds" sky.</small></span>
+            <label className="between" style={{ padding: "10px 0 2px" }}><span>Aircraft in the sky<br /><small className="faint">On the "Above the clouds" background: airliners (777, A350, 787, 737, A321neo) cruise by with contrails, F-22s and F-15s pass fast, and the Glidepath display team finishes with a bomb burst. "Show me" calls the team.</small></span>
               <span className="row" style={{ gap: 8 }}><button type="button" className="btn small" onClick={() => (window as unknown as { gpAirshow?: () => void }).gpAirshow?.()}>Show me</button><input className="switch" type="checkbox" checked={s.airshow !== false} onChange={(e) => settingsStore.set({ airshow: e.target.checked })} /></span></label>
           </Section>
           <Section title="Units">
