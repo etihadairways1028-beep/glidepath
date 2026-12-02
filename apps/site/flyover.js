@@ -13,19 +13,31 @@
   var META = {"777-300ER-d":{"f":"777-300ER-d.webp","w":560,"h":129,"eng":[[0.5207,0.8457],[0.5641,0.7161]],"tipNear":[0.2738,0.7671],"tipFar":[0.4467,0.3889],"tail":[0.0585,0.6102],"beacon":[0.517,0.8224]},"777-300ER-n":{"f":"777-300ER-n.webp","w":560,"h":129,"eng":[[0.5207,0.8457],[0.5641,0.7161]],"tipNear":[0.2738,0.7671],"tipFar":[0.4467,0.3889],"tail":[0.0585,0.6102],"beacon":[0.517,0.8224]},"A350-1000-d":{"f":"A350-1000-d.webp","w":560,"h":124,"eng":[[0.5085,0.864],[0.5539,0.7248]],"tipNear":[0.2718,0.7996],"tipFar":[0.4448,0.4029],"tail":[0.061,0.6392],"beacon":[0.5182,0.8519]},"A350-1000-n":{"f":"A350-1000-n.webp","w":560,"h":124,"eng":[[0.5085,0.864],[0.5539,0.7248]],"tipNear":[0.2718,0.7996],"tipFar":[0.4448,0.4029],"tail":[0.061,0.6392],"beacon":[0.5182,0.8519]},"787-9-d":{"f":"787-9-d.webp","w":560,"h":137,"eng":[[0.514,0.8596],[0.5612,0.7257]],"tipNear":[0.2386,0.7832],"tipFar":[0.4304,0.3952],"tail":[0.0686,0.6273],"beacon":[0.5224,0.853]},"787-9-n":{"f":"787-9-n.webp","w":560,"h":137,"eng":[[0.514,0.8596],[0.5612,0.7257]],"tipNear":[0.2386,0.7832],"tipFar":[0.4304,0.3952],"tail":[0.0686,0.6273],"beacon":[0.5224,0.853]},"737-800-d":{"f":"737-800-d.webp","w":560,"h":145,"eng":[[0.4953,0.8856],[0.5385,0.7704]],"tipNear":[0.262,0.822],"tipFar":[0.4363,0.4736],"tail":[0.0923,0.6497],"beacon":[0.5347,0.8737]},"737-800-n":{"f":"737-800-n.webp","w":560,"h":145,"eng":[[0.4953,0.8856],[0.5385,0.7704]],"tipNear":[0.262,0.822],"tipFar":[0.4363,0.4736],"tail":[0.0923,0.6497],"beacon":[0.5347,0.8737]},"A321neo-d":{"f":"A321neo-d.webp","w":560,"h":138,"eng":[[0.4782,0.8607],[0.5205,0.7468]],"tipNear":[0.2849,0.7996],"tipFar":[0.4392,0.4731],"tail":[0.0826,0.6289],"beacon":[0.5295,0.8386]},"A321neo-n":{"f":"A321neo-n.webp","w":560,"h":138,"eng":[[0.4782,0.8607],[0.5205,0.7468]],"tipNear":[0.2849,0.7996],"tipFar":[0.4392,0.4731],"tail":[0.0826,0.6289],"beacon":[0.5295,0.8386]},"F-22-d":{"f":"F-22-d.webp","w":380,"h":159,"eng":[[0.0791,0.5129],[0.0952,0.4533]],"tipNear":[0.2414,0.9663],"tipFar":[0.426,0.1217],"tail":[0.1298,0.2162],"beacon":null},"F-22-n":{"f":"F-22-n.webp","w":380,"h":159,"eng":[[0.0791,0.5129],[0.0952,0.4533]],"tipNear":[0.2414,0.9663],"tipFar":[0.426,0.1217],"tail":[0.1298,0.2162],"beacon":null},"F-15-d":{"f":"F-15-d.webp","w":380,"h":165,"eng":[[0.0667,0.5049],[0.0827,0.4472]],"tipNear":[0.2291,0.9433],"tipFar":[0.4138,0.1259],"tail":[0.1175,0.2197],"beacon":null},"F-15-n":{"f":"F-15-n.webp","w":380,"h":165,"eng":[[0.0667,0.5049],[0.0827,0.4472]],"tipNear":[0.2291,0.9433],"tipFar":[0.4138,0.1259],"tail":[0.1175,0.2197],"beacon":null}};
   var LINERS = [["777-300ER", 73.9], ["A350-1000", 73.8], ["787-9", 62.8], ["737-800", 39.5], ["A321neo", 44.5]], FIGHTERS = ["F-22", "F-15"];
   var imgs = {};
-  function plane(type, night) {
+  // colour: an optional paint scheme (jets), keeping the rendered shading; night: a moonlit wash
+  function plane(type, night, colour) {
     var k = type + "-d", m = META[k];
     if (!imgs[k]) { var im = new Image(); im.decoding = "async"; im.src = BASE + m.f; imgs[k] = im; }
-    if (!night) return { img: imgs[k], m: m };
-    // moonlit: the day picture with a cool, dim wash (lights are drawn on top)
-    var nk = k + ":moon";
+    if (!night && !colour) return { img: imgs[k], m: m };
+    var nk = k + ":" + (colour || "") + (night ? ":moon" : "");
     if (!imgs[nk]) {
       var c = document.createElement("canvas"), box = { img: c, ready: false }; imgs[nk] = box;
-      var paint = function () { var src = imgs[k]; c.width = src.naturalWidth; c.height = src.naturalHeight; var g = c.getContext("2d"); g.drawImage(src, 0, 0); g.globalCompositeOperation = "source-atop"; g.fillStyle = "rgba(18,28,58,.42)"; g.fillRect(0, 0, c.width, c.height); box.ready = true; };
+      var paint = function () {
+        var src = imgs[k]; c.width = src.naturalWidth; c.height = src.naturalHeight; var g = c.getContext("2d"); g.drawImage(src, 0, 0);
+        if (colour) {
+          g.globalCompositeOperation = "multiply"; g.fillStyle = colour; g.fillRect(0, 0, c.width, c.height);
+          g.globalCompositeOperation = "screen"; g.globalAlpha = 0.18; g.drawImage(src, 0, 0); g.globalAlpha = 1;   // keep the highlights
+          g.globalCompositeOperation = "destination-in"; g.drawImage(src, 0, 0);                                   // and the outline
+        }
+        if (night) { g.globalCompositeOperation = "source-atop"; g.fillStyle = "rgba(18,28,58,.38)"; g.fillRect(0, 0, c.width, c.height); }
+        box.ready = true;
+      };
       if (imgs[k].complete && imgs[k].naturalWidth) paint(); else imgs[k].addEventListener("load", paint, { once: true });
     }
     return { img: imgs[nk].img, m: m, moon: imgs[nk] };
   }
+  // display liveries for the fast jets: Glidepath blue for the team, the others pick one
+  var TEAM_PAINT = "#3f7bff", PAINTS = ["#3f7bff", "#e8403a", "#ff8a1f", "#7c4dff"];
+  function paint() { return PAINTS[Math.floor(Math.random() * PAINTS.length)]; }
 
   // ---------- the jet, drawn once (side view, facing right) ----------
   function makeJet(night) {
@@ -119,11 +131,11 @@
       actors.push({ kind: "liner", type: L[0], p: p, ltr: ltr, n: n, t0: now, dur: (42000 + Math.random() * 16000) / Math.max(0.7, depth), len: len,
         y0: Math.max(110, H * (0.16 + (1 - depth) * 0.12 + Math.random() * 0.1)), dy: (Math.random() - 0.5) * H * 0.03, depth: depth, trails: [[], []] });
     } else if (kind === "fighters") {
-      var T = FIGHTERS[Math.floor(Math.random() * 2)], fp = plane(T, n), fy = Math.max(130, H * (0.22 + Math.random() * 0.12));
+      var T = FIGHTERS[Math.floor(Math.random() * 2)], fp = plane(T, n, paint()), fy = Math.max(130, H * (0.22 + Math.random() * 0.12));
       for (var k = 0; k < 2; k++) actors.push({ kind: "fighter", type: T, p: fp, ltr: ltr, n: n, t0: now + k * 220, dur: 5200 + Math.random() * 1200, len: 110 * u, y0: fy + k * 20 * u, dy: -H * 0.04, off: k * 70 * u });
     } else if (kind === "escort") {
       // a flypast: an airliner low and slow with a fighter on each wing
-      var EL = LINERS[Math.floor(Math.random() * 3)], el = 300 * u, EF = FIGHTERS[Math.floor(Math.random() * 2)], ef = plane(EF, n);
+      var EL = LINERS[Math.floor(Math.random() * 3)], el = 300 * u, EF = FIGHTERS[Math.floor(Math.random() * 2)], ef = plane(EF, n, paint());
       actors.push({ kind: "escort", ltr: ltr, n: n, t0: now, dur: 21000, len: el, y0: Math.max(150, H * 0.3), dy: -H * 0.02,
         liner: { kind: "liner", depth: 1, p: plane(EL[0], n), len: el * (EL[1] / 74), ltr: ltr, n: n },
         wing: [{ kind: "fighter", p: ef, len: el * 0.36, ltr: ltr, n: n, ox: -0.06, oy: -0.24 }, { kind: "fighter", p: ef, len: el * 0.4, ltr: ltr, n: n, ox: -0.14, oy: 0.2 }] });
@@ -132,9 +144,9 @@
       var ls = Math.max(0.45, Math.min(0.8, W / 1800)), R = Math.max(90, Math.min(210, H * 0.18)), x0 = -320 * ls;
       var L1 = W * (0.36 + Math.random() * 0.12) - x0, total = L1 + 2 * Math.PI * R + W * 0.64 + 520 * ls;
       actors.push({ kind: "loop", ltr: ltr, n: n, t0: now, dur: total / (0.27 * u), total: total, L1: L1, R: R, x0: x0, y0: Math.min(H * 0.74, Math.max(H * 0.42, 2 * R + 160 + 90 * ls)),
-        sp: sprites(n), jet: plane("F-15", n), scale: ls, last: 0 });
+        sp: sprites(n), jet: plane("F-15", n, TEAM_PAINT), scale: ls, last: 0 });
     } else {
-      actors.push({ kind: "team", ltr: ltr, n: n, t0: now, dur: 11000, sp: sprites(n), jet: plane("F-15", n), scale: Math.max(0.45, Math.min(0.8, W / 1800)), y0: Math.max(150, H * (0.27 + Math.random() * 0.08)), last: 0 });
+      actors.push({ kind: "team", ltr: ltr, n: n, t0: now, dur: 11000, sp: sprites(n), jet: plane("F-15", n, TEAM_PAINT), scale: Math.max(0.45, Math.min(0.8, W / 1800)), y0: Math.max(150, H * (0.27 + Math.random() * 0.08)), last: 0 });
     }
     if (!raf) raf = requestAnimationFrame(frame);
   }
