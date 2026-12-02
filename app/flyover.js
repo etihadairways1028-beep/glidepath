@@ -111,19 +111,23 @@
   // ---------- what flies, and when ----------
   var TEAM = [[0, 0, "255,255,255"], [-1, -1, "91,141,239"], [-1, 1, "91,141,239"], [-2, -2, "255,255,255"], [-2, 2, "255,255,255"], [-2, 0, "91,141,239"]];
   var actors = [], trails = [], seq = 0, nextTimer = 0;
-  var PLAN = ["team", "liner", "escort", "fighters", "loop", "liner", "liner", "team", "escort", "fighters", "liner", "loop"];
+  var PLAN = ["team", "liner", "escort", "fighters", "loop", "liner", "cross", "liner", "team", "escort", "fighters", "liner", "loop", "cross"];
+  // launch celebration: for Glidepath's first month the sky is a full display, one act after another
+  var CELEBRATE_UNTIL = Date.UTC(2027, 0, 2);
+  var SHOW = ["team", "cross", "loop", "escort", "team", "cross", "loop", "fighters", "cross", "escort"];
+  function celebrating() { return Date.now() < CELEBRATE_UNTIL; }
   function night() { return root.dataset.theme !== "light"; }
   function sprites(n) {
     var key = n ? "n" : "d";
     if (!sprites[key]) sprites[key] = { jet: makeJet(n), puffs: { "255,255,255": makePuff(n ? "190,200,225" : "255,255,255"), "91,141,239": makePuff(n ? "70,105,190" : "91,141,239") } };
     return sprites[key];
   }
-  function schedule(ms) { clearTimeout(nextTimer); nextTimer = setTimeout(next, ms != null ? ms : 8000 + Math.random() * 9000); }
+  function schedule(ms) { clearTimeout(nextTimer); nextTimer = setTimeout(next, ms != null ? ms : celebrating() ? 1800 + Math.random() * 2200 : 6000 + Math.random() * 7000); }
   function next(kind) {
     if (!cv || !cv.isConnected) mount();
     if (!allowed()) return schedule();
     size();
-    kind = kind || PLAN[seq++ % PLAN.length];
+    kind = kind || (celebrating() ? SHOW[seq++ % SHOW.length] : PLAN[seq++ % PLAN.length]);
     var n = night(), ltr = Math.random() < 0.5, now = performance.now(), u = Math.max(0.6, Math.min(1.3, W / 1440));
     if (kind === "liner") {
       var L = LINERS[Math.floor(Math.random() * LINERS.length)], p = plane(L[0], n);
@@ -139,6 +143,12 @@
       actors.push({ kind: "escort", ltr: ltr, n: n, t0: now, dur: 21000, len: el, y0: Math.max(150, H * 0.3), dy: -H * 0.02,
         liner: { kind: "liner", depth: 1, p: plane(EL[0], n), len: el * (EL[1] / 74), ltr: ltr, n: n },
         wing: [{ kind: "fighter", p: ef, len: el * 0.36, ltr: ltr, n: n, ox: -0.06, oy: -0.24 }, { kind: "fighter", p: ef, len: el * 0.4, ltr: ltr, n: n, ox: -0.14, oy: 0.2 }] });
+    } else if (kind === "cross") {
+      // the synchro pair: one from each side, smoke on, crossing head-on in the middle (an X or a level cross)
+      var cs = Math.max(0.5, Math.min(0.85, W / 1700)), cy = Math.max(160, H * (0.3 + Math.random() * 0.08)), X = Math.random() < 0.65;
+      var cj = plane("F-15", n, TEAM_PAINT), csp = sprites(n);
+      for (var q = 0; q < 2; q++) actors.push({ kind: "cross", ltr: q === 0, n: n, t0: now, dur: 5200, scale: cs, jet: cj, sp: csp, i: q,
+        y0: cy + (X ? H * 0.11 : (q ? 14 : -14) * cs), dy: X ? -H * 0.22 : 0, last: 0 });
     } else if (kind === "loop") {
       // the team loops in formation, smoke on, and leaves a ring hanging in the sky
       var ls = Math.max(0.45, Math.min(0.8, W / 1800)), R = Math.max(90, Math.min(210, H * 0.18)), x0 = -320 * ls;
@@ -205,6 +215,7 @@
       if (k > 1.05) { if (a.trails) a.trails.forEach(function (t) { if (t.ref) t.ref.done = true; }); actors.splice(i, 1); if (!actors.length) schedule(); continue; }
       if (a.kind === "team") { team(a, k, now); continue; }
       if (a.kind === "loop") { loop(a, k, now); continue; }
+      if (a.kind === "cross") { cross(a, k, now); continue; }
       if (a.kind === "escort") { escort(a, k, now); continue; }
       var span = W + a.len * 2, x = -a.len + span * k - (a.off || 0), y = a.y0 + a.dy * k;
       if (!a.ltr) x = W - x;
@@ -255,10 +266,11 @@
   }
 
   // one jet of the team, smoke on: x, y and heading are worked out flying right, then mirrored
-  function teamJet(a, i, x, y, h, emit, now) {
+  function teamJet(a, i, x, y, h, emit, now, roll) {
     var s = a.scale, m = TEAM[i], X = a.ltr ? x : W - x, ang = a.ltr ? h : -h;
     var jet = a.jet, jw = 150 * s * 1.45, jh = jet && (jet.moon ? jet.moon.ready : jet.img.naturalWidth) ? jw * jet.m.h / jet.m.w : 0;
     ctx.save(); ctx.translate(X, y); ctx.rotate(ang); if (!a.ltr) ctx.scale(-1, 1);
+    if (roll) ctx.scale(1, Math.cos(roll * Math.PI));
     if (jh) ctx.drawImage(jet.img, -jw / 2, -jh / 2, jw, jh); else ctx.drawImage(a.sp.jet, -110 * s, -40 * s, 220 * s, 80 * s);
     if (a.n) { ctx.fillStyle = "rgba(255,60,50,.95)"; ctx.beginPath(); ctx.arc(-jw * 0.12, jh * 0.3, 2, 0, 7); ctx.fill(); }
     ctx.restore();
@@ -280,6 +292,14 @@
       var fx = TEAM[i][0] * 150 * s, fy = TEAM[i][1] * 46 * s;
       teamJet(a, i, x + fx * c - fy * sn, y + fx * sn + fy * c, h, emit && k > 0.02 && k < 0.98, now);
     }
+  }
+  // one of the synchro pair, flying right in its own frame (the other one is mirrored)
+  function cross(a, k, now) {
+    var s = a.scale, span = W + 440 * s, emit = now - a.last > 15; if (emit) a.last = now;
+    var x = -220 * s + span * k, y = a.y0 + a.dy * k, h = Math.atan2(a.dy, span);
+    // a quick roll as they pass each other
+    var r = Math.max(0, 1 - Math.abs(k - 0.5) * 12);
+    teamJet(a, a.i, x, y, h, emit && k > 0.02 && k < 0.98, now, r);
   }
   // the flypast: liner in the middle, a fighter tucked in on each side
   function escort(a, k, now) {
