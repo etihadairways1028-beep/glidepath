@@ -1,0 +1,17 @@
+name: Check notifications arrive
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/scripts/push-check.mjs", ".github/workflows/push-check.yml"]
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: mkdir -p /tmp/pp && cd /tmp/pp && npm init -y >/dev/null && npm i puppeteer-core@23
+      - run: cp .github/scripts/push-check.mjs /tmp/pp/ && cd /tmp/pp && node push-check.mjs
+        env: { CHROME: /usr/bin/google-chrome }
