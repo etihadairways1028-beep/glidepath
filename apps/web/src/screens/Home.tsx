@@ -2,7 +2,7 @@ import { pendingUnload, queueUnload, unloadOnBridge } from "../data/unload";
 import { useEffect, useState } from "react";
 import { ClockPill } from "../components/Clock";
 import type { FlightSummary } from "@glidepath/protocol";
-import { FlightFeed, LiveCard } from "../components/LiveCard";
+import { CruiseCard, FlightFeed, LiveCard } from "../components/LiveCard";
 import { Bento } from "../components/Bento";
 import { ThisWeek } from "../components/Missions";
 import { RouteOverview, RouteProfile, SimbriefImport } from "../components/RouteOverview";
@@ -34,6 +34,7 @@ export function Home() {
   return (
     <div className="stack">
       <FlightHeading />
+      {mode !== "none" && flight && flight.status !== "completed" && <CruiseCard />}
       {mode === "none" && <YourPcs />}
       {mode === "none" && <Onboarding />}
       <CockpitReady />

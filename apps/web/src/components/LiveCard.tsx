@@ -352,3 +352,87 @@ export function FlightFeed() {
     </div>
   );
 }
+
+/**
+ * The compact cruise card for the top of Home: one glance from across the desk. Route and times
+ * against the schedule, a row of bars that light up as the flight goes (the next milestone over
+ * them), time to the gate, and the runways. Everything comes from the live flight and the plan.
+ */
+export function CruiseCard() {
+  const L = useLive();
+  const { frame, flight, plan, phase } = L;
+  const choice = useChoice(flight?.departureIcao ?? plan?.origin.icao, flight?.arrivalIcao ?? plan?.destination.icao);
+  const est = phaseProgress(L.phase, L.progress, !!L.plan || L.toGoNm !== null, L.completed);
+  const T = L.timings;
+  const todFrac = L.airborne && T?.toTopOfDescentMs != null && T.toGateMs != null && T.toGateMs > 0 ? Math.min(0.98, est + (T.toTopOfDescentMs / T.toGateMs) * (1 - est)) : null;
+  const tocFrac = L.airborne && T?.toTopOfClimbMs != null && T.toGateMs != null && T.toGateMs > 0 ? Math.min(0.9, est + (T.toTopOfClimbMs / T.toGateMs) * (1 - est)) : null;
+  const alts = useProfile(L.plan, tocFrac, todFrac);
+  if (!flight || L.completed) return null;
+
+  const callsign = plan?.callsign ?? flight.callsign ?? flight.aircraft?.registration ?? null;
+  const type = plan?.aircraftIcao ?? flight.aircraft?.icaoType ?? "";
+  const dep = flight.departureIcao ?? plan?.origin.icao ?? "—";
+  const arr = flight.arrivalIcao ?? plan?.destination.icao ?? choice.arr ?? "—";
+  const offDelta = flight.offBlockAt && plan?.scheduledOut ? Math.round((flight.offBlockAt - plan.scheduledOut * 1000) / 60000) : null;
+  const depTime = flight.offBlockAt ? zulu(flight.offBlockAt) : plan?.scheduledOut ? zulu(plan.scheduledOut * 1000) : "—";
+  const depNote = flight.offBlockAt ? (offDelta === null ? "Off block" : timing(offDelta)) : plan?.scheduledOut ? "Scheduled" : "Departure";
+  const arrMs = flight.onBlockAt ?? L.etaOnBlock ?? (plan?.scheduledIn ? plan.scheduledIn * 1000 : null);
+  const arrDelta = L.scheduleDeltaMin;
+  const arrNote = L.etaOnBlock ? (arrDelta === null ? "Estimated" : timing(arrDelta)) : plan?.scheduledIn ? "Scheduled" : "Arrival";
+
+  // The milestone over the bars: whatever comes next.
+  const next = !L.airborne ? (T?.toTakeoffMs != null ? { at: 0.03, label: `Take-off in ${short(T.toTakeoffMs)}` } : null)
+    : T?.toTopOfClimbMs != null && tocFrac != null ? { at: tocFrac, label: `TOC in ${short(T.toTopOfClimbMs)}` }
+    : T?.toTopOfDescentMs != null && todFrac != null ? { at: todFrac, label: `TOD in ${short(T.toTopOfDescentMs)}` }
+    : T?.toLandingMs != null ? { at: 0.97, label: `Landing in ${short(T.toLandingMs)}` } : null;
+  const BARS = 30;
+  const bars = Array.from({ length: BARS }, (_, i) => alts[Math.round((i / (BARS - 1)) * (alts.length - 1))] ?? 0);
+  const lit = Math.round(est * BARS);
+  const big = T?.toGateMs != null ? countdown(T.toGateMs) : L.toGoNm != null ? `${fmt(L.toGoNm)} nm` : PHASE_LABEL[phase];
+  const taxi = T?.taxiInMs ?? T?.planned.taxiInMs ?? null;
+  const small = T?.toGateMs != null ? `to gate${taxi ? ` · ${Math.round(taxi / 60000)}m taxi` : ""}` : L.toGoNm != null ? "to go" : "";
+  const alt = frame ? ((frame.position.altMslFt ?? 0) >= 10000 && L.airborne ? `FL${Math.round((frame.position.altMslFt ?? 0) / 100).toString().padStart(3, "0")}` : altText(frame.position.altMslFt)) : "—";
+  const depRw = flight.departureRunway ?? plan?.origin.runway ?? null;
+  const arrRw = flight.arrivalRunway ?? choice.arrRunway ?? plan?.destination.runway ?? null;
+
+  return (
+    <a className="cruise-card" href="#/flight" aria-label={`${dep} to ${arr}, ${PHASE_LABEL[phase]}. Open the flight.`}>
+      <div className="cc-top">
+        <span className="cc-id"><i className="cc-dot" aria-hidden />{callsign ?? "Your flight"}{type ? <span> · {type}</span> : null}</span>
+        <span className={`cc-phase ph-${phase.toLowerCase()}`}>{PHASE_LABEL[phase]}</span>
+      </div>
+      <div className="cc-mid">
+        <div className="cc-apt">
+          <b>{dep}</b>
+          <span className={`t ${cls(offDelta)}`}>{depTime}</span>
+          <small className={cls(offDelta)}>{depNote}</small>
+        </div>
+        <div className="cc-bars-wrap">
+          {next && <div className="cc-next" style={{ left: `${Math.min(88, Math.max(12, next.at * 100))}%` }}>{next.label}</div>}
+          <div className="cc-bars" aria-hidden>
+            {bars.map((h, i) => <span key={i} className={i < lit ? "on" : i === lit ? "now" : ""} style={{ height: `${10 + h * 90}%` }} />)}
+          </div>
+          <div className="cc-big">{big}</div>
+          <div className="cc-small">{small}</div>
+        </div>
+        <div className="cc-apt r">
+          <b>{arr}</b>
+          <span className={`t ${cls(arrDelta)}`}>{zulu(arrMs)}</span>
+          <small className={cls(arrDelta)}>{arrNote}</small>
+        </div>
+      </div>
+      <div className="cc-foot">
+        <span>{alt} · {frame ? `${fmt(frame.speed.gsKt)} kts` : "—"}</span>
+        <span className="cc-brand" aria-hidden>Glidepath</span>
+        <span className="cc-rw">
+          {depRw ? <span className={!L.airborne ? "now" : ""} title="Departure runway">↗ {depRw}</span> : null}
+          {arrRw ? <span className={L.airborne ? "now" : ""} title="Arrival runway">↘ {arrRw}</span> : null}
+        </span>
+      </div>
+    </a>
+  );
+}
+function short(ms: number): string {
+  const m = Math.max(1, Math.round(ms / 60000));
+  return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m`;
+}

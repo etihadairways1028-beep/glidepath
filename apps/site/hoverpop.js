@@ -1,16 +1,17 @@
 /* Hover pop for buttons (mouse and trackpad only): the glass swells like a drop of liquid, wobbles
-   and settles well bigger and higher (about a fifth bigger for buttons, less for wide tiles), a ring of light ripples out from its edge, and when the
+   and settles much bigger and higher (about 30% for buttons, less for wide tiles), a band of light
+   sweeps across it, two rings ripple out, and it breathes gently while the pointer stays, a ring of light ripples out from its edge, and when the
    pointer leaves it springs back. Uses the `scale` and `translate` properties (added on top of
    any magnetic pull), so stylesheet transforms on buttons don't block it. */
 (function () {
   "use strict";
   if (!window.matchMedia || !matchMedia("(hover: hover) and (pointer: fine)").matches) return;
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  var SEL = ".btn, .chip, .v2-pill, .theme-btn, .seg button, .ts-chip, .radar-btn, .nav .signin, .cta a, .try-start, .launch-app, .more-tile";
+  var SEL = ".btn, .chip, .chip-btn, .round, .round-lg, .v2-pill, .theme-btn, .seg button, .ts-chip, .radar-btn, .nav .signin, .cta a, .try-start, .launch-app, .more-tile, .tabbar .tab, .ap-tab";
   var held = new WeakMap();
   // how far it grows: a lot for buttons, less for wide tiles so they don't cover their neighbours
   function lift(el) {
-    var w = el.getBoundingClientRect().width, g = w < 160 ? 0.22 : w < 280 ? 0.16 : 0.09;
+    var w = el.getBoundingClientRect().width, g = w < 160 ? 0.3 : w < 280 ? 0.22 : w < 420 ? 0.13 : 0.08;
     return { g: g, scale: String(1 + g), translate: "0 " + (-Math.round(4 + g * 30)) + "px" };
   }
   function sc(g, x, y) { return (1 + g * x).toFixed(3) + " " + (1 + g * y).toFixed(3); }
@@ -31,14 +32,35 @@
     ], { duration: 720, easing: "cubic-bezier(.3,.7,.4,1)", fill: "forwards" });
     var t = el.animate([{ translate: "0 0" }, { translate: "0 " + (parseInt(L.translate.split(" ")[1], 10) * 1.6) + "px", offset: 0.4 }, { translate: L.translate }],
       { duration: 720, easing: "cubic-bezier(.3,.7,.4,1)", fill: "forwards", composite: "add" });
-    held.set(el, { list: [a, t], L: L, z: z });
+    // then a slow breathing pulse for as long as the pointer stays
+    var br = el.animate([{ scale: "1" }, { scale: "1.035" }], { duration: 1100, delay: 720, iterations: Infinity, direction: "alternate", easing: "ease-in-out", composite: "add" });
+    held.set(el, { list: [a, t, br], L: L, z: z });
+    shine(el);
     // a ring of light ripples out from the glass edge
     try {
       el.animate([
         { outline: "3px solid rgba(255,255,255,.75)", outlineOffset: "0px" },
         { outline: "2px solid rgba(255,255,255,0)", outlineOffset: "26px" },
       ], { duration: 820, easing: "cubic-bezier(.2,.8,.3,1)" });
+      el.animate([
+        { outline: "2px solid rgba(120,165,255,.7)", outlineOffset: "0px" },
+        { outline: "2px solid rgba(120,165,255,0)", outlineOffset: "38px" },
+      ], { duration: 1000, delay: 160, easing: "cubic-bezier(.2,.8,.3,1)" });
     } catch (e) { /* older browsers: no ring */ }
+  }
+  // a band of light sweeps across the glass
+  function shine(el) {
+    try {
+      var cs = getComputedStyle(el);
+      if (cs.position === "static") el.style.position = "relative";
+      var box = document.createElement("span"), band = document.createElement("span");
+      box.setAttribute("aria-hidden", "true");
+      box.style.cssText = "position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:2";
+      band.style.cssText = "position:absolute;top:-20%;bottom:-20%;left:0;width:60%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.55) 50%,transparent);mix-blend-mode:soft-light;filter:blur(2px)";
+      box.appendChild(band); el.appendChild(box);
+      var an = band.animate([{ transform: "translateX(-120%) skewX(-12deg)" }, { transform: "translateX(260%) skewX(-12deg)" }], { duration: 760, easing: "cubic-bezier(.4,0,.2,1)" });
+      an.onfinish = an.oncancel = function () { box.remove(); };
+    } catch (e) { /* no shine */ }
   }
   function leave(el) {
     var prev = held.get(el); if (!prev) return;
