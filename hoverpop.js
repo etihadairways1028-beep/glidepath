@@ -5,8 +5,11 @@
    any magnetic pull), so stylesheet transforms on buttons don't block it. */
 (function () {
   "use strict";
-  if (!window.matchMedia || !matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  // Any mouse or trackpad, including an iPad with a trackpad and touchscreen laptops (their main pointer
+  // counts as touch, so "(pointer: fine)" alone missed them). Finger taps are left to the press effect.
+  if (!window.matchMedia || !(matchMedia("(any-hover: hover)").matches || matchMedia("(any-pointer: fine)").matches)) return;
+  // Reduce Motion: still grows, smoothly, without the wobble, rings, shine and breathing.
+  var calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var SEL = ".btn, .chip, .chip-btn, .round, .round-lg, .v2-pill, .theme-btn, .seg button, .ts-chip, .radar-btn, .nav .signin, .cta a, .try-start, .launch-app, .more-tile, .tabbar .tab, .ap-tab, button, [role=button], a.tab";
   var held = new WeakMap();
   // how far it grows: a lot for buttons, less for wide tiles so they don't cover their neighbours
@@ -21,6 +24,12 @@
     var prev = held.get(el); if (prev) prev.list.forEach(function (x) { x.cancel(); });
     var L = lift(el), g = L.g;
     var z = el.style.zIndex; el.style.zIndex = "5";
+    if (calm) {
+      var c1 = el.animate([{ scale: "1" }, { scale: L.scale }], { duration: 220, easing: "ease-out", fill: "forwards" });
+      var c2 = el.animate([{ translate: "0 0" }, { translate: L.translate }], { duration: 220, easing: "ease-out", fill: "forwards", composite: "add" });
+      held.set(el, { list: [c1, c2], L: L, z: z });
+      return;
+    }
     // swell past the mark, squash, stretch, settle big
     var a = el.animate([
       { scale: "1 1" },
@@ -67,8 +76,9 @@
     var now = getComputedStyle(el).scale, L = prev.L;
     prev.list.forEach(function (x) { x.cancel(); });
     held.delete(el);
-    var back = el.animate([
-      { scale: now && now !== "none" ? now : L.scale },
+    var from = now && now !== "none" ? now : L.scale;
+    var back = calm ? el.animate([{ scale: from }, { scale: "1 1" }], { duration: 200, easing: "ease-out" }) : el.animate([
+      { scale: from },
       { scale: ".9 1.08", offset: 0.4 },
       { scale: "1.04 .98", offset: 0.7 },
       { scale: "1 1" },
@@ -77,11 +87,13 @@
     back.onfinish = back.oncancel = function () { if (!held.has(el)) el.style.zIndex = prev.z; };
   }
   document.addEventListener("pointerover", function (e) {
+    if (e.pointerType === "touch") return;
     var el = e.target && e.target.closest && e.target.closest(SEL);
     if (!el || (e.relatedTarget && el.contains(e.relatedTarget))) return;
     enter(el);
   }, { passive: true });
   document.addEventListener("pointerout", function (e) {
+    if (e.pointerType === "touch") return;
     var el = e.target && e.target.closest && e.target.closest(SEL);
     if (!el || (e.relatedTarget && el.contains(e.relatedTarget))) return;
     leave(el);
