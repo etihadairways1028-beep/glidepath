@@ -13,5 +13,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: mkdir -p /tmp/pp && cd /tmp/pp && npm init -y >/dev/null && npm i puppeteer-core@23
+      - name: Firefox for the second check (Mozilla's push service)
+        run: cd /tmp/pp && npx -y @puppeteer/browsers install firefox@stable --path /tmp/ff | tee /tmp/ff.txt && echo "FIREFOX=$(tail -1 /tmp/ff.txt | awk '{print $2}')" >> $GITHUB_ENV
       - run: cp .github/scripts/push-check.mjs /tmp/pp/ && cd /tmp/pp && node push-check.mjs
         env: { CHROME: /usr/bin/google-chrome }

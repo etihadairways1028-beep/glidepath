@@ -78,6 +78,8 @@ export function vapidKey(env: PushEnv): JsonWebKey | null {
 }
 
 /** Send one message to one subscription. Returns "gone" when the device has dropped the subscription. */
+/** What the push service last said, for the test button (status and a short reason; never keys). */
+export let lastPushReply = "";
 export async function sendPush(env: PushEnv, sub: Sub, msg: PushMessage, doFetch: typeof fetch = fetch): Promise<"ok" | "gone" | "error"> {
   const jwk = vapidKey(env);
   if (!jwk || !allowedEndpoint(sub.endpoint)) return "error";
@@ -88,9 +90,11 @@ export async function sendPush(env: PushEnv, sub: Sub, msg: PushMessage, doFetch
       headers: { Authorization: await vapidHeader(sub.endpoint, jwk), "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", TTL: "3600", Urgency: "high" },
       body,
     });
+    lastPushReply = r.ok ? `${r.status}` : `${r.status} ${(await r.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 160)}`;
+    if (!r.ok) console.log(`push to ${new URL(sub.endpoint).hostname}: ${lastPushReply}`);
     if (r.status === 404 || r.status === 410) return "gone";
     return r.ok ? "ok" : "error";
-  } catch { return "error"; }
+  } catch (e) { lastPushReply = `network: ${String(e).slice(0, 120)}`; return "error"; }
 }
 
 /** Send to all of a pilot's devices; forget the ones that have gone. */

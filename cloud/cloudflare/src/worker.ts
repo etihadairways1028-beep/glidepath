@@ -18,7 +18,7 @@ import { addTrail, cleanLive, cleanName, leaderboard, monthRange, shareId } from
 import { Relay } from "./relay";
 import { welcomeMail, debriefMail, deviceName, inflightMail, resetMail, signinMail } from "./mails";
 import { aiChat, aiChatStream, aiLeft, PER_USER_DAILY, transcribe } from "./ai";
-import { allowedEndpoint, publicKeyOf, pushToUser, sendPush, vapidKey } from "./push";
+import { allowedEndpoint, lastPushReply, publicKeyOf, pushToUser, sendPush, vapidKey } from "./push";
 
 interface Env {
   DB: D1Database;
@@ -502,7 +502,8 @@ async function route(req: Request, env: Env, ctx?: ExecutionContext): Promise<Re
     const sub = await env.DB.prepare("SELECT endpoint, p256dh, auth FROM push_subs WHERE endpoint = ? AND user_id = ?").bind(String(b?.endpoint ?? ""), user.id).first<{ endpoint: string; p256dh: string; auth: string }>();
     if (!sub) return fail(404, "This device isn't set up for notifications yet.");
     const r = await sendPush(env, sub, { title: "Glidepath notifications are on", body: "You'll hear about top of descent, your landing and your review, even with the app closed.", url: "/app/#/settings", tag: "gp-test" });
-    return r === "ok" ? json(200, { ok: true }) : fail(502, r === "gone" ? "This device's subscription has expired. Turn notifications off and on again." : "The push service didn't accept the test. Try again in a minute.");
+    if (r === "gone") await env.DB.prepare("DELETE FROM push_subs WHERE endpoint = ?").bind(sub.endpoint).run();
+    return r === "ok" ? json(200, { ok: true }) : json(502, { error: r === "gone" ? "This device's subscription has expired. Turn notifications off and on again." : "The push service didn't accept the test. Try again in a minute.", service: lastPushReply });
   }
 
   if (p === "/ai/chat" && req.method === "POST") {
