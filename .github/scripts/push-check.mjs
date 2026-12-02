@@ -57,6 +57,10 @@ try {
     const notify = (what, title, body, url) => j("/relay/notify", { method: "POST", headers: { "x-relay-key": pcKey }, body: JSON.stringify({ kind: what, flight_id: flight, title, body, url }) });
     await check("Top of descent (from the Bridge)", () => notify("tod", "Top of descent in 2 min", "GPD1 · EGLL → EGCC. Descend to FL100.", "/app/#/flight"), "gp-tod");
     await check("Landed (from the Bridge)", () => notify("landed", "Landed at EGCC", "Touchdown 142 fpm, A grade.", "/app/#/logbook"), "gp-landed");
+    await check("Flight on the lock screen (from the Bridge)", () => notify("progress", "GPD1 · EGLL → EGCC", "Cruising at FL350, 452 kt · 120 nm to EGCC · lands about 10:49Z", "/app/#/home"), "gp-progress");
+    const soon = await notify("progress", "GPD1 · EGLL → EGCC", "again", "/app/#/home");
+    console.log(`[${kind}] Lock-screen update again straight away: ${JSON.stringify(soon.body)}`);
+    if (soon.body.sent) fail("the lock-screen flight updated more often than every 3 minutes");
     // Same kind again in the same flight: should not be sent twice.
     const again = await notify("tod", "Top of descent", "again", "/app/");
     console.log(`[${kind}] Second top-of-descent for the same flight: ${JSON.stringify(again.body)}`);
