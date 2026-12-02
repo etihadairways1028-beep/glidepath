@@ -62,7 +62,7 @@ async function open(pg) {
   const r = await pg.goto(APP, { waitUntil: "domcontentloaded", timeout: 30000 }).then(() => "ok").catch((e) => e.message);
   await sleep(4000);
   // first visit: skip the account question
-  await pg.evaluate(() => { const b = [...document.querySelectorAll("button,a")].find((e) => e.textContent.trim().startsWith("Continue without an account")); b?.click(); });
+  await pg.evaluate(() => { const b = [...document.querySelectorAll("button,a")].find((e) => (e.textContent.trim().startsWith("Skip, I'll look around myself") || e.textContent.trim().startsWith("Continue without an account"))); b?.click(); });
   await sleep(1500);
   return r;
 }
