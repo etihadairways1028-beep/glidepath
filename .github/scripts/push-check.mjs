@@ -18,7 +18,7 @@ try {
   const pcKey = pc.body.key; if (!pcKey) throw new Error("no PC key");
   const vapid = (await j("/push/key")).body.key;
 
-  for (const kind of (process.env.BROWSERS || "chrome,firefox").split(",")) {
+  for (const kind of (process.env.BROWSERS || "chrome").split(",")) {
     try {
     const b = kind === "chrome"
       ? await puppeteer.launch({ executablePath: process.env.CHROME || "/usr/bin/google-chrome", headless: "new", args: ["--no-sandbox"] })
