@@ -856,3 +856,4 @@ html:root[data-theme="light"] .sup-topic .ic { color: #1d4ed8; background: linea
 .fo-badge { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font: 800 14px/1 var(--data, ui-monospace); color: #fff; background: linear-gradient(135deg, #FFC764, #ff8a1f); box-shadow: 0 6px 16px rgba(255,138,31,.4); }
 .fo-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .fo-t b { font-size: 15px; } .fo-t span { font-size: 13px; color: var(--ink-2, var(--muted)); }
+.cam-view .cam-img { width: 100%; height: 100%; object-fit: contain; display: block; background: #000; }

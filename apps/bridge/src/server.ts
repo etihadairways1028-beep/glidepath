@@ -42,6 +42,7 @@ import { HttpError, type AiConfig, type AiService, type ChatMessage } from "./ai
 import type { ExternalData } from "./external.js";
 import type { AirportDb } from "@glidepath/aviation-data";
 import { appAsset } from "./assets.js";
+import { ScreenCapture } from "./screen.js";
 import { commandDone, planCommand, type Capability } from "./remote.js";
 import type { SimAdapter } from "./adapters/types.js";
 import type { ChartService } from "./charts.js";
@@ -495,6 +496,18 @@ export class LanServer {
 
     if (p === "/api/status") return json(res, 200, this.getStatus());
     // Second seat: the captain invites a First Officer (a link with a limited key), sees who's on, ends it.
+    // Live screen: a picture of the MSFS window, captured by the Bridge itself (captain only: a First
+    // Officer's key can't reach this, see foMayRead). ?w= width (320-1920), ?q= JPEG quality (30-85).
+    if (p === "/api/screen") {
+      if (!this.screen.supported) return json(res, 503, { error: "The live screen works with the Bridge on Windows." });
+      const w = Math.min(1920, Math.max(320, Number(url.searchParams.get("w")) || 1280));
+      const q = Math.min(85, Math.max(30, Number(url.searchParams.get("q")) || 60));
+      const shot = await this.screen.grab(w, q);
+      if (!shot.jpeg) return json(res, 409, { error: shot.error ?? "Couldn't capture the sim window." });
+      res.writeHead(200, { "Content-Type": "image/jpeg", "Cache-Control": "no-store", "Content-Length": shot.jpeg.length });
+      res.end(shot.jpeg);
+      return;
+    }
     if (p === "/api/seat" && req.method === "GET") {
       const fo = [...this.clients].filter((c) => c.role === "fo").length;
       return json(res, 200, { active: !!this.seat && this.seat.until > Date.now(), until: this.seat?.until ?? null, connected: fo, bid: this.identity.bridgeId, online: !!this.pcLink?.status().online });
@@ -742,6 +755,8 @@ export class LanServer {
   }
 
   private seat: { token: string; until: number } | null = null;
+  private screenCap: ScreenCapture | null = null;
+  get screen(): ScreenCapture { return (this.screenCap ??= new ScreenCapture(this.log.child("screen"))); }
   /** For the PC's relay link: is this a valid First Officer key right now? */
   isSeatKey(token: string): boolean { return this.seatOk(token); }
   private seatOk(token: string | null | undefined): boolean {

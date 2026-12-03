@@ -218,6 +218,16 @@ export class BridgeClient {
     return URL.createObjectURL(await r.blob());
   }
 
+  /** A picture from the Bridge (the live screen), on the local network or through the relay. */
+  async image(path: string): Promise<Blob> {
+    const r = await this.fetchBridge(path);
+    if (!r.ok) {
+      const j = await r.json().catch(() => ({})) as { error?: string };
+      throw new Error(j.error ?? (r.status === 404 ? "Update the Bridge on your PC to see the live screen (it updates itself while the sim is closed)." : `Your PC answered ${r.status}.`));
+    }
+    return r.blob();
+  }
+
   /* ---- Remote control ---- */
   private cmdWaiters = new Map<string, (r: { state: string; detail: string | null }) => void>();
   /** Send a command; resolves with the final state (confirmed, timeout, rejected, …). */

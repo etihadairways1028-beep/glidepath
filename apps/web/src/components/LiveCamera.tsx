@@ -157,3 +157,56 @@ export function LocalPreview({ stream }: { stream: MediaStream }) {
     </div>
   );
 }
+
+/** Whether a browser on the PC is sharing its screen (the older way, still supported). */
+export function useCameraLive(b: BridgeClient | null): boolean {
+  const [live, setLive] = useState(b?.cameraLive ?? false);
+  useEffect(() => {
+    if (!b) return;
+    setLive(b.cameraLive);
+    const on = (m: Msg) => { if (m.kind === "host-state") setLive(!!m.live); };
+    b.rtcListeners.add(on);
+    return () => { b.rtcListeners.delete(on); };
+  }, [b]);
+  return live;
+}
+
+/**
+ * Live screen: pictures of the MSFS window straight from the Bridge, with nothing else open on the PC.
+ * About 5 a second on the same Wi-Fi, 2 a second through Connect anywhere; it pauses when this
+ * screen is hidden, and the Bridge stops capturing 20 seconds after nobody is watching.
+ */
+export function PcScreen({ b }: { b: BridgeClient }) {
+  const [src, setSrc] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    let on = true, url: string | null = null;
+    const sleep = (t: number) => new Promise((r) => setTimeout(r, t));
+    void (async () => {
+      while (on) {
+        if (document.hidden) { await sleep(800); continue; }
+        const t0 = performance.now();
+        try {
+          const blob = await b.image(`/api/screen?w=${b.isRelay ? 960 : 1280}&q=${b.isRelay ? 50 : 62}`);
+          if (!on) break;
+          const u = URL.createObjectURL(blob);
+          setSrc(u); if (url) URL.revokeObjectURL(url); url = u; setErr(null);
+        } catch (e) {
+          if (!on) break;
+          setErr(e instanceof Error ? e.message : String(e)); setSrc(null);
+          await sleep(3000);
+        }
+        const gap = (b.isRelay ? 450 : 180) - (performance.now() - t0);
+        if (gap > 0) await sleep(gap);
+      }
+    })();
+    return () => { on = false; if (url) URL.revokeObjectURL(url); };
+  }, [b]);
+  return (
+    <div className="cam-view">
+      {src && <img className="cam-img" src={src} alt="Live screen of the simulator" />}
+      {!src && <div className="cam-empty">{err ? <><b>{err}</b><br /><span className="faint">Trying again…</span></> : "Getting the live screen from your PC…"}</div>}
+      {src && <span className="cam-live"><i />LIVE</span>}
+    </div>
+  );
+}

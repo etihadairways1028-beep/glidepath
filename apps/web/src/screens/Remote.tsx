@@ -15,7 +15,7 @@ import { activeBridge } from "../data/bridge";
 import { useApp } from "../data/store";
 import { useLive } from "../data/derive";
 import { Notice } from "../components/ui";
-import { CameraViewer, LocalPreview, canShare, useCameraHost } from "../components/LiveCamera";
+import { CameraViewer, LocalPreview, canShare, useCameraHost, PcScreen, useCameraLive } from "../components/LiveCamera";
 
 type Result = { state: string; detail: string | null };
 
@@ -140,6 +140,8 @@ export function RemoteScreen() {
   const b = mode === "bridge" ? activeBridge() : null;
   const s = useSend();
   const host = useCameraHost(b);
+  // A browser on the PC sharing its screen takes over (smooth video); otherwise the Bridge's live screen.
+  const shared = useCameraLive(b);
   // Watching from this device: no "share" button (that's for the PC).
   const [camState, setCamState] = useState<string>("off");
   const [view, setView] = useState<number | null>(null);
@@ -166,7 +168,7 @@ export function RemoteScreen() {
               ))}
             </div>
           </div>
-          {host.stream ? <LocalPreview stream={host.stream} /> : <CameraViewer b={b} onState={setCamState} />}
+          {host.stream ? <LocalPreview stream={host.stream} /> : b && !fo && !shared ? <PcScreen b={b} /> : <CameraViewer b={b} onState={setCamState} />}
           {canShare() && (host.stream || camState !== "live") && (
             <div className="rc-row">
               {host.stream
@@ -174,7 +176,7 @@ export function RemoteScreen() {
                 : <button className="btn primary" disabled={!b} onClick={() => void host.start().catch(() => undefined)}>Share my sim screen</button>}
             </div>
           )}
-          <p className="rc-note">The picture goes straight from your PC to your device, encrypted. It works best on the same Wi-Fi; on other networks it usually works too. Cockpit, Outside and Drone switch the simulator's own camera.</p>
+          <p className="rc-note">{b && !fo && !shared ? "The Bridge captures the simulator window and sends it here: nothing else to open on the PC. It works while the Bridge is running, on the same Wi-Fi or from anywhere. Cockpit, Outside and Drone switch the simulator's own camera." : "The picture goes straight from your PC to your device, encrypted. It works best on the same Wi-Fi; on other networks it usually works too. Cockpit, Outside and Drone switch the simulator's own camera."}</p>
         </section>
 
         <section className="glass rc-card rc-ap">
