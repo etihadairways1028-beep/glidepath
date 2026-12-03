@@ -303,7 +303,9 @@ async function route(req: Request, env: Env, ctx?: ExecutionContext): Promise<Re
     if (p === "/relay/ai" && req.method === "POST") { const r = await aiChat(env, k.user_id, await req.json().catch(() => null)); return json(r.status, r.body); }
     if (req.method === "GET") return json(200, { lines: await chatList(env.DB, k.user_id, Number(url.searchParams.get("after")) || 0) });
     if (req.method === "DELETE") { await chatClear(env.DB, k.user_id); return json(200, { ok: true }); }
-    const r = await chatAdd(env.DB, k.user_id, (await req.json().catch(() => null) as { lines?: unknown } | null)?.lines);
+    // Lines from the PC are the cockpit's, whatever the sender says.
+    const sent = (await req.json().catch(() => null) as { lines?: unknown } | null)?.lines;
+    const r = await chatAdd(env.DB, k.user_id, Array.isArray(sent) ? sent.map((l) => ({ ...(l as object), src: "sim" })) : sent);
     return typeof r === "string" ? fail(400, r) : json(200, { lines: r });
   }
   // The Bridge (signed in with its PC key) tells the pilot's devices about the flight.
