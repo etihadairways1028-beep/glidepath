@@ -44,3 +44,10 @@ describe("the copilot's hands: understanding cockpit requests", () => {
     expect(a("what are the flaps for landing")).toBeNull();
   });
 });
+
+describe("what speech recognition writes", () => {
+  it("hears 'flaps too' as flaps two", () => {
+    expect(parseAction("Flaps too.", "A320")).toMatchObject({ capability: "flaps.set", value: 2 });
+    expect(parseAction("flaps tree", "A320")).toMatchObject({ capability: "flaps.set", value: 3 });
+  });
+});

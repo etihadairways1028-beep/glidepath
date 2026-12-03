@@ -152,6 +152,10 @@ public static class GpMci {
 }
 "@
 Add-Type -AssemblyName System.Speech
+$commands = @()
+foreach ($w in 'up','one','two','three','four','five','ten','fifteen','twenty','twenty five','thirty','forty','full') { $commands += "flaps $w" }
+foreach ($w in 'landing lights','taxi lights','taxi light','strobes','strobe lights','beacon','nav lights','logo lights','wing lights','autopilot','seat belt signs','seatbelt sign','APU') { $commands += "$w on"; $commands += "$w off" }
+$commands += 'gear up','gear down','parking brake set','set parking brake','release parking brake','parking brake off','parking brake on','autopilot engage','autopilot disconnect','before takeoff checklist','before start checklist','after takeoff checklist','approach checklist','landing checklist','after landing checklist','how long to go','when do we start down','check the fuel','say again','checked'
 function B64($s) { [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes([string]$s)) }
 function Txt($b) { [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($b)) }
 [Console]::Out.WriteLine('READY')
@@ -163,9 +167,11 @@ while ($true) {
       'start' {
         [void][GpMci]::Do('close gprec')
         $e = [GpMci]::Do('open new type waveaudio alias gprec')
-        if (-not $e) { $e = [GpMci]::Do('set gprec bitspersample 16 samplespersec 16000 channels 1 bytespersec 32000 alignment 2') }
-        if (-not $e) { $e = [GpMci]::Do('record gprec') }
-        if ($e) { [void][GpMci]::Do('close gprec'); [Console]::Out.WriteLine('ERR ' + (B64 $e)) } else { [Console]::Out.WriteLine('OK') }
+        if ($e) { [Console]::Out.WriteLine('ERR ' + (B64 ('MIC ' + $e))); continue }
+        # 16 kHz 16-bit mono where the sound card takes it; otherwise whatever it records by default.
+        if ([GpMci]::Do('set gprec bitspersample 16 samplespersec 16000 channels 1 bytespersec 32000 alignment 2')) { [void][GpMci]::Do('set gprec bitspersample 16 channels 1') }
+        $e = [GpMci]::Do('record gprec')
+        if ($e) { [void][GpMci]::Do('close gprec'); [Console]::Out.WriteLine('ERR ' + (B64 ('MIC ' + $e))) } else { [Console]::Out.WriteLine('OK') }
       }
       'stop' {
         $path = Txt $p[1]
@@ -179,7 +185,15 @@ while ($true) {
         $path = Txt $p[1]
         $rec = $null
         try { $rec = New-Object System.Speech.Recognition.SpeechRecognitionEngine (New-Object System.Globalization.CultureInfo 'en-US') } catch { $rec = New-Object System.Speech.Recognition.SpeechRecognitionEngine }
-        $rec.LoadGrammar((New-Object System.Speech.Recognition.DictationGrammar))
+        # The things a captain says to his first officer, so Windows hears "gear up" and not "dear up";
+        # free dictation for everything else (questions).
+        $cmd = New-Object System.Speech.Recognition.Choices
+        foreach ($c in $commands) { $cmd.Add($c) }
+        $g = New-Object System.Speech.Recognition.Grammar (New-Object System.Speech.Recognition.GrammarBuilder $cmd)
+        $g.Priority = 10; $g.Weight = 1.0; $g.Name = 'cockpit'
+        $rec.LoadGrammar($g)
+        $d = New-Object System.Speech.Recognition.DictationGrammar; $d.Weight = 0.4
+        $rec.LoadGrammar($d)
         $rec.SetInputToWaveFile($path)
         $r = $rec.Recognize()
         $rec.Dispose()
@@ -369,7 +383,7 @@ export class CopilotVoice {
     catch (e) {
       this.recording = false; this.state = "idle";
       const m = (e as Error).message;
-      this.lastError = /device|driver|no wave|not ready/i.test(m) ? "Windows couldn't open a microphone. Check one is plugged in and allowed in Settings › Privacy › Microphone (desktop apps)." : m;
+      this.lastError = m.startsWith("MIC ") ? "Windows couldn't record from a microphone. Check one is plugged in, set as the default recording device, and allowed in Settings › Privacy › Microphone (\"Let desktop apps access your microphone\")." : m;
       this.log.warn(`Copilot PTT: ${m}`);
       return;
     }

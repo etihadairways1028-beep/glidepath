@@ -47,7 +47,8 @@ const FLAP_DEGREES: Array<[RegExp, number[]]> = [
 ];
 
 function flapsFor(word: string, aircraft: string | null): Action | ActionProblem {
-  const w = word.trim();
+  // What speech recognition writes for the numbers pilots say ("flaps too", "flaps tree", "flaps fife").
+  const w = word.trim().replace(/[.!]+$/, "").replace(/^(too|to)$/, "two").replace(/^(won)$/, "one").replace(/^(tree)$/, "three").replace(/^(fife)$/, "five");
   if (/^(up|zero|0|retract(ed)?)$/.test(w)) return { capability: "flaps.set", value: 0, say: "Flaps up." };
   if (/^(full|fully|all the way|down|max(imum)?)$/.test(w)) return { capability: "flaps.set", value: -1, say: "Flaps full." };
   const n = spokenNumber(w);

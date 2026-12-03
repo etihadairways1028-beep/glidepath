@@ -37,7 +37,7 @@ try {
   for (let i = 0; i < 60 && v.state === "listening" && !v.lastError; i++) await new Promise((r) => setTimeout(r, 500));
   console.log("  push-to-talk on this machine:", v.state, v.lastError ?? "(recording)");
   v.ptt(false);
-  ok("Push-to-talk either records or explains the microphone", v.state !== "listening" || !v.lastError, v.lastError ?? "recorded");
+  ok("Push-to-talk either records or explains the microphone in plain words", !v.lastError || /microphone/.test(v.lastError), v.lastError ?? "recorded");
 
   const su = await j("/auth/signup", { method: "POST", body: JSON.stringify({ email: `ci-voice-${Date.now()}@example.com`, password: "test-password-123", name: "CI" }) });
   token = su.b.token; ok("Throwaway account", !!token);
