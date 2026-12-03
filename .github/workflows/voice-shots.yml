@@ -1,0 +1,28 @@
+# Pictures of the cockpit Copilot with push-to-talk, on real Windows; pushed to the voice-shots branch.
+name: Copilot voice screenshots (Windows)
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force C:\pp | Out-Null; Set-Location C:\pp; npm init -y | Out-Null; npm i puppeteer-core@23 | Out-Null
+          Copy-Item "$env:GITHUB_WORKSPACE\.github\scripts\voice-shots.mjs" C:\pp\
+          $env:CHROME = "C:\Program Files\Google\Chrome\Application\chrome.exe"; $env:REPO = $env:GITHUB_WORKSPACE; $env:OUT = "C:\pp"
+          node voice-shots.mjs
+      - name: Push the pictures to the voice-shots branch
+        shell: bash
+        run: |
+          cd /c/pp/shots && git init -q -b voice-shots && git add -A
+          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -qm "Copilot voice screenshots"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" voice-shots
