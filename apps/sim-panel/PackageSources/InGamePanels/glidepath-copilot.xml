@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="Windows-1252"?>
 <SimBase.Document Type="InGamePanels" version="1,0">
 	<Filename>glidepath-copilot.spb</Filename>
-	<InGamePanels.InGamePanelDefinition id="PANEL_GLIDEPATH_COPILOT" Name="Glidepath Copilot" url="html_ui/InGamePanels/GlidepathCopilot/GlidepathCopilot.html" resizeDirections="Both" minWidth="20" minHeight="30" defaultWidth="24" defaultHeight="52" defaultTop="20" defaultRight="2" icon="ICON_TOOLBAR_GLIDEPATH_COPILOT" buttonVisible="true">
+	<InGamePanels.InGamePanelDefinition id="PANEL_GLIDEPATH_COPILOT" Name="Glidepath Copilot" url="html_ui/InGamePanels/GlidepathCopilot/GlidepathCopilot.html" resizeDirections="Both" minWidth="20" minHeight="30" defaultWidth="24" defaultHeight="60" defaultTop="20" defaultRight="2" icon="ICON_TOOLBAR_GLIDEPATH_COPILOT" buttonVisible="true">
 	</InGamePanels.InGamePanelDefinition>
 </SimBase.Document>
