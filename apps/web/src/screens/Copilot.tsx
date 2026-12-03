@@ -125,9 +125,12 @@ export function CopilotScreen() {
   const flightKey = live.flight?.id ?? null;
   const [msgs, setMsgs] = useState<Msg[]>(() => loadChat(flightKey));
   const chatFor = useRef(flightKey);
+  const signedNow = useRef(false);
   useEffect(() => {
     // When the flight changes (or appears after connecting), show that flight's conversation instead of saving over it.
-    if (chatFor.current !== flightKey) { chatFor.current = flightKey; setMsgs(loadChat(flightKey)); return; }
+    // Signed in, the conversation is the account's (the same on every device and in the cockpit), so a
+    // flight appearing doesn't swap it out.
+    if (chatFor.current !== flightKey) { chatFor.current = flightKey; if (!signedNow.current) setMsgs(loadChat(flightKey)); return; }
     saveChat(flightKey, msgs);
   }, [msgs, flightKey]);
   const [input, setInput] = useState("");
@@ -158,6 +161,7 @@ export function CopilotScreen() {
   // Glidepath AI: free for signed-in pilots.
   const cloud = useCloud();
   const signed = !!(cloud.active && cloud.accounts.some((a) => a.slot === cloud.active));
+  signedNow.current = signed;
   const [gpLeft, setGpLeft] = useState<number | null>(null);
   const [gpOff, setGpOff] = useState(false);
   useEffect(() => {
@@ -190,7 +194,9 @@ export function CopilotScreen() {
   // After each answer: save what's new here to the account.
   useEffect(() => {
     if (!signed || busy || msgs.length <= synced.current) return;
-    const fresh = msgs.slice(synced.current).filter((m) => m.content.trim() && m.by !== "error");
+    // Real exchanges only: not the automatic status greeting shown before the first question.
+    const firstQ = msgs.findIndex((m) => m.role === "user");
+    const fresh = msgs.slice(synced.current).filter((m, k) => m.content.trim() && m.by !== "error" && !(firstQ < 0 || synced.current + k < firstQ));
     const upTo = msgs.length;
     if (!fresh.length) { synced.current = upTo; return; }
     addCopilotLines(fresh.map((m) => ({ who: m.role === "user" ? "you" as const : "fo" as const, text: m.content }))).then((lines) => {
