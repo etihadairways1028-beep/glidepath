@@ -173,7 +173,7 @@ export function useCameraLive(b: BridgeClient | null): boolean {
 
 /**
  * Live screen: pictures of the MSFS window straight from the Bridge, with nothing else open on the PC.
- * About 5 a second on the same Wi-Fi, 2 a second through Connect anywhere; it pauses when this
+ * About 8 a second on the same Wi-Fi, 2 a second through Connect anywhere; it pauses when this
  * screen is hidden, and the Bridge stops capturing 20 seconds after nobody is watching.
  */
 export function PcScreen({ b }: { b: BridgeClient }) {
@@ -196,7 +196,7 @@ export function PcScreen({ b }: { b: BridgeClient }) {
           setErr(e instanceof Error ? e.message : String(e)); setSrc(null);
           await sleep(3000);
         }
-        const gap = (b.isRelay ? 450 : 180) - (performance.now() - t0);
+        const gap = (b.isRelay ? 450 : 120) - (performance.now() - t0);
         if (gap > 0) await sleep(gap);
       }
     })();
