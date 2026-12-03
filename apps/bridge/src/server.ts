@@ -581,7 +581,7 @@ export class LanServer {
       const f = this.lastFrame, fl = this.session.activeFlight, plan = this.session.currentPlan;
       const dep = fl?.departureIcao ?? plan?.origin.icao ?? null, arr = plan?.destination.icao ?? fl?.arrivalIcao ?? null;
       const alt = f?.position.altMslFt ?? null;
-      const line = !f ? null : [plan?.callsign ?? fl?.callsign, dep || arr ? `${dep ?? "····"} → ${arr ?? "····"}` : null,
+      const line = !f ? null : [plan?.callsign ?? fl?.callsign, dep && arr ? `${dep} → ${arr}` : dep ? `From ${dep}` : arr ? `To ${arr}` : null,
         f.position.onGround ? "on the ground" : alt != null ? (alt >= 18000 ? `FL${String(Math.round(alt / 100)).padStart(3, "0")}` : `${Math.round(alt).toLocaleString("en-US")} ft`) : null,
         f.speed.gsKt != null ? `${Math.round(f.speed.gsKt)} kt` : null].filter(Boolean).join(" · ");
       return json(res, 200, { phase: this.session.phase, line, toggles: f ? { "brake.parking": f.controls.parkingBrake === true, "lights.landing": f.lights.landing === true, "lights.strobe": f.lights.strobe === true, "lights.beacon": f.lights.beacon === true, "lights.taxi": f.lights.taxi === true, "ap.master": f.autopilot.master === true } : {} });
