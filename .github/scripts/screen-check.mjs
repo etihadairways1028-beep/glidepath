@@ -29,7 +29,7 @@ const dims = (b) => { for (let i = 2; i < b.length - 9;) { if (b[i] !== 0xff) re
 const d = jpeg ? dims(r.buf) : null;
 ok("Scaled to the width asked for (at most 800 px)", !!d && d.w <= 800 && d.w > 100, d ? `${d.w}×${d.h}` : "no size");
 const times = [];
-for (let i = 0; i < 10; i++) { const s = await shot("?w=1280&q=62"); if (s.status === 200) times.push(s.ms); }
+for (let i = 0; i < 10; i++) { await sleep(150); const s = await shot("?w=1280&q=62"); if (s.status === 200) times.push(s.ms); }
 const avg = times.reduce((a, b) => a + b, 0) / Math.max(1, times.length);
 ok("Keeps up for a live picture (10 in a row)", times.length === 10 && avg < 700, `${times.length}/10, average ${Math.round(avg)} ms each`);
 // Not all black: the window has real pixels

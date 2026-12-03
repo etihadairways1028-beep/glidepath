@@ -15,6 +15,7 @@ const PROCESSES = (process.env.GLIDEPATH_SCREEN_PROCESS ?? "FlightSimulator2024,
 // Reads "<maxWidth> <quality>" per line; answers "OK <base64 jpeg>" or "ERR <reason>".
 const SCRIPT = `
 $ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
 Add-Type -AssemblyName System.Drawing
 Add-Type @"
 using System; using System.Runtime.InteropServices;
@@ -95,9 +96,11 @@ export class ScreenCapture {
   }
 
   private ask(line: string): Promise<string> {
+    const fresh = !this.ps || this.ps.exitCode !== null;
     const ps = this.start();
     return new Promise((resolve, reject) => {
-      const t = setTimeout(() => { this.waiter = null; reject(new Error("The PC took too long to capture the screen.")); this.stop(); }, 6000);
+      // The first picture waits for PowerShell to start (several seconds on a cold PC).
+      const t = setTimeout(() => { this.waiter = null; reject(new Error("The PC took too long to capture the screen.")); this.stop(); }, fresh ? 30_000 : 6000);
       this.waiter = (l) => { clearTimeout(t); resolve(l); };
       ps.stdin.write(`${line}\n`);
     });
@@ -117,7 +120,7 @@ export class ScreenCapture {
         const w = this.waiter; this.waiter = null; w?.(line);
       }
     });
-    ps.stderr.on("data", (d) => this.log.warn(`Live screen: ${String(d).slice(0, 200)}`));
+    ps.stderr.on("data", (d) => { const t = String(d); if (!/CLIXML|<Objs|<\/Objs>/.test(t)) this.log.warn(`Live screen: ${t.slice(0, 200)}`); });
     ps.on("exit", () => { if (this.ps === ps) this.ps = null; const w = this.waiter; this.waiter = null; w?.("ERR The capture helper stopped."); });
     this.log.info("Live screen: started (only while someone is watching)");
     return ps;
