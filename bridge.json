@@ -1,6 +1,6 @@
 {
-  "version": "1.9.1",
-  "sha256": "420a9ddd5961ca3243a56c7abb652af9bac91ded2dc295414e4a7269f86de835",
-  "url": "https://github.com/etihadairways1028-beep/glidepath/releases/download/v1.9.1/GlidepathBridge-Setup.exe",
-  "notes": "The cockpit Copilot panel now has a liquid-glass look."
+  "version": "1.9.2",
+  "sha256": "7b346c3fc42827109c2603196107d68ce4bc1e3608a1309fb49e9af834a54e46",
+  "url": "https://github.com/etihadairways1028-beep/glidepath/releases/download/v1.9.2/GlidepathBridge-Setup.exe",
+  "notes": "Talk to the cockpit Copilot on push-to-talk: bind a joystick button or key, and he answers out loud like a first officer, with the standard callouts."
 }
