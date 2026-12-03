@@ -1,1 +1,6 @@
-{"version": "1.9.0", "sha256": "9817075ad709f56eb7aff9215b567409478ff94ff8f08260acf817b23ed8dfa3", "url": "https://github.com/etihadairways1028-beep/glidepath/releases/download/v1.9.0/GlidepathBridge-Setup.exe", "notes": "Your copilot has hands, and a Copilot page for the Glidepath panel inside MSFS."}
+{
+  "version": "1.9.1",
+  "sha256": "420a9ddd5961ca3243a56c7abb652af9bac91ded2dc295414e4a7269f86de835",
+  "url": "https://github.com/etihadairways1028-beep/glidepath/releases/download/v1.9.1/GlidepathBridge-Setup.exe",
+  "notes": "The cockpit Copilot panel now has a liquid-glass look."
+}
