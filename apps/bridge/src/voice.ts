@@ -357,7 +357,7 @@ export class CopilotVoice {
     return this.voices;
   }
   /** The voice to use: the chosen one, else an English male voice (a first officer), else whatever Windows has. */
-  private async voiceToUse(): Promise<string> {
+  async voiceToUse(): Promise<string> {
     const list = await this.listVoices().catch(() => []);
     if (this.settings.voiceName && list.some((v) => v.name === this.settings.voiceName)) return this.settings.voiceName;
     return (list.find((v) => v.gender === "Male" && v.culture.startsWith("en")) ?? list.find((v) => v.culture.startsWith("en")) ?? list[0])?.name ?? "";

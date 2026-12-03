@@ -620,7 +620,8 @@ export class LanServer {
     // Push-to-talk and the copilot's voice, set from the panel in the cockpit.
     if (p === "/api/copilot/voice" && req.method === "GET") {
       const voices = await this.voice.listVoices().catch(() => []);
-      return json(res, 200, { supported: this.voice.supported, settings: this.voice.settings, pttLabel: pttLabel(this.voice.settings.ptt), voices: voices.map((v) => v.name), canBind: !!this.remoteAdapter?.setPtt, signedIn: !!this.cloud?.signedIn });
+      const using = this.voice.supported ? await this.voice.voiceToUse().catch(() => "") : "";
+      return json(res, 200, { using, supported: this.voice.supported, settings: this.voice.settings, pttLabel: pttLabel(this.voice.settings.ptt), voices: voices.map((v) => v.name), canBind: !!this.remoteAdapter?.setPtt, signedIn: !!this.cloud?.signedIn });
     }
     if (p === "/api/copilot/voice" && req.method === "POST") {
       const b = (await readBody(req, 2_000)) as Partial<VoiceSettings> | null;

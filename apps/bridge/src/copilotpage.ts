@@ -153,7 +153,7 @@ export function copilotPage(): string {
   }
 
   // ---- Push-to-talk and the copilot's voice ----
-  var vset = null, voices = [], seenTurn = -1, learnSince = 0, learnUntil = 0;
+  var vset = null, usingVoice = "", voices = [], seenTurn = -1, learnSince = 0, learnUntil = 0;
   var VS = { idle: "Ready", listening: "Listening", thinking: "Thinking", speaking: "Talking" };
   function el(id) { return document.getElementById(id); }
   function showVoice(j) {
@@ -162,11 +162,12 @@ export function copilotPage(): string {
     if (!vset) return;
     el("mode").textContent = vset.mode === "toggle" ? "Press to talk, press to send" : "Hold to talk";
     el("t-speak").className = "chip" + (vset.speak ? " on" : ""); el("t-callouts").className = "chip" + (vset.callouts ? " on" : ""); el("t-headset").className = "chip" + (vset.headset ? " on" : "");
-    el("vname").textContent = vset.voiceName || "Windows default (a male English voice if there is one)";
+    if (j.using !== undefined) usingVoice = j.using;
+    el("vname").textContent = (vset.voiceName || usingVoice || "Windows default").replace(/^Microsoft /, "").replace(/ Desktop$/, "");
     if (j.supported === false) el("verr").textContent = "The copilot's voice and push-to-talk need the Bridge on Windows.";
   }
   function loadVoice() { req("GET", "/api/copilot/voice", null, function (st, j) { if (st === 200) showVoice(j); }); }
-  function setVoice(patch) { req("POST", "/api/copilot/voice", patch, function (st, j) { if (st === 200) showVoice(j); else el("verr").textContent = j && j.error ? j.error : "Couldn't save that."; }); }
+  function setVoice(patch) { req("POST", "/api/copilot/voice", patch, function (st, j) { if (st === 200) { el("verr").textContent = ""; showVoice(j); if (patch.voiceName !== undefined) loadVoice(); } else el("verr").textContent = j && j.error ? j.error : "Couldn't save that."; }); }
   el("vmore").onclick = function () { var m = el("more"); m.className = m.className === "open" ? "" : "open"; };
   el("mode").onclick = function () { if (vset) setVoice({ mode: vset.mode === "toggle" ? "hold" : "toggle" }); };
   el("clr").onclick = function () { setVoice({ ptt: "" }); };
