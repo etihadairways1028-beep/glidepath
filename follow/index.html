@@ -44,6 +44,42 @@
     .msg .glass { padding: 24px 26px; max-width: 420px; }
     .center { position: fixed; right: max(14px, env(safe-area-inset-right)); bottom: max(24px, env(safe-area-inset-bottom)); z-index: 2; border: 0; color: #fff; font: 600 14px -apple-system, system-ui, sans-serif; padding: 12px 16px; cursor: pointer; }
     @media (max-width: 600px) { .card { top: auto; bottom: max(14px, env(safe-area-inset-bottom)); } .center { bottom: auto; top: max(14px, env(safe-area-inset-top)); } h1 { font-size: 26px; } }
+
+    /* Passenger seat (seat.js): the follow link as a seatback screen */
+    .seat-btn { position: fixed; right: max(14px, env(safe-area-inset-right)); top: max(14px, env(safe-area-inset-top)); z-index: 2; border: 0; color: #fff; font: 600 14px -apple-system, system-ui, sans-serif; padding: 12px 16px; cursor: pointer; }
+    @media (max-width: 600px) { .seat-btn { top: auto; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 210px); } }
+    body.seat .card, body.seat .seat-btn { display: none; }
+    body.seat .center { bottom: 200px; }
+    #seat { position: fixed; inset: 0; z-index: 3; pointer-events: none; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Inter, system-ui, sans-serif; }
+    #seat > * { pointer-events: auto; }
+    .s-top { position: absolute; left: 0; right: 0; top: 0; display: flex; justify-content: space-between; align-items: center; padding: max(12px, env(safe-area-inset-top)) 20px 12px; background: linear-gradient(180deg, rgba(3,8,22,.92), rgba(3,8,22,.55) 70%, transparent); }
+    .s-brand { display: flex; align-items: center; gap: 10px; font-size: 17px; } .s-brand img { width: 26px; height: 26px; }
+    .s-brand span { color: var(--mist); font-weight: 600; font-size: 14px; margin-left: 6px; }
+    .s-clock { display: flex; align-items: center; gap: 10px; font: 600 15px ui-monospace, "SF Mono", Menlo, monospace; color: var(--mist); }
+    .s-btn { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2); color: #fff; border-radius: 999px; padding: 7px 12px; font: 600 13px -apple-system, system-ui, sans-serif; cursor: pointer; }
+    .s-route { position: absolute; left: 20px; right: 20px; bottom: 112px; display: grid; grid-template-columns: auto 1fr auto; gap: 22px; align-items: center; padding: 16px 22px; border-radius: 22px; background: rgba(6,12,30,.78); border: 1px solid rgba(255,255,255,.12); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+    .s-apt b { display: block; font-size: 34px; font-weight: 800; letter-spacing: -.02em; } .s-apt span { color: var(--mist); font-size: 14px; } .s-apt.r { text-align: right; }
+    .s-line { position: relative; height: 4px; border-radius: 2px; background: rgba(255,255,255,.2); margin: 14px 0 10px; }
+    .s-line i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 2px; background: linear-gradient(90deg, #64D2FF, #0A84FF); box-shadow: 0 0 12px rgba(10,132,255,.8); transition: width 2s ease; }
+    .s-line span { position: absolute; top: 50%; left: 0; transform: translate(-50%, -52%); font-size: 26px; color: #fff; text-shadow: 0 0 10px rgba(10,132,255,.9); transition: left 2s ease; }
+    .s-phase { text-align: center; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; font-size: 12.5px; color: #64D2FF; }
+    .s-facts { position: absolute; left: 20px; right: 20px; bottom: max(16px, env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+    .s-facts div { padding: 12px 14px; border-radius: 16px; background: rgba(6,12,30,.78); border: 1px solid rgba(255,255,255,.1); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+    .s-facts span { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--mist); }
+    .s-facts b { font-size: 19px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .s-pa { position: absolute; top: 80px; left: 50%; transform: translateX(-50%); width: min(640px, calc(100vw - 32px)); padding: 16px 20px; border-radius: 20px; background: rgba(255,255,255,.94); color: #0b1020; box-shadow: 0 20px 60px rgba(0,0,0,.5); animation: s-in .45s cubic-bezier(.3,1.4,.4,1); }
+    .s-pa-h { font-weight: 800; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: #0A84FF; display: flex; gap: 8px; align-items: center; }
+    .s-pa p { margin: 8px 0 0; font-size: 17px; line-height: 1.45; }
+    @keyframes s-in { from { opacity: 0; transform: translate(-50%, -12px) scale(.96); } }
+    .s-board { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(3,8,22,.72); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); z-index: 4; }
+    .s-board-in { text-align: center; max-width: 420px; padding: 24px; } .s-board-in h2 { font-size: 34px; margin: 14px 0 6px; } .s-board-in p { color: var(--mist); margin: 0 0 20px; }
+    .s-go { font: 700 18px -apple-system, system-ui, sans-serif; color: #fff; background: linear-gradient(180deg, #3d8bff, #0A64FF); border: 0; border-radius: 999px; padding: 15px 30px; cursor: pointer; box-shadow: 0 12px 30px rgba(10,100,255,.5); }
+    .s-link { display: block; margin: 14px auto 0; background: none; border: 0; color: var(--mist); font: 500 14px -apple-system, system-ui, sans-serif; cursor: pointer; text-decoration: underline; }
+    @media (max-width: 760px) {
+      .s-facts { grid-template-columns: repeat(2, 1fr); } .s-facts div:last-child { grid-column: span 2; }
+      .s-route { bottom: 236px; padding: 12px 16px; gap: 12px; } .s-apt b { font-size: 24px; } .s-facts b { font-size: 16px; }
+      .s-brand span { display: none; } body.seat .center { bottom: 330px; }
+    }
   </style>
 </head>
 <body>
@@ -61,8 +97,10 @@
     <p class="foot" id="foot"></p>
   </section>
   <button class="center glass" id="center" hidden>Center on plane</button>
+  <button class="seat-btn glass" id="seat-btn" onclick="gpSeatToggle()">💺 Passenger seat</button>
   <div class="msg" id="msg" hidden><div class="glass"><div style="font-size:20px;font-weight:700;margin-bottom:8px" id="msg-h"></div><div style="color:var(--mist)" id="msg-t"></div><p style="margin:16px 0 0"><a href="../" style="color:#64D2FF">What's Glidepath?</a></p></div></div>
   <script src="../vendor/maplibre-gl.js"></script>
+  <script src="seat.js"></script>
   <script src="follow.js"></script>
 </body>
 </html>
