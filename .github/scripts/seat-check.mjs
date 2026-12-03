@@ -65,10 +65,17 @@ try {
   const errors = []; pg.on("pageerror", (e) => errors.push(e.message));
   await pg.goto(`${APP}#/fo?b=${encodeURIComponent(inv.bid)}&t=${encodeURIComponent(inv.token)}`, { waitUntil: "domcontentloaded" });
   let t = "";
-  for (let i = 0; i < 45; i++) { await sleep(1000); t = await text(pg); if (/You're the First Officer on/.test(t)) break; }
+  for (let i = 0; i < 45; i++) { await sleep(1000); t = await text(pg); if (/You're the First Officer/.test(t) && /Autopilot/i.test(t)) break; }
   await pg.screenshot({ path: `${OUT}/fo-joined.png` });
   ok("Invite link skips the welcome and opens the cockpit", /Remote/.test(t) && !/Welcome to Glidepath/.test(t));
-  ok("Phone joins through the relay and sees the captain's flight", /You're the First Officer on/.test(t), t.match(/You're the First Officer[^\n]*/)?.[0] ?? t.slice(0, 120));
+  ok("Shows the First Officer banner", /You're the First Officer/.test(t));
+  // The captain's live flight (the replay departs London Heathrow), seen on the friend's Home screen.
+  await pg.evaluate(() => { location.hash = "#/home"; });
+  let home = "";
+  for (let i = 0; i < 30; i++) { await sleep(1000); home = await text(pg); if (/Heathrow/.test(home)) break; }
+  await pg.screenshot({ path: `${OUT}/fo-home.png` });
+  ok("Phone joins through the relay and sees the captain's live flight", /Heathrow/.test(home), home.replace(/\s+/g, " ").slice(0, 160));
+  await pg.evaluate(() => { location.hash = "#/remote"; }); await sleep(1500);
   ok("Live controls for the First Officer (autopilot)", /Autopilot/i.test(t));
   ok("Captain-only controls are hidden (engines)", !/Start engines|Engines/.test(t.split("Autopilot")[1] ?? ""));
   const seat = await (await fetch("http://localhost:4810/api/seat")).json();
