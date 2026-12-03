@@ -30,8 +30,8 @@ export interface Capability {
   read?: (f: TelemetryFrame) => boolean | number | null;
   /** Refuse when unsafe; returns a reason. */
   guard?: (f: TelemetryFrame | null, value: number | boolean | null) => string | null;
-  /** What to send. For toggles this is only called when the state must change. */
-  steps: (value: number | boolean | null) => Step[];
+  /** What to send. For toggles this is only called when the state must change. `f` is the latest frame (null before one arrives). */
+  steps: (value: number | boolean | null, f?: TelemetryFrame | null) => Step[];
   /** Did the frame reach the wanted value? Defaults to read() === value. */
   done?: (f: TelemetryFrame, value: number | boolean | null) => boolean;
 }
@@ -82,6 +82,18 @@ export const CAPABILITIES: Record<string, Capability> = {
     read: (f) => f.controls.flapsIndex, done: () => true },
   "flaps.down": { label: "Flaps down one step", type: "action", steps: () => [{ kind: "event", event: "FLAPS_INCR" }],
     read: (f) => f.controls.flapsIndex, done: () => true },
+  // The flap lever to a position: 0 = up, -1 = full, otherwise the lever position (1, 2, 3 …).
+  // It steps the lever from where it is now, as a pilot would, and waits for the sim to show it.
+  "flaps.set": { label: "Flaps", type: "set", min: -1, max: 10, read: (f) => f.controls.flapsIndex,
+    guard: (f) => (f && f.controls.flapsIndex === null ? "This aircraft doesn't report its flap lever." : null),
+    steps: (v, f) => {
+      const want = Math.round(Number(v));
+      if (want === 0) return [{ kind: "event", event: "FLAPS_UP" }];
+      if (want === -1) return [{ kind: "event", event: "FLAPS_DOWN" }];
+      const cur = f?.controls.flapsIndex ?? 0, n = want - cur;
+      return Array.from({ length: Math.min(10, Math.abs(n)) }, () => ({ kind: "event" as const, event: n > 0 ? "FLAPS_INCR" : "FLAPS_DECR" }));
+    },
+    done: (f, v) => (Number(v) === -1 ? (f.controls.flapsPct ?? 0) >= 99 : f.controls.flapsIndex === Math.round(Number(v))) },
 
   // Engines (default aircraft auto-start / auto-shutdown, the sim's Ctrl+E and Ctrl+Shift+F1)
   "engines.start": { label: "Engine auto-start", type: "action", confirm: true,
@@ -103,7 +115,7 @@ export const CAPABILITIES: Record<string, Capability> = {
 export const ALL_EVENTS: string[] = [...new Set(Object.values(CAPABILITIES).flatMap((c) => {
   const probe: Array<number | boolean | null> = c.type === "toggle" ? [true] : c.type === "set" ? [c.min ?? 0] : [null];
   return probe.flatMap((v) => c.steps(v)).filter((s): s is Extract<Step, { kind: "event" }> => s.kind === "event").map((s) => s.event);
-}))];
+}).concat(["FLAPS_UP", "FLAPS_DOWN", "FLAPS_INCR", "FLAPS_DECR"]))];
 
 export type Plan = { ok: true; cap: Capability; steps: Step[]; already: boolean } | { ok: false; state: "rejected" | "unsupported" | "disarmed"; detail: string };
 
@@ -123,7 +135,8 @@ export function planCommand(capability: string, value: number | boolean | null, 
     const now = cap.read(frame);
     if (now === value) return { ok: true, cap, steps: [], already: true };
   }
-  return { ok: true, cap, steps: cap.steps(value), already: false };
+  if (cap.type === "set" && frame && cap.read && cap.done && cap.done(frame, value)) return { ok: true, cap, steps: [], already: true };
+  return { ok: true, cap, steps: cap.steps(value, frame), already: false };
 }
 
 /** Has the frame reached what was asked? */

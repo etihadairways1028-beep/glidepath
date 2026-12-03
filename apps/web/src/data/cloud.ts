@@ -460,3 +460,11 @@ export async function sendSupport(msg: { topic: string; email: string; message: 
   }
   throw last;
 }
+
+/* ---------- The copilot conversation in the account (the same on every device and in the cockpit) ---------- */
+export interface ChatLine { id: number; at: number; who: "you" | "fo"; text: string; src: string | null }
+/** Which kind of device this is, shown next to lines in the conversation. */
+export const deviceSource = (): string => (/iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ? "ipad" : /iPhone|Android/.test(navigator.userAgent) ? "phone" : "pc");
+export const copilotChat = (after = 0) => authed<{ lines: ChatLine[] }>(`/copilot/chat${after ? `?after=${after}` : ""}`).then((r) => r.lines);
+export const addCopilotLines = (lines: Array<{ who: "you" | "fo"; text: string }>) => authed<{ lines: ChatLine[] }>("/copilot/chat", "POST", { lines: lines.map((l) => ({ ...l, src: deviceSource() })) }).then((r) => r.lines);
+export const clearCopilotChat = () => authed("/copilot/chat", "DELETE");

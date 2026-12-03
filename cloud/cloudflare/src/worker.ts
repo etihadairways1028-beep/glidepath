@@ -15,6 +15,7 @@ import { ofpText, parseSimbrief, simbriefUrl } from "../../../packages/protocol/
 import { composeMonthlyBrief } from "../../../packages/flight-engine/src/brief";
 import { sendGmail } from "./gmail";
 import { addTrail, cleanLive, cleanName, leaderboard, monthRange, shareId } from "./social";
+import { chatAdd, chatClear, chatList } from "./copilotchat";
 import { Relay } from "./relay";
 import { welcomeMail, debriefMail, deviceName, inflightMail, resetMail, signinMail } from "./mails";
 import { aiChat, aiChatStream, aiLeft, PER_USER_DAILY, transcribe } from "./ai";
@@ -292,6 +293,19 @@ async function route(req: Request, env: Env, ctx?: ExecutionContext): Promise<Re
     const k = vapidKey(env);
     return k ? json(200, { key: publicKeyOf(k) }) : fail(503, "Notifications aren't switched on yet.");
   }
+  // The cockpit panel inside MSFS, through the Bridge (signed in with its PC key): the same copilot
+  // conversation and the same Glidepath AI as the pilot's devices.
+  if ((p === "/relay/chat" || p === "/relay/ai") && (req.method === "GET" || req.method === "POST" || req.method === "DELETE")) {
+    const key = req.headers.get("x-relay-key") ?? "";
+    if (!/^[a-f0-9]{64}$/.test(key)) return fail(401, "This PC isn't signed in.");
+    const k = await env.DB.prepare("SELECT user_id FROM relay_keys WHERE key_hash = ?").bind(await sha256(key)).first<{ user_id: string }>();
+    if (!k) return fail(401, "This PC isn't signed in.");
+    if (p === "/relay/ai" && req.method === "POST") { const r = await aiChat(env, k.user_id, await req.json().catch(() => null)); return json(r.status, r.body); }
+    if (req.method === "GET") return json(200, { lines: await chatList(env.DB, k.user_id, Number(url.searchParams.get("after")) || 0) });
+    if (req.method === "DELETE") { await chatClear(env.DB, k.user_id); return json(200, { ok: true }); }
+    const r = await chatAdd(env.DB, k.user_id, (await req.json().catch(() => null) as { lines?: unknown } | null)?.lines);
+    return typeof r === "string" ? fail(400, r) : json(200, { lines: r });
+  }
   // The Bridge (signed in with its PC key) tells the pilot's devices about the flight.
   if (p === "/relay/notify" && req.method === "POST") {
     const key = req.headers.get("x-relay-key") ?? "";
@@ -510,6 +524,15 @@ async function route(req: Request, env: Env, ctx?: ExecutionContext): Promise<Re
     return r === "ok" ? json(200, { ok: true }) : json(502, { error: r === "gone" ? "This device's subscription has expired. Turn notifications off and on again." : "The push service didn't accept the test. Try again in a minute.", service: lastPushReply });
   }
 
+  // The copilot conversation, the same on every device and in the cockpit.
+  if (p === "/copilot/chat") {
+    if (req.method === "GET") return json(200, { lines: await chatList(env.DB, user.id, Number(url.searchParams.get("after")) || 0) });
+    if (req.method === "DELETE") { await chatClear(env.DB, user.id); return json(200, { ok: true }); }
+    if (req.method === "POST") {
+      const r = await chatAdd(env.DB, user.id, (await req.json().catch(() => null) as { lines?: unknown } | null)?.lines);
+      return typeof r === "string" ? fail(400, r) : json(200, { lines: r });
+    }
+  }
   if (p === "/ai/chat" && req.method === "POST") {
     const body = await req.json().catch(() => null) as { stream?: boolean } | null;
     if (body?.stream) {
@@ -557,7 +580,7 @@ async function route(req: Request, env: Env, ctx?: ExecutionContext): Promise<Re
     return json(200, { ...publicUser(u!), email_prefs: await prefsOf(env, user.id) });
   }
   if (p === "/me" && req.method === "DELETE") {
-    await env.DB.batch(["sessions", "flights", "bridges", "relay_keys", "email_prefs", "password_resets", "email_log", "live_shares", "challenge", "ai_usage", "user_sync", "push_subs", "push_prefs"].map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(user.id)).concat(env.DB.prepare("DELETE FROM users WHERE id = ?").bind(user.id)));
+    await env.DB.batch(["sessions", "flights", "bridges", "relay_keys", "email_prefs", "password_resets", "email_log", "live_shares", "challenge", "ai_usage", "user_sync", "push_subs", "push_prefs", "copilot_chat"].map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(user.id)).concat(env.DB.prepare("DELETE FROM users WHERE id = ?").bind(user.id)));
     return json(200, { ok: true });
   }
 

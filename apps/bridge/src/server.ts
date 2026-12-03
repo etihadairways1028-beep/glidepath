@@ -42,13 +42,15 @@ import { HttpError, type AiConfig, type AiService, type ChatMessage } from "./ai
 import type { ExternalData } from "./external.js";
 import type { AirportDb } from "@glidepath/aviation-data";
 import { appAsset } from "./assets.js";
+import { copilotPage } from "./copilotpage.js";
 import { ScreenCapture } from "./screen.js";
+import { isProblem, parseAction } from "@glidepath/flight-engine";
 import { commandDone, planCommand, type Capability } from "./remote.js";
 import type { SimAdapter } from "./adapters/types.js";
 import type { ChartService } from "./charts.js";
 
 /** Websites allowed to call this Bridge from a browser (the hosted Glidepath app). */
-const ALLOWED_ORIGINS = [/^https:\/\/etihadairways1028-beep\.github\.io$/, /^https:\/\/([a-z0-9-]+\.)?glidepath-ad9\.pages\.dev$/, /^http:\/\/localhost(:\d+)?$/, /^http:\/\/127\.0\.0\.1(:\d+)?$/];
+const ALLOWED_ORIGINS = [/^coui:\/\//, /^https:\/\/etihadairways1028-beep\.github\.io$/, /^https:\/\/([a-z0-9-]+\.)?glidepath-ad9\.pages\.dev$/, /^http:\/\/localhost(:\d+)?$/, /^http:\/\/127\.0\.0\.1(:\d+)?$/];
 
 interface Client {
   ws: WebSocket;
@@ -70,7 +72,7 @@ interface Client {
  */
 const FO_CAN = new Set(["ap.master", "ap.fd", "ap.athr", "ap.heading", "ap.altitude", "ap.speed", "ap.vs",
   "lights.landing", "lights.taxi", "lights.beacon", "lights.strobe", "lights.nav", "lights.logo", "lights.wing",
-  "brake.parking", "gear", "flaps.up", "flaps.down"]);
+  "brake.parking", "gear", "flaps.up", "flaps.down", "flaps.set"]);
 /** Read-only things a First Officer may load (GET only). */
 const FO_READ = [/^\/api\/status$/, /^\/api\/flight$/, /^\/api\/plan$/, /^\/api\/seat$/, /^\/api\/airports?\//, /^\/api\/ext\/(?!simtraffic)/, /^\/api\/charts?\//, /^\/api\/procedures?\//];
 export const foMayRead = (method: string, path: string) => method === "GET" && FO_READ.some((r) => r.test(path));
@@ -341,6 +343,54 @@ export class LanServer {
     });
   }
 
+  /** Run a control for something at this PC (the cockpit panel), waiting for the sim to show it. */
+  async execCommand(capability: string, value: number | boolean | null): Promise<{ state: string; detail: string | null }> {
+    const a = this.remoteAdapter;
+    if (!a?.command) return { state: "unsupported", detail: "That works with Microsoft Flight Simulator, not the demo replay." };
+    const plan = planCommand(capability, value, true, this.lastFrame);
+    if (!plan.ok) return { state: plan.state, detail: plan.detail };
+    if (plan.already) return { state: "confirmed", detail: "Already set." };
+    const err = a.command(plan.steps);
+    if (err) return { state: "rejected", detail: err };
+    this.log.info(`Copilot: ${plan.cap.label}${value !== null ? ` → ${String(value)}` : ""}`);
+    for (let i = 0; i < 40; i++) {
+      await new Promise((r) => setTimeout(r, 100));
+      if (this.lastFrame && commandDone(plan.cap, value, this.lastFrame)) return { state: "confirmed", detail: null };
+    }
+    return { state: "timeout", detail: null };
+  }
+
+  /** What the copilot says (and does) for one line from the cockpit panel. */
+  private async copilotReply(text: string, history: Array<{ role: "user" | "assistant"; content: string }>): Promise<{ say: string; did?: string; ok: boolean }> {
+    const flight = this.session.activeFlight, plan = this.session.currentPlan;
+    const act = parseAction(text, plan?.aircraftIcao ?? flight?.aircraft?.icaoType ?? null);
+    if (act && isProblem(act)) return { say: act.problem, ok: false };
+    if (act) {
+      const r = await this.execCommand(act.capability, act.value);
+      if (r.state === "confirmed") return { say: r.detail === "Already set." ? `${act.say.replace(/\.$/, "")}: already set.` : act.say, did: act.capability, ok: true };
+      if (r.state === "timeout") return { say: `${act.say.replace(/\.$/, "")}: I moved it, but the aircraft didn't show the change. Some add-ons (PMDG, Fenix, FSLabs) use their own systems and ignore the sim's standard controls, so check it in the cockpit.`, ok: false };
+      return { say: r.detail ?? "I couldn't do that.", ok: false };
+    }
+    if (!this.cloud) return { say: "I can do cockpit actions here, like \"flaps two\" or \"gear up\". To ask me anything else, sign this PC in to Glidepath.", ok: false };
+    const f = this.lastFrame;
+    const facts: Record<string, unknown> = {
+      phase: this.session.phase, callsign: plan?.callsign ?? flight?.callsign ?? null, aircraft: plan?.aircraftIcao ?? flight?.aircraft?.icaoType ?? flight?.aircraft?.title ?? null,
+      departure: flight?.departureIcao ?? plan?.origin.icao ?? null, arrival: plan?.destination.icao ?? flight?.arrivalIcao ?? null, route: plan?.route ?? null,
+      ...(f ? {
+        altitudeFt: f.position.altMslFt, heightAboveGroundFt: f.position.altAglFt, onGround: f.position.onGround, groundSpeedKt: f.speed.gsKt, indicatedKt: f.speed.iasKt, verticalSpeedFpm: f.speed.vsFpm,
+        headingDeg: f.attitude.headingMagDeg ?? f.attitude.headingTrueDeg, gearDown: f.controls.gearDown, flapsLever: f.controls.flapsIndex, parkingBrake: f.controls.parkingBrake,
+        autopilot: f.autopilot, lights: f.lights,
+        distanceToGoNm: plan?.destination.lat != null && f.position.lat != null ? Math.round(gcNm(f.position.lat, f.position.lon, plan.destination.lat, plan.destination.lon)) : null,
+      } : {}),
+    };
+    try {
+      const answer = await this.cloud.ai([...history, { role: "user", content: text }], facts);
+      return { say: answer.replace(/[*#_`]/g, ""), ok: true };
+    } catch (e) {
+      return { say: (e as Error).message === "NOT_SIGNED_IN" ? "I can do cockpit actions here, like \"flaps two\", \"gear up\" or \"landing lights on\". To ask me anything else and keep our conversation on all your devices, sign this PC in to Glidepath at localhost:4810." : (e as Error).message, ok: false };
+    }
+  }
+
   private runCommand(client: Client, msg: Extract<ClientMessage, { type: "command" }>): void {
     if (client.role === "fo" && !foMayCommand(msg.capability)) { this.send(client, { type: "commandState", id: msg.id, state: "rejected", detail: "Only the captain can do that." }); return; }
     const a = this.remoteAdapter;
@@ -414,7 +464,8 @@ export class LanServer {
     }
     if (req.method === "OPTIONS") { res.writeHead(204); res.end(); return; }
     // A request from the hosted app on this PC must still carry the token: being "local" is not enough when a website made the request.
-    const fromWebsite = !!origin && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin) && origin !== `http://${req.headers.host}`;
+    // The Glidepath Copilot panel inside MSFS (coui://) runs on this PC too.
+    const fromWebsite = !!origin && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin) && !/^coui:\/\//.test(origin) && origin !== `http://${req.headers.host}`;
     const given = url.searchParams.get("token") ?? bearer(req);
     let authed = (local && !fromWebsite) || this.tokenOk(given);
     // A First Officer's key opens a few read-only things; everything else stays the captain's.
@@ -434,7 +485,7 @@ export class LanServer {
       if (!local) return json(res, 403, { error: "Only on the PC itself." });
       return json(res, 200, { code: this.newPairCode() });
     }
-    const POSTS = ["/api/seat/invite", "/api/seat/end", "/api/prefs", "/api/plan", "/api/plan/pln", "/api/ai/config", "/api/ai/chat", "/api/pair", "/api/discord", "/api/cloud/login", "/api/cloud/logout", "/api/update/check", "/api/update/install", "/api/flight/complete", "/api/flight/unload"];
+    const POSTS = ["/api/copilot/say", "/api/command", "/api/seat/invite", "/api/seat/end", "/api/prefs", "/api/plan", "/api/plan/pln", "/api/ai/config", "/api/ai/chat", "/api/pair", "/api/discord", "/api/cloud/login", "/api/cloud/logout", "/api/update/check", "/api/update/install", "/api/flight/complete", "/api/flight/unload"];
     const DELETABLE = /^\/api\/flights\/[0-9a-f-]{36}$/.test(p);
     if (req.method !== "GET" && !(req.method === "POST" && POSTS.includes(p)) && !(req.method === "DELETE" && DELETABLE)) return text(res, 405, "Method not allowed");
     if (p === "/") {
@@ -465,6 +516,8 @@ export class LanServer {
     }
     if (p === "/live") return html(res, liveRedirectPage());
     if (p === "/lite") return html(res, livePage());
+    // The Copilot page, for the Glidepath Copilot panel inside MSFS (and any browser on this PC).
+    if (p === "/copilot") return html(res, copilotPage());
     if (p === "/favicon.ico") { res.writeHead(204); res.end(); return; }
     if (p === "/healthz") return json(res, 200, { ok: true, bridgeId: this.identity.bridgeId, protocolVersion: PROTOCOL_VERSION });
     if (p === "/app") { res.writeHead(302, { Location: "/app/" }); res.end(); return; }
@@ -507,6 +560,37 @@ export class LanServer {
       res.writeHead(200, { "Content-Type": "image/jpeg", "Cache-Control": "no-store", "Content-Length": shot.jpeg.length });
       res.end(shot.jpeg);
       return;
+    }
+    // The Glidepath Copilot panel inside MSFS (and anything at this PC): the shared conversation,
+    // cockpit requests the copilot does himself, and questions for Glidepath AI.
+    if (p === "/api/copilot/chat" && req.method === "GET") {
+      if (!this.cloud) return json(res, 503, { error: "This Bridge can't reach your account." });
+      try { return json(res, 200, { lines: await this.cloud.chat(Number(url.searchParams.get("after")) || 0), signedIn: true }); }
+      catch (e) { return (e as Error).message === "NOT_SIGNED_IN" ? json(res, 200, { lines: [], signedIn: false }) : json(res, 502, { error: (e as Error).message }); }
+    }
+    if (p === "/api/copilot/say" && req.method === "POST") {
+      const b = (await readBody(req, 4_000)) as { text?: unknown; history?: unknown };
+      const text = typeof b?.text === "string" ? b.text.replace(/\s+/g, " ").trim().slice(0, 600) : "";
+      if (!text) return json(res, 400, { error: "Say something first." });
+      const hist = (Array.isArray(b?.history) ? b.history : []).filter((m): m is { role: "user" | "assistant"; content: string } => !!m && typeof m === "object" && ((m as { role?: unknown }).role === "user" || (m as { role?: unknown }).role === "assistant") && typeof (m as { content?: unknown }).content === "string").slice(-8).map((m) => ({ role: m.role, content: m.content.slice(0, 2000) }));
+      const reply = await this.copilotReply(text, hist);
+      const lastId = (await this.cloud?.chatAdd([{ who: "you", text }, { who: "fo", text: reply.say }])) ?? 0;
+      return json(res, 200, { ...reply, lastId });
+    }
+    if (p === "/api/copilot/state") {
+      const f = this.lastFrame, fl = this.session.activeFlight, plan = this.session.currentPlan;
+      const dep = fl?.departureIcao ?? plan?.origin.icao ?? null, arr = plan?.destination.icao ?? fl?.arrivalIcao ?? null;
+      const alt = f?.position.altMslFt ?? null;
+      const line = !f ? null : [plan?.callsign ?? fl?.callsign, dep || arr ? `${dep ?? "····"} → ${arr ?? "····"}` : null,
+        f.position.onGround ? "on the ground" : alt != null ? (alt >= 18000 ? `FL${String(Math.round(alt / 100)).padStart(3, "0")}` : `${Math.round(alt).toLocaleString("en-US")} ft`) : null,
+        f.speed.gsKt != null ? `${Math.round(f.speed.gsKt)} kt` : null].filter(Boolean).join(" · ");
+      return json(res, 200, { phase: this.session.phase, line, toggles: f ? { "brake.parking": f.controls.parkingBrake === true, "lights.landing": f.lights.landing === true, "lights.strobe": f.lights.strobe === true, "lights.beacon": f.lights.beacon === true, "lights.taxi": f.lights.taxi === true, "ap.master": f.autopilot.master === true } : {} });
+    }
+    if (p === "/api/command" && req.method === "POST") {
+      const b = (await readBody(req, 2_000)) as { capability?: unknown; value?: unknown };
+      const cap = typeof b?.capability === "string" ? b.capability : "";
+      const val = typeof b?.value === "number" || typeof b?.value === "boolean" ? b.value : null;
+      return json(res, 200, await this.execCommand(cap, val));
     }
     if (p === "/api/seat" && req.method === "GET") {
       const fo = [...this.clients].filter((c) => c.role === "fo").length;
@@ -827,4 +911,11 @@ function readBody(req: IncomingMessage, limit = 10_000): Promise<unknown> {
 function text(res: ServerResponse, code: number, body: string): void {
   res.writeHead(code, { "Content-Type": "text/plain; charset=utf-8" });
   res.end(body);
+}
+
+/** Great-circle distance in nautical miles. */
+function gcNm(la1: number, lo1: number, la2: number, lo2: number): number {
+  const r = Math.PI / 180, dLa = (la2 - la1) * r, dLo = (lo2 - lo1) * r;
+  const h = Math.sin(dLa / 2) ** 2 + Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin(dLo / 2) ** 2;
+  return 2 * 3440.065 * Math.asin(Math.min(1, Math.sqrt(h)));
 }

@@ -245,6 +245,8 @@ function TakeoffPanel(p: Common & { s: ToState; set: (x: Partial<ToState>) => vo
   const elev = ap.airport?.elevationFt ?? 0;
   const tora = end ? Math.max(0, end.lengthFt - s.shiftFt) : 0;
   const r = end && s.tow ? takeoff({ type, towKg: s.tow, toraFt: tora, runwayHdgTrue: end.hdg, atmos: { elevationFt: elev, oatC: oat, qnhHpa: qnh }, wind: w, surface, flap: s.flap, thrust: s.thrust, derate: s.derate, antiIce: s.antiIce, packsOff: s.packsOff, cgPct: s.cg }) : null;
+  // The First Officer calls "V1" and "Rotate" from these (kept for 6 hours).
+  useEffect(() => { if (r) { try { localStorage.setItem("glidepath.toSpeeds", JSON.stringify({ v1: r.v1, vr: r.vr, v2: r.v2, at: Date.now() })); } catch { /* private mode */ } } }, [r?.v1, r?.vr, r?.v2]); // eslint-disable-line react-hooks/exhaustive-deps
   const [copied, copy] = useCopy();
   const sidOpts = (p.procs.data?.departures ?? []).filter((d) => !s.rw || !d.runways.length || d.runways.includes(s.rw)).map((d) => d.name);
   const flexLabel = type.maker === "boeing" ? "Assumed temp" : "FLEX";

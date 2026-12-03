@@ -8,6 +8,7 @@
  *    takes priority when it is set up. All grounded in the same live facts.
  */
 
+import { handleRequest } from "../data/hands";
 import { canListen, listenOnce, voiceNeedsAccount } from "../data/firstOfficer";
 import { playChime } from "../data/chimes";
 import { useEffect, useRef, useState } from "react";
@@ -18,9 +19,11 @@ import { factsFor, speakTest, useCopilot } from "../data/copilot";
 import { settingsStore, useApp, useSettings } from "../data/store";
 import { fuel } from "../data/derive";
 import type { CopilotSnapshot } from "@glidepath/flight-engine";
-import { glidepathAiStatus, streamGlidepathAi, useCloud } from "../data/cloud";
+import { addCopilotLines, clearCopilotChat, copilotChat, glidepathAiStatus, streamGlidepathAi, useCloud, type ChatLine } from "../data/cloud";
 
-interface Msg { role: "user" | "assistant"; content: string; by: "copilot" | "ai" | "error"; /** What the AI gets, when it differs from the shown text. */ send?: string }
+interface Msg { role: "user" | "assistant"; content: string; by: "copilot" | "ai" | "error"; /** What the AI gets, when it differs from the shown text. */ send?: string; /** Where a line from the account came from (ipad, phone, pc, sim). */ src?: string | null }
+const SRC_LABEL: Record<string, string> = { sim: "✈ In the cockpit", ipad: "iPad", phone: "Phone", pc: "PC" };
+const fromLine = (l: ChatLine): Msg => ({ role: l.who === "you" ? "user" : "assistant", content: l.text, by: "ai", src: l.src });
 interface AiStatus { configured: boolean; provider: "ollama" | "openai" | null; baseUrl: string | null; model: string | null; hasKey: boolean; reachable: boolean | null; models: string[]; message: string | null }
 
 const PRESETS = [
@@ -162,6 +165,38 @@ export function CopilotScreen() {
     glidepathAiStatus().then((st) => { setGpOff(!st.available); setGpLeft(st.left); }).catch(() => setGpOff(false));
   }, [signed, cloud.active]);
   const gpReady = signed && !gpOff && !ownAi;
+
+  // Signed in: the conversation lives in the account, so the iPad, the PC and the cockpit panel in
+  // MSFS all show the same one. Lines from other places arrive every few seconds.
+  const synced = useRef(0), lastId = useRef(0), busyRef = useRef(false); busyRef.current = busy;
+  useEffect(() => {
+    if (!signed) return;
+    let on = true;
+    copilotChat().then((lines) => {
+      if (!on || !lines.length) return;
+      lastId.current = lines.at(-1)!.id;
+      const m = lines.map(fromLine); synced.current = m.length; setMsgs(m);
+    }).catch(() => undefined);
+    const t = setInterval(() => {
+      if (busyRef.current || document.hidden) return;
+      copilotChat(lastId.current).then((lines) => {
+        if (!on || !lines.length) return;
+        lastId.current = lines.at(-1)!.id;
+        setMsgs((cur) => { const n = [...cur, ...lines.map(fromLine)]; synced.current += lines.length; return n; });
+      }).catch(() => undefined);
+    }, 6000);
+    return () => { on = false; clearInterval(t); };
+  }, [signed, cloud.active]);
+  // After each answer: save what's new here to the account.
+  useEffect(() => {
+    if (!signed || busy || msgs.length <= synced.current) return;
+    const fresh = msgs.slice(synced.current).filter((m) => m.content.trim() && m.by !== "error");
+    const upTo = msgs.length;
+    if (!fresh.length) { synced.current = upTo; return; }
+    addCopilotLines(fresh.map((m) => ({ who: m.role === "user" ? "you" as const : "fo" as const, text: m.content }))).then((lines) => {
+      synced.current = upTo; if (lines.length) lastId.current = Math.max(lastId.current, lines.at(-1)!.id);
+    }).catch(() => undefined);
+  }, [msgs, busy, signed]);
   const aiReady = ownAi || gpReady;
   const facts = () => (live.flight ? factsFor(snapshot, { aircraft: live.flight?.aircraft?.icaoType ?? live.flight?.aircraft?.title, callsign: live.plan?.callsign ?? live.flight?.callsign, route: live.plan?.route }) : {});
 
@@ -171,6 +206,11 @@ export function CopilotScreen() {
     setInput("");
     const history: Msg[] = [...msgs, { role: "user" as const, content: q, by: "copilot" as const, ...(send ? { send } : {}) }];
     setMsgs(history);
+    // A cockpit request ("flaps two", "gear up", "landing lights on"): the copilot does it.
+    if (!quick) {
+      const act = await handleRequest(q).catch((e: Error) => ({ ok: false, say: e.message }));
+      if (act) { setMsgs([...history, { role: "assistant", content: act.say, by: "copilot" }]); return; }
+    }
     if (quick || !aiReady) {
       if (!quick && builtin) {
         // Prepared from real data (e.g. the review's coaching); AI can say more when signed in.
@@ -248,7 +288,7 @@ export function CopilotScreen() {
           <p className="muted" style={{ margin: "4px 0 0" }}>Your right seat. Ask it anything about this flight.</p>
         </div>
         <div className="row" style={{ gap: 8, alignItems: "center" }}>
-        {msgs.length > 1 && !busy && <button className="btn small ghost" onClick={() => setMsgs(live.flight ? [{ role: "assistant", content: copilotAnswer("status", snapshot), by: "copilot" }] : [])}>New chat</button>}
+        {msgs.length > 1 && !busy && <button className="btn small ghost" onClick={() => { if (signed) { void clearCopilotChat().catch(() => undefined); synced.current = 0; lastId.current = 0; setMsgs([]); return; } setMsgs(live.flight ? [{ role: "assistant", content: copilotAnswer("status", snapshot), by: "copilot" }] : []); }}>New chat</button>}
         <button className={`btn small${readAloud ? " on" : ""}`} aria-pressed={readAloud} onClick={toggleRead} title="Speak each answer out loud">{readAloud ? "Reading answers" : "Read answers aloud"}</button>
         <span className={`pill ${aiReady ? "live" : ""}`}><span className="dot" />{ownAi ? `AI: ${ai!.model}` : gpReady ? `Glidepath AI${gpLeft != null ? ` · ${gpLeft} left today` : ""}` : "Built-in copilot"}</span>
         </div>
@@ -268,6 +308,7 @@ export function CopilotScreen() {
             {msgs.map((m, i) => (
               <div key={i} className={`bubble ${m.role} ${m.by}`}>
                 {m.role === "assistant" && <span className="who">{m.by === "ai" ? "Copilot (AI)" : "Copilot"}</span>}
+                {m.src && SRC_LABEL[m.src] && <span className="src">{SRC_LABEL[m.src]}</span>}
                 <p>{m.content ? <>{m.content}{busy && i === msgs.length - 1 && m.by === "ai" && <span className="ai-caret" aria-hidden="true" />}</> : <span className="typing" aria-label="Thinking"><i /><i /><i /></span>}</p>
               </div>
             ))}
@@ -317,6 +358,13 @@ export function CopilotScreen() {
               <input className="switch" type="checkbox" checked={!!s.firstOfficer} onChange={(e) => { settingsStore.set({ firstOfficer: e.target.checked }); if (e.target.checked) speakTest("First Officer here. Tap the microphone to talk to me."); }} />
             </label>
             <p className="faint" style={{ fontSize: 12.5, margin: 0 }}>A microphone button on every screen. Say "before start checklist" and it reads each item, you answer "set" or "checked", and it checks the sim agrees. Ask "when do we start down?", "fuel check" or "how was my landing?". It also calls "eighty knots", "positive rate" and "seventy knots", the approach (one thousand, stable, minimums, glidepath) and reads out top of descent and other flight messages. Speech is handled by your device's browser; on an iPad Home Screen app, where that's switched off, your words are written down by Glidepath AI (sign in, free; the recording isn't kept).</p>
+            <p className="faint" style={{ fontSize: 12.5, margin: "8px 0 0" }}>He has hands too: say or type "flaps two", "gear up", "parking brake set", "landing lights on", "heading two seven zero" or "flight level three five zero", and in a checklist "you do it". He uses the sim's standard controls; default aircraft follow them all, study-level add-ons (PMDG, Fenix, FSLabs) may ignore some, and he tells you when the aircraft didn't react. With your takeoff numbers from Performance he also calls "V1" and "rotate".</p>
+            {s.firstOfficer && (
+              <label className="between" style={{ padding: "10px 0 4px", gap: 12 }}>
+                <span><b>Like a real FO</b><br /><span className="faint" style={{ fontSize: 12.5 }}>He also does standard duties by himself: "positive rate, gear up" and raises it, landing lights off and on at 10,000 ft, and after landing: strobes off, landing lights off, flaps up.</span></span>
+                <input className="switch" type="checkbox" checked={!!s.foDuties} onChange={(e) => settingsStore.set({ foDuties: e.target.checked })} />
+              </label>
+            )}
           </Section>
 
           <Section title="Spoken callouts">

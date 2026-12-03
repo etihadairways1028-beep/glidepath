@@ -21,6 +21,19 @@ const flapsSet: Auto = (f) => (f.controls.flapsIndex == null ? null : f.controls
 const flapsUp: Auto = (f) => (f.controls.flapsIndex == null ? null : f.controls.flapsIndex === 0);
 const enginesOff: Auto = (f) => (f.engines.length ? f.engines.every((e) => e.running === false) : null);
 
+/** What the First Officer can set himself for an item the sim reports ("you do it" in a checklist). */
+export function autoAction(a: Auto | undefined): { capability: string; value: number | boolean; say: string } | null {
+  if (a === pb) return { capability: "brake.parking", value: true, say: "Parking brake set." };
+  if (a === pbOff) return { capability: "brake.parking", value: false, say: "Parking brake released." };
+  if (a === beacon) return { capability: "lights.beacon", value: true, say: "Beacon on." };
+  if (a === strobe) return { capability: "lights.strobe", value: true, say: "Strobes on." };
+  if (a === landing) return { capability: "lights.landing", value: true, say: "Landing lights on." };
+  if (a === gearDown) return { capability: "gear", value: true, say: "Gear down." };
+  if (a === gearUp) return { capability: "gear", value: false, say: "Gear up." };
+  if (a === flapsUp) return { capability: "flaps.set", value: 0, say: "Flaps up." };
+  return null;
+}
+
 export function lists(family: Family): List[] {
   const ab = family === "airbus";
   return [

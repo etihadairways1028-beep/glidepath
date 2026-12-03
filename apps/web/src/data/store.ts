@@ -75,6 +75,8 @@ export interface Settings {
   firstOfficer?: boolean;
   /** Keep listening for "Glidepath, …" without tapping (where the browser allows it). */
   foHandsFree?: boolean;
+  /** Like a real FO: he also does standard duties by himself (gear up on positive rate, landing lights at 10,000 ft, after-landing items). */
+  foDuties?: boolean;
   reduceTransparency: boolean;
   /** How much Liquid Glass: 0 (frosted, solid) to 100 (crystal clear). */
   glassLevel: number;

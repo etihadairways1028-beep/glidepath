@@ -91,6 +91,27 @@ export class CloudLink {
     } catch (e) { this.o.log.warn(`Notification "${title}" not sent: ${(e as Error).message}`); }
   }
 
+  /** The copilot conversation in the account (the cockpit panel shows and adds to it). */
+  async chat(after = 0): Promise<Array<{ id: number; at: number; who: "you" | "fo"; text: string; src: string | null }>> {
+    if (!this.saved?.key || !this.saved.email) throw new Error("NOT_SIGNED_IN");
+    const r = await this.call<{ lines?: Array<{ id: number; at: number; who: "you" | "fo"; text: string; src: string | null }> }>(`/relay/chat${after ? `?after=${after}` : ""}`, { headers: { "x-relay-key": this.saved.key } });
+    if (r.status !== 200) throw new Error(r.data.error ?? `The account service said ${r.status}.`);
+    return r.data.lines ?? [];
+  }
+  /** Returns the id of the last stored line (0 if not signed in or it failed). */
+  async chatAdd(lines: Array<{ who: "you" | "fo"; text: string }>): Promise<number> {
+    if (!this.saved?.key || !this.saved.email) return 0;
+    const r = await this.call<{ lines?: Array<{ id: number }> }>("/relay/chat", { method: "POST", headers: { "x-relay-key": this.saved.key }, body: { lines: lines.map((l) => ({ ...l, src: "sim" })) } }).catch(() => null);
+    return r?.data.lines?.at(-1)?.id ?? 0;
+  }
+  /** Glidepath AI for the cockpit panel, on the account this PC is signed in to. */
+  async ai(messages: Array<{ role: "user" | "assistant"; content: string }>, facts: Record<string, unknown>): Promise<string> {
+    if (!this.saved?.key || !this.saved.email) throw new Error("NOT_SIGNED_IN");
+    const r = await this.call<{ answer?: string }>("/relay/ai", { method: "POST", headers: { "x-relay-key": this.saved.key }, body: { messages, facts } });
+    if (r.status !== 200 || !r.data.answer) throw new Error(r.data.error ?? "Glidepath AI didn't answer just now.");
+    return r.data.answer;
+  }
+
   private async call<T>(path: string, init: { method?: string; token?: string; body?: unknown; headers?: Record<string, string> }): Promise<{ base: string; status: number; data: T & { error?: string } }> {
     let last: Error | null = null;
     const bases = this.saved?.base ? [this.saved.base, ...CLOUD_BASES.filter((b) => b !== this.saved!.base)] : CLOUD_BASES;

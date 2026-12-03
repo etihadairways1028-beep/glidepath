@@ -11,16 +11,23 @@
 import { useEffect, useRef, useState } from "react";
 import { copilotAnswer } from "@glidepath/flight-engine";
 import { askGlidepathAi, signedIn } from "../data/cloud";
-import { familyFor, lists, load, tickItem, type List } from "../data/checklists";
+import { autoAction, familyFor, lists, load, tickItem, type List } from "../data/checklists";
+import { doAction, handleRequest } from "../data/hands";
+import type { Action } from "@glidepath/flight-engine";
 import { factsFor, useCopilot } from "../data/copilot";
-import { canHandsFree, canListen, hasWake, hush, listenOnce, parseCommand, parseReply, say, type Reply, voiceNeedsAccount } from "../data/firstOfficer";
+import { canHandsFree, canListen, hasWake, hush, listenOnce, parseCommand, parseReply, say, stripWake, type Reply, voiceNeedsAccount } from "../data/firstOfficer";
 import { settingsStore, useSettings } from "../data/store";
 
 type Line = { who: "you" | "fo"; text: string };
+
+/** Takeoff speeds from Performance, if worked out in the last 6 hours. */
+function toSpeeds(): { v1: number; vr: number } | null {
+  try { const v = JSON.parse(localStorage.getItem("glidepath.toSpeeds") ?? "null") as { v1: number; vr: number; at: number } | null; return v && Date.now() - v.at < 6 * 3600_000 && v.v1 > 60 && v.vr >= v.v1 ? v : null; } catch { return null; }
+}
 type Run = { list: List; i: number; checked: number } | null;
 
 export function FirstOfficer() {
-  const { firstOfficer, foHandsFree } = useSettings();
+  const { firstOfficer, foHandsFree, foDuties } = useSettings();
   const { snapshot, live: L } = useCopilot();
   const snap = useRef(snapshot); snap.current = snapshot;
   const frameRef = useRef(L.frame); frameRef.current = L.frame;
@@ -43,6 +50,9 @@ export function FirstOfficer() {
     await say(text.replace(/\s*\/\s*/g, " or ").replace(/&/g, " and "));
     setState("idle");
   };
+
+  /** A real-FO duty: say it, do it, and say so if the aircraft didn't take it. */
+  const duty = async (line: string, a: Action) => { await speak(line); const r = await doAction(a); if (!r.ok) await speak(r.say); };
 
   /** Listen once; "" if nothing was heard or voice isn't available. */
   const hear = async (): Promise<string> => {
@@ -87,6 +97,16 @@ export function FirstOfficer() {
         if (r === "stop" || stopAll.current) { stopAll.current = true; break; }
         if (r === "repeat") continue;
         if (r === "skip") break;
+        // "You do it": the First Officer sets it himself, where the sim lets him.
+        if (r === "do") {
+          const act = autoAction(it.auto);
+          if (!act) { await speak("I can't set that one from here. Set it, then say checked."); continue; }
+          const res = await doAction(act);
+          await speak(res.say);
+          if (!res.ok) continue;
+          tickItem(list.id, i, L.flight?.id ?? null, family); checked++;
+          break;
+        }
         // cross-check with the sim where it reports this item
         const f = frameRef.current;
         const ok = it.auto && f ? it.auto(f) : null;
@@ -112,6 +132,9 @@ export function FirstOfficer() {
       await runChecklist(list); return;
     }
     if (c.kind === "question") { await speak(copilotAnswer(c.q, snap.current)); return; }
+    // A cockpit request: "flaps two", "gear up", "landing lights on", "heading two seven zero".
+    const req = await handleRequest(stripWake(text)).catch(() => null);
+    if (req) { await speak(req.say); return; }
     if (!signedIn()) { await speak("I can do checklists, fuel, top of descent, arrival time, weather, runway and your landing. Sign in to ask me anything else."); return; }
     setState("thinking");
     try { const r = await askGlidepathAi([{ role: "user", content: text }], factsFor(snap.current, {})); await speak(r.answer.replace(/[*#_`]/g, "")); }
@@ -149,16 +172,41 @@ export function FirstOfficer() {
   }, [firstOfficer, foHandsFree]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Runway callouts.
-  const call = useRef({ eighty: false, posRate: false, seventy: false, wasAir: false, flight: "" });
+  const call = useRef({ eighty: false, v1: false, vr: false, posRate: false, seventy: false, wasAir: false, flight: "", gearUp: false, ldgOff: false, ldgOn: false, afterLanding: false, maxAlt: 0 });
   useEffect(() => {
     const f = L.frame; if (!firstOfficer || !f) return;
     const c = call.current, id = L.flight?.id ?? "";
-    if (c.flight !== id) Object.assign(c, { eighty: false, posRate: false, seventy: false, wasAir: false, flight: id });
-    const ias = f.speed.iasKt ?? 0, gnd = f.position.onGround;
+    if (c.flight !== id) Object.assign(c, { eighty: false, v1: false, vr: false, posRate: false, seventy: false, wasAir: false, flight: id, gearUp: false, ldgOff: false, ldgOn: false, afterLanding: false, maxAlt: 0 });
+    const ias = f.speed.iasKt ?? 0, gnd = f.position.onGround, alt = f.position.altMslFt ?? 0, vs = f.speed.vsFpm ?? 0;
+    // V1 and rotate, from the takeoff speeds worked out in Performance (in the last 6 hours).
+    const sp = toSpeeds();
     if (gnd && !c.wasAir && !c.eighty && ias >= 80) { c.eighty = true; void speak("Eighty knots."); }
+    if (gnd && !c.wasAir && sp && !c.v1 && ias >= sp.v1) { c.v1 = true; void speak(sp.vr - sp.v1 <= 2 ? "V1, rotate." : "V1."); if (sp.vr - sp.v1 <= 2) c.vr = true; }
+    if (gnd && !c.wasAir && sp && c.v1 && !c.vr && ias >= sp.vr) { c.vr = true; void speak("Rotate."); }
     if (!gnd) c.wasAir = true;
-    if (!gnd && !c.posRate && (f.speed.vsFpm ?? 0) > 300 && (f.position.altAglFt ?? 9999) < 400) { c.posRate = true; void speak("Positive rate."); }
+    c.maxAlt = Math.max(c.maxAlt, alt);
+    if (!gnd && !c.posRate && vs > 300 && (f.position.altAglFt ?? 9999) < 400) {
+      c.posRate = true;
+      // Like a real FO: "Positive rate, gear up" and he raises it.
+      if (foDuties && f.controls.gearDown !== false) { c.gearUp = true; void (async () => { await speak("Positive rate. Gear up."); await doAction({ capability: "gear", value: false, say: "Gear up." }).then((r) => { if (!r.ok) void speak(r.say); }); })(); }
+      else void speak("Positive rate.");
+    }
     if (gnd && c.wasAir && !c.seventy && ias > 0 && ias <= 70) { c.seventy = true; void speak("Seventy knots."); }
+    if (foDuties && !gnd) {
+      // Landing lights off climbing through 10,000 ft, on again descending through it.
+      if (!c.ldgOff && vs > 300 && alt > 10_000 && f.lights.landing === true) { c.ldgOff = true; void duty("Ten thousand. Landing lights off.", { capability: "lights.landing", value: false, say: "Landing lights off." }); }
+      if (!c.ldgOn && c.maxAlt > 12_000 && vs < -300 && alt < 10_000 && f.lights.landing === false) { c.ldgOn = true; void duty("Ten thousand. Landing lights on.", { capability: "lights.landing", value: true, say: "Landing lights on." }); }
+    }
+    // After landing, clear of the runway (slow, on the ground): strobes off, landing lights off, flaps up.
+    if (foDuties && gnd && c.wasAir && !c.afterLanding && ias > 0 && ias < 25) {
+      c.afterLanding = true;
+      void (async () => {
+        await speak("After landing items.");
+        for (const a of [{ capability: "lights.strobe", value: false, say: "Strobes off." }, { capability: "lights.landing", value: false, say: "Landing lights off." }, { capability: "flaps.set", value: 0, say: "Flaps up." }]) {
+          const r = await doAction(a); await speak(r.say);
+        }
+      })();
+    }
   }, [L.frame, firstOfficer]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!firstOfficer) return null;

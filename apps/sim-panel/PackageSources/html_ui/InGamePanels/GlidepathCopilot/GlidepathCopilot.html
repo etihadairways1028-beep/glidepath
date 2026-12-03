@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8" />
+	<link rel="stylesheet" href="/SCSS/common.css" />
+	<link rel="stylesheet" href="GlidepathCopilot.css" />
+	<script type="text/javascript" src="/JS/coherent.js"></script>
+	<script type="text/javascript" src="/JS/common.js"></script>
+	<script type="text/javascript" src="/JS/dataStorage.js"></script>
+	<script type="text/javascript" src="/JS/buttons.js"></script>
+	<script type="text/javascript" src="/JS/Services/ToolBarPanels.js"></script>
+	<link rel="import" href="/templates/ingameUi/ingameUi.html" />
+	<link rel="import" href="/templates/ingameUiHeader/ingameUiHeader.html" />
+	<script type="text/javascript" src="GlidepathCopilot.js"></script>
+</head>
+<body class="border-box">
+	<ingamepanel-glidepath-copilot>
+		<ingame-ui id="GlidepathCopilot" panel-id="PANEL_GLIDEPATH_COPILOT" title="Glidepath Copilot" class="ingameUiFrame panelInvisible" content-fit="true" min-width="300" min-height="360">
+			<div id="GpWrap">
+				<iframe id="GpFrame" src=""></iframe>
+				<div id="GpWaiting">
+					<b>Glidepath Copilot</b>
+					<p id="GpWaitText">Looking for the Glidepath Bridge on this PC…</p>
+				</div>
+			</div>
+		</ingame-ui>
+	</ingamepanel-glidepath-copilot>
+</body>
+</html>

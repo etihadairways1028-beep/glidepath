@@ -194,3 +194,13 @@ CREATE TABLE IF NOT EXISTS crew_routes (
   arr TEXT NOT NULL,
   PRIMARY KEY (crew_id, dep, arr)
 );
+-- The copilot conversation, the same on every device and in the cockpit panel (last 200 per account).
+CREATE TABLE IF NOT EXISTS copilot_chat (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id TEXT NOT NULL,
+  at INTEGER NOT NULL,
+  who TEXT NOT NULL,
+  text TEXT NOT NULL,
+  src TEXT
+);
+CREATE INDEX IF NOT EXISTS copilot_chat_user ON copilot_chat (user_id, id);

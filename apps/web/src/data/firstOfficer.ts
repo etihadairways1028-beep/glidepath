@@ -54,7 +54,7 @@ export function parseCommand(raw: string, lists: List[]): Command {
   return { kind: "ai", text: t };
 }
 
-export type Reply = "ok" | "skip" | "repeat" | "stop" | null;
+export type Reply = "ok" | "skip" | "repeat" | "stop" | null | "do";
 /** The pilot's answer to a checklist challenge. Any real answer counts ("set", "on", "checked", a value…). */
 export function parseReply(raw: string): Reply {
   const t = stripWake(raw);
@@ -62,6 +62,7 @@ export function parseReply(raw: string): Reply {
   if (/\b(stop|cancel|abort)\b/.test(t)) return "stop";
   if (/\b(say again|repeat|again|pardon|what)\b/.test(t)) return "repeat";
   if (/\b(skip|next|later|not yet|standby|stand by)\b/.test(t)) return "skip";
+  if (/\b(you do it|do it for me|set it for me|you set it|your side|you can do it|go ahead and set it)\b/.test(t)) return "do";
   return "ok";
 }
 
