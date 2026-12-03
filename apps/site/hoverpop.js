@@ -7,7 +7,10 @@
   "use strict";
   // Any mouse or trackpad, including an iPad with a trackpad and touchscreen laptops (their main pointer
   // counts as touch, so "(pointer: fine)" alone missed them). Finger taps are left to the press effect.
-  if (!window.matchMedia || !(matchMedia("(any-hover: hover)").matches || matchMedia("(any-pointer: fine)").matches)) return;
+  // No device sniffing: it reacts to any real mouse or trackpad pointer (finger taps are skipped in the
+  // handlers), so it works on PCs, Macs, touchscreen laptops and an iPad with a trackpad alike.
+  if (!window.matchMedia || !window.Element || !Element.prototype.animate) return;
+  document.documentElement.setAttribute("data-hoverpop", "1");
   // Reduce Motion: still grows, smoothly, without the wobble, rings, shine and breathing.
   var calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var SEL = ".btn, .chip, .chip-btn, .round, .round-lg, .v2-pill, .theme-btn, .seg button, .ts-chip, .radar-btn, .nav .signin, .cta a, .try-start, .launch-app, .more-tile, .tabbar .tab, .ap-tab, button, [role=button], a.tab";

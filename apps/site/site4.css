@@ -568,3 +568,14 @@ html[data-theme="light"] .g4 .ap-hint { color: rgba(20,30,50,.7); }
 .g4 .hero4 { background: transparent !important; }
 .g4 .hero4-film { z-index: -3; }
 .g4 .hero4-shade { z-index: -2; }
+
+/* Hover grow without the script (an old cached copy, or before it loads): buttons still grow 30%.
+   When hoverpop.js runs it marks <html data-hoverpop> and does the full animation instead. */
+@media (any-hover: hover) {
+  html:not([data-hoverpop]) :is(.btn, .chip, .chip-btn, .seg button, .tabbar .tab, .more-tile, .theme-btn, .ts-chip, .ap-tab, .nav .signin, .cta a, .launch-app, .try-start):not([disabled]):hover {
+    scale: 1.3; position: relative; z-index: 5;
+  }
+  html:not([data-hoverpop]) :is(.btn, .chip, .chip-btn, .seg button, .tabbar .tab, .more-tile, .theme-btn, .ts-chip, .ap-tab, .nav .signin, .cta a, .launch-app, .try-start) {
+    transition: scale .35s cubic-bezier(.3,1.6,.4,1);
+  }
+}
