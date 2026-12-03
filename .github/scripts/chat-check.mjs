@@ -19,6 +19,8 @@ try {
   ok("The iPad gets the cockpit's line, marked as from the cockpit", after.b.lines?.length === 1 && after.b.lines[0].src === "sim", JSON.stringify(after.b.lines?.[0] ?? {}));
   const ai = await j("/relay/ai", { method: "POST", body: JSON.stringify({ messages: [{ role: "user", content: "In one short sentence: what does V1 mean?" }], facts: { phase: "PREFLIGHT" } }) }, null, { "x-relay-key": key });
   ok("Glidepath AI answers the cockpit (PC key)", ai.s === 200 && typeof ai.b.answer === "string" && ai.b.answer.length > 5, (ai.b.answer ?? ai.b.error ?? "").slice(0, 90));
+  const viaSite = await fetch("https://glidepath-ad9.pages.dev/acct/relay/chat", { headers: { "x-relay-key": key } });
+  ok("The PC's key also works through the website's forwarder (as the Bridge uses it)", viaSite.status === 200, String(viaSite.status));
   ok("A wrong PC key gets nothing", (await j("/relay/chat", {}, null, { "x-relay-key": "f".repeat(64) })).s === 401);
   await j("/copilot/chat", { method: "DELETE" }, token);
   ok("Clear empties it everywhere", (await j("/relay/chat", {}, null, { "x-relay-key": key })).b.lines?.length === 0);
