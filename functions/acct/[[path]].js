@@ -17,7 +17,7 @@ export async function onRequest(ctx) {
   }
   // Pass on only what the service needs (never the Host header, which would mis-route the request).
   const headers = new Headers();
-  for (const h of ["content-type", "authorization", "accept"]) { const v = ctx.request.headers.get(h); if (v) headers.set(h, v); }
+  for (const h of ["content-type", "authorization", "accept", "x-relay-key"]) { const v = ctx.request.headers.get(h); if (v) headers.set(h, v); }
   const init = { method: ctx.request.method, headers, body: ["GET", "HEAD"].includes(ctx.request.method) ? undefined : await ctx.request.arrayBuffer() };
   return fetch(target, init);
 }
