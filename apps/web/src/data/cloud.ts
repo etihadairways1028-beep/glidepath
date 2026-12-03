@@ -17,7 +17,7 @@ const HOSTED_CONFIG = "https://etihadairways1028-beep.github.io/glidepath/cloud.
 /** The live accounts service. Used when no cloud.json can be read (offline at start, or a blocked network), so the app never claims accounts are off. */
 const BUILT_IN_API = "https://glidepath-accounts.webeyepagesdev.workers.dev";
 /** The website on Cloudflare Pages forwards /acct to the accounts service. Some networks block *.workers.dev, so try this first. */
-const SITE = "https://glidepath-ad9.pages.dev";
+export const SITE = "https://glidepath-ad9.pages.dev";
 const PROXY = `${SITE}/acct`;
 let bases: string[] = [];
 

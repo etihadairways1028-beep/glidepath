@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 import { Icon } from "./ui";
 
-export const APP_VERSION = "1.12.1";
+export const APP_VERSION = "1.13.0";
 /** What people call this release. The number above is the build that updates follow. */
 export const LAUNCH_NAME = "1.0";
 export const versionLabel = (v: string) => (v === "1.7.0" ? `${LAUNCH_NAME} · launch` : v);
@@ -15,6 +15,8 @@ const KEY = "glidepath.seenVersion";
 export type WnIcon = "map" | "flight" | "remote" | "book" | "gear" | "spark" | "download" | "search" | "tower" | "cloud" | "layers" | "target" | "headset";
 export interface WnItem { v: string; ic: WnIcon; t: string; d: string }
 export const WHATS_NEW: WnItem[] = [
+  { v: "1.13.0", ic: "remote", t: "Second seat", d: "Invite a friend to fly with you as First Officer from their own phone or tablet, from anywhere, with no account. They see the flight live and work the autopilot, lights, gear, flaps and parking brake; you keep the engines, pause, camera, plan and settings. Remote → Second seat. Needs Bridge 1.8.2." },
+  { v: "1.13.0", ic: "flight", t: "Passenger seat", d: "Send friends a passenger seat link: your flight as an airline seatback screen with a moving map, time to destination and real cabin announcements (chime and voice) from boarding to the gate. Home → Follow my flight → Passenger seat link." },
   { v: "1.12.1", ic: "flight", t: "A proper welcome", d: "The first time you open Glidepath you can try the demo flight with a checklist of things to try, or set up in a few steps: account, profile, connecting to your PC once, the Home Screen, notifications and a tour of the tabs. More → Settings → Run setup again any time." },
   { v: "1.12.1", ic: "spark", t: "Your flight on the lock screen", d: "With notifications on, one notification shows where your flight is (phase, level, speed, miles to go, landing time and top of descent) and updates itself quietly during the flight, so you can check without opening Glidepath. Settings → Notifications to switch it off. Needs Bridge 1.8.1." },
   { v: "1.12.0", ic: "tower", t: "Scratchpad and chronometer", d: "More → Scratchpad: copy your clearance (C R A F T) and the ATIS, typed or with the Pencil, and Glidepath checks the frequency you wrote is tuned in the sim. Pilot tools has a chronometer for holds and timed approaches, and a flight timer from take-off." },

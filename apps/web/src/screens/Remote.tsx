@@ -8,6 +8,8 @@
  * own systems and may ignore some of these, which the app says plainly.
  */
 import { useEffect, useRef, useState } from "react";
+import { SecondSeatCard } from "../components/SecondSeat";
+import { useSettings } from "../data/store";
 import type { TelemetryFrame } from "@glidepath/protocol";
 import { activeBridge } from "../data/bridge";
 import { useApp } from "../data/store";
@@ -142,6 +144,7 @@ export function RemoteScreen() {
   const [camState, setCamState] = useState<string>("off");
   const [view, setView] = useState<number | null>(null);
   const ap = f?.autopilot;
+  const fo = !!useSettings().foSeat;
   const li = f?.lights;
 
   return (
@@ -224,7 +227,8 @@ export function RemoteScreen() {
           </div>
         </section>
 
-        <Engines f={f} s={s} />
+        {!fo && <Engines f={f} s={s} />}
+        <SecondSeatCard />
       </div>
       <p className="rc-note" style={{ marginTop: 14 }}>Uses the simulator's standard controls. Default aircraft respond to all of them; PMDG, Fenix and FSLabs run their own systems and may ignore some. Each button tells you whether the sim actually changed.</p>
     </>

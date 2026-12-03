@@ -147,7 +147,7 @@ async function main(): Promise<void> {
   server.cloud = cloud;
   // Pairing by code from any network: the device types the code and stays on its page.
   const pcLink = process.env.GLIDEPATH_PC_LINK === "0" ? null : new CloudLink({ dataDir: cfg.dataDir, port: cfg.port, host: cfg.host, bridgeId: identity.bridgeId, version: BRIDGE_VERSION, token: () => identity.pairingToken, log: log.child("pair"),
-    pc: { code: () => server.pairCode, onCodeTaken: () => { server.newPairCode(); } } });
+    pc: { code: () => server.pairCode, onCodeTaken: () => { server.newPairCode(); }, otherKey: (t) => server.isSeatKey(t) } });
   const updater = new Updater({
     version: BRIDGE_VERSION, dataDir: cfg.dataDir, log: log.child("update"),
     // Updates install themselves, but only while the simulator is closed, so the Windows prompt never lands on top of MSFS.

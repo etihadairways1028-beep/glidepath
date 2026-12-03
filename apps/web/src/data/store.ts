@@ -44,6 +44,8 @@ export interface Settings {
   bridgeUrl: string;
   /** Paired by code through the Glidepath relay (any network): the PC's link id. */
   pcRelay?: string | null;
+  /** Second seat: this device joined someone else's flight as their First Officer. */
+  foSeat?: boolean;
   token: string;
   simbriefUser: string;
   showVatsim: boolean;

@@ -56,6 +56,7 @@ import { WeatherScreen } from "./screens/Weather";
 import { GlideslopeBanners, useFlightMessages, useApproachCoach } from "./components/Glideslope";
 import { Account, ForgotPassword, ResetPassword } from "./screens/Account";
 import { DemoGuide, FirstRun, needsFirstRun, Tour } from "./screens/FirstRun";
+import { FoBanner, joinSeatFromHash } from "./components/SecondSeat";
 import { CopilotScreen } from "./screens/Copilot";
 import { useCallouts } from "./data/copilot";
 import { Home } from "./screens/Home";
@@ -307,7 +308,9 @@ export function App() {
     return () => { window.removeEventListener("pointermove", on); window.removeEventListener("pointerdown", on); document.removeEventListener("pointerout", out); };
   }, []);
 
-  const [welcomed, setWelcomed] = useState(() => !needsFirstRun());
+  // An invite to fly as First Officer skips the first-open screens.
+  const [welcomed, setWelcomed] = useState(() => location.hash.startsWith("#/fo") || !needsFirstRun());
+  useEffect(() => { const j = () => { joinSeatFromHash(); }; j(); addEventListener("hashchange", j); return () => removeEventListener("hashchange", j); }, []);
   const [screen, ...rest] = route;
   // Which tab the liquid highlight sits under (the last one is "More").
   const [launch, setLaunch] = useState(false);
@@ -357,6 +360,7 @@ export function App() {
     <>
       <Sky />
       <GlideslopeBanners />
+      <FoBanner />
       <Tour />
       <DemoGuide />
       <div className={`shell${screen === "glance" ? " glance" : ""}`}>

@@ -17,7 +17,7 @@ import { ADDON_DOORS, ADDONS, addonStatus } from "./addons.js";
 import { networkInterfaces } from "node:os";
 import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { randomInt, timingSafeEqual } from "node:crypto";
+import { randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { WebSocketServer, type WebSocket } from "ws";
 import { RELAY_HEADER, type CloudLink } from "./cloudlink.js";
 import type { Updater } from "./updater.js";
@@ -58,7 +58,22 @@ interface Client {
   msgCount: number;
   /** Short random id, used to route camera signalling. */
   id: string;
+  /** "fo": joined with the captain's Second seat invite (limited controls). */
+  role: "captain" | "fo";
 }
+
+/**
+ * Second seat: what a First Officer (a friend the captain invited) may do. They see everything live
+ * and fly the cockpit controls; the captain keeps engines, pause, the camera, the plan, the settings,
+ * the logbook and the account.
+ */
+const FO_CAN = new Set(["ap.master", "ap.fd", "ap.athr", "ap.heading", "ap.altitude", "ap.speed", "ap.vs",
+  "lights.landing", "lights.taxi", "lights.beacon", "lights.strobe", "lights.nav", "lights.logo", "lights.wing",
+  "brake.parking", "gear", "flaps.up", "flaps.down"]);
+/** Read-only things a First Officer may load (GET only). */
+const FO_READ = [/^\/api\/status$/, /^\/api\/flight$/, /^\/api\/plan$/, /^\/api\/seat$/, /^\/api\/airports?\//, /^\/api\/ext\/(?!simtraffic)/, /^\/api\/charts?\//, /^\/api\/procedures?\//];
+export const foMayRead = (method: string, path: string) => method === "GET" && FO_READ.some((r) => r.test(path));
+export const foMayCommand = (capability: string) => FO_CAN.has(capability);
 
 /** A flight summary without the heavy parts, for lists. */
 export function liteFlight(f: FlightSummary): FlightSummary {
@@ -138,12 +153,14 @@ export class LanServer {
 
   private onUpgrade = (req: IncomingMessage, socket: import("node:stream").Duplex, head: Buffer) => {
       const url = new URL(req.url ?? "/", "http://x");
-      if (url.pathname !== "/ws" || !this.tokenOk(url.searchParams.get("token"))) {
+      const t = url.searchParams.get("token");
+      const role = this.tokenOk(t) ? "captain" : this.seatOk(t) ? "fo" : null;
+      if (url.pathname !== "/ws" || !role) {
         socket.write("HTTP/1.1 401 Unauthorized\r\n\r\n");
         socket.destroy();
         return;
       }
-      this.wss.handleUpgrade(req, socket, head, (ws) => this.onConnection(ws, url.searchParams.get("client") ?? "unknown"));
+      this.wss.handleUpgrade(req, socket, head, (ws) => this.onConnection(ws, url.searchParams.get("client") ?? "unknown", role));
   };
 
   async start(): Promise<void> {
@@ -218,8 +235,9 @@ export class LanServer {
 
   /* ---------------- WebSocket ---------------- */
 
-  private onConnection(ws: WebSocket, name: string): void {
-    const client: Client = { ws, name: name.slice(0, 64), lastFrameSent: 0, queued: null, msgCount: 0, id: randomInt(1e9, 9e9).toString(36) };
+  private onConnection(ws: WebSocket, name: string, role: "captain" | "fo" = "captain"): void {
+    const client: Client = { ws, name: name.slice(0, 64), lastFrameSent: 0, queued: null, msgCount: 0, id: randomInt(1e9, 9e9).toString(36), role };
+    if (role === "fo") this.log.info("First Officer joined (Second seat)");
     this.clients.add(client);
     this.log.info(`Client connected: ${client.name} (${this.clients.size} total)`);
     this.send(client, { type: "welcome", status: this.getStatus(), flight: this.session.activeFlight });
@@ -279,6 +297,7 @@ export class LanServer {
   private onRtc(client: Client, msg: Extract<ClientMessage, { type: "rtc" }>): void {
     switch (msg.kind) {
       case "host-on":
+        if (client.role === "fo") return; // only the captain shares the camera
         this.cameraHost = client;
         this.log.info(`Live camera shared from ${client.name}`);
         this.broadcast({ type: "rtc", kind: "host-state", live: true });
@@ -322,6 +341,7 @@ export class LanServer {
   }
 
   private runCommand(client: Client, msg: Extract<ClientMessage, { type: "command" }>): void {
+    if (client.role === "fo" && !foMayCommand(msg.capability)) { this.send(client, { type: "commandState", id: msg.id, state: "rejected", detail: "Only the captain can do that." }); return; }
     const a = this.remoteAdapter;
     if (!a?.command) { this.send(client, { type: "commandState", id: msg.id, state: "unsupported", detail: "Remote control works with Microsoft Flight Simulator, not the demo replay." }); return; }
     const plan = planCommand(msg.capability, msg.value, msg.confirmed, this.lastFrame);
@@ -329,7 +349,7 @@ export class LanServer {
     if (plan.already) { this.send(client, { type: "commandState", id: msg.id, state: "confirmed", detail: "Already set." }); return; }
     const err = a.command(plan.steps);
     if (err) { this.send(client, { type: "commandState", id: msg.id, state: "rejected", detail: err }); return; }
-    this.log.info(`Remote: ${plan.cap.label}${msg.value !== null ? ` → ${String(msg.value)}` : ""}`);
+    this.log.info(`Remote${client.role === "fo" ? " (First Officer)" : ""}: ${plan.cap.label}${msg.value !== null ? ` → ${String(msg.value)}` : ""}`);
     this.send(client, { type: "commandState", id: msg.id, state: "pending", detail: null });
     this.waiting.push({ client, id: msg.id, cap: plan.cap, value: msg.value, until: Date.now() + 4000 });
     // If frames stop (paused, disconnected), still answer.
@@ -394,7 +414,13 @@ export class LanServer {
     if (req.method === "OPTIONS") { res.writeHead(204); res.end(); return; }
     // A request from the hosted app on this PC must still carry the token: being "local" is not enough when a website made the request.
     const fromWebsite = !!origin && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin) && origin !== `http://${req.headers.host}`;
-    const authed = (local && !fromWebsite) || this.tokenOk(url.searchParams.get("token") ?? bearer(req));
+    const given = url.searchParams.get("token") ?? bearer(req);
+    let authed = (local && !fromWebsite) || this.tokenOk(given);
+    // A First Officer's key opens a few read-only things; everything else stays the captain's.
+    if (!authed && this.seatOk(given)) {
+      if (!foMayRead(req.method ?? "GET", url.pathname)) { json(res, 403, { error: "Only the captain can do that." }); return; }
+      authed = true;
+    }
     void this.handle(req, res, url, local, authed, local && !fromWebsite).catch((e) => {
       this.log.error(`HTTP ${url.pathname} failed`, e);
       if (!res.headersSent) json(res, 500, { error: "Internal error" });
@@ -407,7 +433,7 @@ export class LanServer {
       if (!local) return json(res, 403, { error: "Only on the PC itself." });
       return json(res, 200, { code: this.newPairCode() });
     }
-    const POSTS = ["/api/prefs", "/api/plan", "/api/plan/pln", "/api/ai/config", "/api/ai/chat", "/api/pair", "/api/discord", "/api/cloud/login", "/api/cloud/logout", "/api/update/check", "/api/update/install", "/api/flight/complete", "/api/flight/unload"];
+    const POSTS = ["/api/seat/invite", "/api/seat/end", "/api/prefs", "/api/plan", "/api/plan/pln", "/api/ai/config", "/api/ai/chat", "/api/pair", "/api/discord", "/api/cloud/login", "/api/cloud/logout", "/api/update/check", "/api/update/install", "/api/flight/complete", "/api/flight/unload"];
     const DELETABLE = /^\/api\/flights\/[0-9a-f-]{36}$/.test(p);
     if (req.method !== "GET" && !(req.method === "POST" && POSTS.includes(p)) && !(req.method === "DELETE" && DELETABLE)) return text(res, 405, "Method not allowed");
     if (p === "/") {
@@ -468,6 +494,23 @@ export class LanServer {
     if (!authed) return json(res, 401, { error: "Pairing token required" });
 
     if (p === "/api/status") return json(res, 200, this.getStatus());
+    // Second seat: the captain invites a First Officer (a link with a limited key), sees who's on, ends it.
+    if (p === "/api/seat" && req.method === "GET") {
+      const fo = [...this.clients].filter((c) => c.role === "fo").length;
+      return json(res, 200, { active: !!this.seat && this.seat.until > Date.now(), until: this.seat?.until ?? null, connected: fo, bid: this.identity.bridgeId, online: !!this.pcLink?.status().online });
+    }
+    if (p === "/api/seat/invite" && req.method === "POST") {
+      if (!this.pcLink) return json(res, 503, { error: "Second seat needs the PC's online link, which is off in this Bridge." });
+      this.seat = { token: randomBytes(24).toString("base64url"), until: Date.now() + 12 * 3600_000 };
+      this.log.info("Second seat: invite created (ends in 12 hours or when the captain ends it)");
+      return json(res, 200, { token: this.seat.token, bid: this.identity.bridgeId, until: this.seat.until, online: !!this.pcLink.status().online });
+    }
+    if (p === "/api/seat/end" && req.method === "POST") {
+      this.seat = null;
+      for (const c of this.clients) if (c.role === "fo") { try { c.ws.close(4001, "The captain ended Second seat"); } catch { /* gone */ } }
+      this.log.info("Second seat ended");
+      return json(res, 200, { active: false });
+    }
     if (p === "/api/addons") {
       const extra = (url.searchParams.get("extra") ?? "").split(",").map(Number).filter(Boolean).slice(0, 6);
       const sh = this.secureUrl ? new URL(this.secureUrl).hostname : null;
@@ -696,6 +739,16 @@ export class LanServer {
       "Cache-Control": name === "index.html" || name.endsWith(".webmanifest") ? "no-cache" : "public, max-age=31536000, immutable",
     });
     res.end(file);
+  }
+
+  private seat: { token: string; until: number } | null = null;
+  /** For the PC's relay link: is this a valid First Officer key right now? */
+  isSeatKey(token: string): boolean { return this.seatOk(token); }
+  private seatOk(token: string | null | undefined): boolean {
+    const s = this.seat;
+    if (!token || !s || s.until < Date.now()) return false;
+    const a = Buffer.from(token), b = Buffer.from(s.token);
+    return a.length === b.length && timingSafeEqual(a, b);
   }
 
   private tokenOk(token: string | null | undefined): boolean {

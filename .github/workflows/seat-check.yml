@@ -1,0 +1,20 @@
+# Live end-to-end check of Second seat: a friend joins as First Officer through the relay.
+name: Check Second seat
+on:
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: mkdir -p /tmp/pp && cd /tmp/pp && npm init -y >/dev/null && npm i puppeteer-core@23
+      - run: cp .github/scripts/seat-check.mjs /tmp/pp/ && node /tmp/pp/seat-check.mjs
+        env: { OUT: seat-check }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: seat-check, path: seat-check, if-no-files-found: ignore }

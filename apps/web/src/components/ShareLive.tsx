@@ -13,14 +13,17 @@ export function ShareLive({ compact }: { compact?: boolean }) {
   useEffect(() => { if (!live.on) return; const t = setInterval(() => tick((n) => n + 1), 5000); return () => clearInterval(t); }, [live.on]);
   const link = liveLink();
 
-  const share = async () => {
-    if (!link) return;
-    const text = "Follow my flight live on Glidepath";
+  const [seatCopied, setSeatCopied] = useState(false);
+  // The passenger seat: the same link, opened as a seatback screen with cabin announcements.
+  const seatLink = link ? `${link}&seat=1` : null;
+  const shareUrl = async (url: string, title: string, text: string, done: (v: boolean) => void) => {
     try {
-      if (navigator.share) { await navigator.share({ title: "Follow my flight", text, url: link }); return; }
+      if (navigator.share) { await navigator.share({ title, text, url }); return; }
     } catch { /* cancelled */ }
-    try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* ignore */ }
+    try { await navigator.clipboard.writeText(url); done(true); setTimeout(() => done(false), 2000); } catch { /* ignore */ }
   };
+  const share = async () => { if (link) await shareUrl(link, "Follow my flight", "Follow my flight live on Glidepath", setCopied); };
+  const shareSeat = async () => { if (seatLink) await shareUrl(seatLink, "Fly with me", "Take a seat on my flight: a live seatback screen with cabin announcements", setSeatCopied); };
 
   return (
     <section className={`glass share-live${compact ? " compact" : ""}`} aria-label="Follow my flight">
@@ -39,6 +42,7 @@ export function ShareLive({ compact }: { compact?: boolean }) {
           <div className="share-link data" title={link}>{link.replace("https://", "")}</div>
           <div className="row wrap">
             <button className={`btn primary${copied ? " ok" : ""}`} onClick={share}>{copied ? "✓ Copied" : "Share link"}</button>
+            <button className={`btn${seatCopied ? " ok" : ""}`} onClick={shareSeat} title="Friends get a seatback screen with a moving map and cabin announcements">{seatCopied ? "✓ Copied" : "💺 Passenger seat link"}</button>
             <a className="btn" href={link} target="_blank" rel="noreferrer">Open</a>
             <button className="btn" onClick={() => void stopSharing()}>Stop sharing</button>
           </div>

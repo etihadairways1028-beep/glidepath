@@ -44,6 +44,7 @@
 
   function draw(d) {
     pending = d;
+    if (window.gpSeat) window.gpSeat(d);
     var info = d.info || {}, pos = d.pos;
     $("card").hidden = false; $("msg").hidden = true;
     $("route").textContent = (info.dep || "····") + " → " + (info.arr || "····");

@@ -28,7 +28,7 @@ export const RELAY_HEADER = "x-glidepath-relay";
 interface Saved { key: string; email: string; name: string | null; base?: string }
 export interface CloudLinkStatus { signedIn: boolean; email: string | null; online: boolean; error: string | null; devices: number }
 
-interface Device { local: WebSocket | null; queue: string[]; lastFrame: number; closed: boolean; authed: boolean }
+interface Device { local: WebSocket | null; queue: string[]; lastFrame: number; closed: boolean; authed: boolean; /** The key this device showed (pairing link): the Bridge applies that key's limits. */ key?: string }
 
 const FRAME_GAP_MS = 450;
 const CHUNK = 192 * 1024;
@@ -51,7 +51,7 @@ export class CloudLink {
    * fingerprint of its code. Devices that join get nothing until they show the pairing key (or pair
    * with the code, which the Bridge checks itself, lockout included).
    */
-  constructor(private readonly o: { dataDir: string; port: number; host: string; bridgeId: string; version: string; token: () => string; log: Logger; pc?: { code: () => string; onCodeTaken: () => void } }) {
+  constructor(private readonly o: { dataDir: string; port: number; host: string; bridgeId: string; version: string; token: () => string; log: Logger; pc?: { code: () => string; onCodeTaken: () => void; /** Other keys the Bridge accepts (a First Officer's Second seat key). */ otherKey?: (t: string) => boolean } }) {
     this.file = join(o.dataDir, o.pc ? "pclink.json" : "cloud.json");
     try { if (existsSync(this.file)) this.saved = JSON.parse(readFileSync(this.file, "utf8")) as Saved; } catch { this.saved = null; }
     if (o.pc && !this.saved?.key) {
@@ -218,7 +218,8 @@ export class CloudLink {
       if (m.$ === "auth" && this.o.pc) {
         const d = this.pending(cid);
         const t = (m as { token?: unknown }).token;
-        d.authed = typeof t === "string" && t.length > 0 && t === this.o.token();
+        d.authed = typeof t === "string" && t.length > 0 && (t === this.o.token() || !!this.o.pc.otherKey?.(t));
+        if (d.authed) d.key = t as string;
         this.sendUp(cid, JSON.stringify({ $: "auth", ok: d.authed }));
         if (d.authed) this.openDevice(cid);
         return;
@@ -227,7 +228,7 @@ export class CloudLink {
       if (m.$ === "req" && typeof m.id === "string") {
         // Pairing link: only pairing by code until the device shows its key.
         if (this.o.pc && !this.devices.get(cid)?.authed && !(m.method === "POST" && m.path === "/api/pair")) { this.sendUp(cid, JSON.stringify({ $: "res", id: m.id, status: 401, ct: "application/json", text: '{"error":"Pair with the code first."}' })); return; }
-        void this.request(cid, m.id, m.method ?? "GET", m.path ?? "", m.body, this.o.pc ? !this.devices.get(cid)?.authed : false);
+        void this.request(cid, m.id, m.method ?? "GET", m.path ?? "", m.body, this.o.pc ? !this.devices.get(cid)?.authed : false, this.devices.get(cid)?.key);
         return;
       }
       return;
@@ -254,7 +255,7 @@ export class CloudLink {
     if (old && !old.closed && old.local) return old;
     const d: Device = old && !old.closed ? old : { local: null, queue: [], lastFrame: 0, closed: false, authed: !this.o.pc };
     this.devices.set(cid, d);
-    const ws = new WebSocket(`ws://${this.localHost}:${this.o.port}/ws?client=glidepath-relay&token=${encodeURIComponent(this.o.token())}`, { headers: { [RELAY_HEADER]: "1" } });
+    const ws = new WebSocket(`ws://${this.localHost}:${this.o.port}/ws?client=glidepath-relay&token=${encodeURIComponent(d.key ?? this.o.token())}`, { headers: { [RELAY_HEADER]: "1" } });
     d.local = ws;
     ws.on("open", () => { for (const q of d.queue.splice(0)) ws.send(q); });
     ws.on("message", (data) => {
@@ -272,13 +273,13 @@ export class CloudLink {
   }
 
   /** An HTTP request from a device, made to this Bridge on its behalf. */
-  private async request(cid: string, id: string, method: string, path: string, body: unknown, noKey = false): Promise<void> {
+  private async request(cid: string, id: string, method: string, path: string, body: unknown, noKey = false, key?: string): Promise<void> {
     const reply = (m: Record<string, unknown>) => this.sendUp(cid, JSON.stringify({ $: m.$, id, ...m }));
     if (!path.startsWith("/api/") || path.includes("..") || !(["GET", "POST"].includes(method) || (method === "DELETE" && /^\/api\/flights\/[0-9a-f-]{36}$/.test(path)))) { reply({ $: "res", status: 403, ct: "application/json", text: '{"error":"Not available through Connect anywhere."}' }); return; }
     try {
       const r = await fetch(`http://${this.localHost}:${this.o.port}${path}`, {
         method,
-        headers: { ...(noKey ? {} : { Authorization: `Bearer ${this.o.token()}` }), [RELAY_HEADER]: "1", ...(body !== undefined ? { "Content-Type": "application/json" } : {}) },
+        headers: { ...(noKey ? {} : { Authorization: `Bearer ${key ?? this.o.token()}` }), [RELAY_HEADER]: "1", ...(body !== undefined ? { "Content-Type": "application/json" } : {}) },
         body: method === "POST" && body !== undefined ? JSON.stringify(body) : undefined,
       });
       const ct = r.headers.get("content-type") ?? "application/octet-stream";
