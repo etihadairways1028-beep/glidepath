@@ -26,6 +26,9 @@ const NO_THINKING: Record<string, Record<string, unknown>> = {
 export const PER_USER_DAILY = 40;
 export const GLOBAL_DAILY = 450;
 
+/** Push-to-talk in the cockpit: the answer is read aloud, so it sounds like a first officer on the flight deck. */
+export const SPOKEN = `THIS ANSWER IS SPOKEN ALOUD in the cockpit, in reply to the captain talking on push-to-talk. Answer like a real airline first officer: one or two short sentences (under 35 words), standard phraseology where it fits ("Checked", "Speed checked", "Set", "Standing by"), numbers the way pilots say them ("flight level three five zero", "one two thousand feet", "two one zero knots"). No lists, no markdown, no emojis, no greetings.`;
+
 const SYSTEM_PROMPT = `You are Glidepath Copilot, a calm, expert first officer helping a flight simulator pilot (Microsoft Flight Simulator 2020 or 2024).
 Rules:
 - For the current flight, answer ONLY from the FLIGHT FACTS provided and general aviation knowledge. Never invent numbers, times, weather, runways, frequencies or ATC instructions.
@@ -84,7 +87,7 @@ type Prepared = { messages: Array<{ role: string; content: string }>; used: numb
 
 /** Checks the question and the daily caps, and builds the messages for the model. */
 async function prepare(env: AiEnv, userId: string, body: unknown): Promise<Prepared | { status: number; body: Record<string, unknown> }> {
-  const b = (body ?? {}) as { messages?: unknown; facts?: unknown };
+  const b = (body ?? {}) as { messages?: unknown; facts?: unknown; spoken?: unknown };
   const clean: Msg[] = (Array.isArray(b.messages) ? b.messages : [])
     .filter((m): m is Msg => !!m && typeof m === "object" && ((m as Msg).role === "user" || (m as Msg).role === "assistant") && typeof (m as Msg).content === "string" && (m as Msg).content.trim() !== "")
     .slice(-10)
@@ -100,7 +103,8 @@ async function prepare(env: AiEnv, userId: string, body: unknown): Promise<Prepa
   if ((all?.n ?? 0) >= GLOBAL_DAILY) return { status: 429, body: { error: "Glidepath AI has reached today's free limit for everyone. It resets at midnight UTC; built-in answers still work.", left: 0 } };
   if ((await neuronsUsed(env)) + NEURONS_PER_ANSWER > NEURON_BUDGET) return { status: 429, body: { error: AI_SPENT, left: 0 } };
   const facts = JSON.stringify(b.facts ?? {}).slice(0, 6000);
-  return { messages: [{ role: "system", content: `${SYSTEM_PROMPT}\n\nFLIGHT FACTS (live, JSON; empty if no flight is running):\n${facts}` }, ...clean], used: mine?.n ?? 0 };
+  const spoken = b.spoken === true ? `\n\n${SPOKEN}` : "";
+  return { messages: [{ role: "system", content: `${SYSTEM_PROMPT}${spoken}\n\nFLIGHT FACTS (live, JSON; empty if no flight is running):\n${facts}` }, ...clean], used: mine?.n ?? 0 };
 }
 
 /** One more question used today (for this pilot and for everyone); old days are cleared. */

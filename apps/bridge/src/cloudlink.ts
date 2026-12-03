@@ -104,10 +104,28 @@ export class CloudLink {
     const r = await this.call<{ lines?: Array<{ id: number }> }>("/relay/chat", { method: "POST", headers: { "x-relay-key": this.saved.key }, body: { lines: lines.map((l) => ({ ...l, src: "sim" })) } }).catch(() => null);
     return r?.data.lines?.at(-1)?.id ?? 0;
   }
-  /** Glidepath AI for the cockpit panel, on the account this PC is signed in to. */
-  async ai(messages: Array<{ role: "user" | "assistant"; content: string }>, facts: Record<string, unknown>): Promise<string> {
+  /** Whether this PC is signed in to a Glidepath account. */
+  get signedIn(): boolean { return !!(this.saved?.key && this.saved.email); }
+  /** Push-to-talk: what the captain said, from the account's free voice allowance. */
+  async transcribe(wav: Buffer): Promise<string> {
     if (!this.saved?.key || !this.saved.email) throw new Error("NOT_SIGNED_IN");
-    const r = await this.call<{ answer?: string }>("/relay/ai", { method: "POST", headers: { "x-relay-key": this.saved.key }, body: { messages, facts } });
+    const bases = this.saved.base ? [this.saved.base, ...CLOUD_BASES.filter((b) => b !== this.saved!.base)] : CLOUD_BASES;
+    let last: Error = new Error("Glidepath couldn't hear that just now.");
+    for (const base of bases) {
+      try {
+        const r = await fetch(base + "/relay/transcribe", { method: "POST", headers: { "User-Agent": this.ua, "Content-Type": "audio/wav", "x-relay-key": this.saved.key }, body: wav, signal: AbortSignal.timeout(30_000) });
+        if (r.status === 404 && !(r.headers.get("content-type") ?? "").includes("json")) continue;
+        const j = (await r.json().catch(() => ({}))) as { text?: string; error?: string };
+        if (r.status !== 200) throw new Error(j.error ?? "Glidepath couldn't hear that just now.");
+        return (j.text ?? "").trim();
+      } catch (e) { last = e as Error; if (!/fetch|network|abort|timeout/i.test(last.message)) throw last; }
+    }
+    throw last;
+  }
+  /** Glidepath AI for the cockpit panel, on the account this PC is signed in to. */
+  async ai(messages: Array<{ role: "user" | "assistant"; content: string }>, facts: Record<string, unknown>, spoken = false): Promise<string> {
+    if (!this.saved?.key || !this.saved.email) throw new Error("NOT_SIGNED_IN");
+    const r = await this.call<{ answer?: string }>("/relay/ai", { method: "POST", headers: { "x-relay-key": this.saved.key }, body: { messages, facts, ...(spoken ? { spoken: true } : {}) } });
     if (r.status !== 200 || !r.data.answer) throw new Error(r.data.error ?? "Glidepath AI didn't answer just now.");
     return r.data.answer;
   }

@@ -43,6 +43,7 @@ import type { ExternalData } from "./external.js";
 import type { AirportDb } from "@glidepath/aviation-data";
 import { appAsset } from "./assets.js";
 import { copilotPage } from "./copilotpage.js";
+import { Callouts, CopilotVoice, pttLabel, type VoiceSettings } from "./voice.js";
 import { ScreenCapture } from "./screen.js";
 import { isProblem, parseAction } from "@glidepath/flight-engine";
 import { commandDone, planCommand, type Capability } from "./remote.js";
@@ -132,6 +133,8 @@ export class LanServer {
   ) {
     this.log = log.child("lan");
     this.http.on("upgrade", this.onUpgrade);
+    this.voice = new CopilotVoice(cfg.dataDir, this.log);
+    this.voice.onSpeech = (wav) => void this.heard(wav);
   }
 
   /** Bridge updates (set by index.ts). */
@@ -323,6 +326,33 @@ export class LanServer {
     }
   }
 
+  /* ---------- The copilot's voice (push-to-talk, spoken replies, callouts) ---------- */
+  readonly voice: CopilotVoice;
+  private readonly callouts = new Callouts();
+  private voiceHistory: Array<{ role: "user" | "assistant"; content: string }> = [];
+  /** The last push-to-talk exchange, for the panel (n counts them). */
+  private voiceTurn = { n: 0, heard: "", reply: "", lastId: 0 };
+  private learnedAt = 0;
+
+  /** The captain let go of push-to-talk: work out what he said, do it or answer it, and say the reply. */
+  private async heard(wav: Buffer): Promise<void> {
+    let text = "";
+    try {
+      if (this.cloud?.signedIn) text = await this.cloud.transcribe(wav).catch(async (e: Error) => { this.log.warn(`PTT: ${e.message}; using Windows recognition`); return this.voice.recognizeOffline(wav); });
+      else text = await this.voice.recognizeOffline(wav);
+    } catch (e) { this.log.warn(`PTT: ${(e as Error).message}`); }
+    text = text.replace(/\s+/g, " ").trim().slice(0, 600);
+    if (!text || /^[.\s]*$/.test(text)) { this.voice.idle(); this.voice.say("Say again?"); this.voiceTurn = { n: this.voiceTurn.n + 1, heard: "", reply: "Say again?", lastId: 0 }; return; }
+    const reply = await this.copilotReply(text, this.voiceHistory.slice(-8), true);
+    this.voice.idle();
+    this.voice.say(reply.say);
+    this.voiceHistory.push({ role: "user", content: text }, { role: "assistant", content: reply.say });
+    if (this.voiceHistory.length > 16) this.voiceHistory.splice(0, this.voiceHistory.length - 16);
+    const lastId = (await this.cloud?.chatAdd([{ who: "you", text }, { who: "fo", text: reply.say }])) ?? 0;
+    this.voiceTurn = { n: this.voiceTurn.n + 1, heard: text, reply: reply.say, lastId };
+    this.log.info(`Copilot heard: "${text.slice(0, 80)}"`);
+  }
+
   /* ---------- Remote control ---------- */
   private remoteAdapter: SimAdapter | null = null;
   private lastFrame: TelemetryFrame | null = null;
@@ -331,8 +361,15 @@ export class LanServer {
   /** Give the server the adapter, so the app can send commands to the sim. */
   setRemote(adapter: SimAdapter): void {
     this.remoteAdapter = adapter;
+    if (adapter.setPtt) {
+      adapter.setPtt(this.voice.settings.ptt);
+      adapter.on("ptt", (down) => this.voice.ptt(down));
+      adapter.on("pttLearned", (def) => { this.voice.apply({ ptt: def }); adapter.setPtt?.(def); this.learnedAt = Date.now(); this.log.info(`Copilot push-to-talk set to ${pttLabel(def)}`); });
+      this.voice.warm();
+    }
     adapter.on("frame", (f) => {
       this.lastFrame = { ...f, seq: 0 } as TelemetryFrame;
+      if (this.voice.settings.callouts && this.voice.settings.speak) { const c = this.callouts.update(f); if (c) this.voice.say(c); }
       if (!this.waiting.length) return;
       const now = Date.now();
       this.waiting = this.waiting.filter((w) => {
@@ -361,13 +398,15 @@ export class LanServer {
   }
 
   /** What the copilot says (and does) for one line from the cockpit panel. */
-  private async copilotReply(text: string, history: Array<{ role: "user" | "assistant"; content: string }>): Promise<{ say: string; did?: string; ok: boolean }> {
+  private async copilotReply(text: string, history: Array<{ role: "user" | "assistant"; content: string }>, spoken = false): Promise<{ say: string; did?: string; ok: boolean }> {
     const flight = this.session.activeFlight, plan = this.session.currentPlan;
     const act = parseAction(text, plan?.aircraftIcao ?? flight?.aircraft?.icaoType ?? null);
     if (act && isProblem(act)) return { say: act.problem, ok: false };
     if (act) {
       const r = await this.execCommand(act.capability, act.value);
-      if (r.state === "confirmed") return { say: r.detail === "Already set." ? `${act.say.replace(/\.$/, "")}: already set.` : act.say, did: act.capability, ok: true };
+      // Out loud, a first officer checks the speed before he moves the flaps in flight.
+      const done = spoken && act.capability === "flaps.set" && this.lastFrame?.position.onGround === false ? `Speed checked. ${act.say}` : act.say;
+      if (r.state === "confirmed") return { say: r.detail === "Already set." ? `${act.say.replace(/\.$/, "")}: already set.` : done, did: act.capability, ok: true };
       if (r.state === "timeout") return { say: `${act.say.replace(/\.$/, "")}: I moved it, but the aircraft didn't show the change. Some add-ons (PMDG, Fenix, FSLabs) use their own systems and ignore the sim's standard controls, so check it in the cockpit.`, ok: false };
       return { say: r.detail ?? "I couldn't do that.", ok: false };
     }
@@ -384,9 +423,10 @@ export class LanServer {
       } : {}),
     };
     try {
-      const answer = await this.cloud.ai([...history, { role: "user", content: text }], facts);
+      const answer = await this.cloud.ai([...history, { role: "user", content: text }], facts, spoken);
       return { say: answer.replace(/[*#_`]/g, ""), ok: true };
     } catch (e) {
+      if (spoken && (e as Error).message === "NOT_SIGNED_IN") return { say: "I can do cockpit actions like flaps, gear and lights. For anything else, sign this PC in to Glidepath.", ok: false };
       return { say: (e as Error).message === "NOT_SIGNED_IN" ? "I can do cockpit actions here, like \"flaps two\", \"gear up\" or \"landing lights on\". To ask me anything else and keep our conversation on all your devices, sign this PC in to Glidepath at localhost:4810." : (e as Error).message, ok: false };
     }
   }
@@ -485,7 +525,7 @@ export class LanServer {
       if (!local) return json(res, 403, { error: "Only on the PC itself." });
       return json(res, 200, { code: this.newPairCode() });
     }
-    const POSTS = ["/api/copilot/say", "/api/command", "/api/seat/invite", "/api/seat/end", "/api/prefs", "/api/plan", "/api/plan/pln", "/api/ai/config", "/api/ai/chat", "/api/pair", "/api/discord", "/api/cloud/login", "/api/cloud/logout", "/api/update/check", "/api/update/install", "/api/flight/complete", "/api/flight/unload"];
+    const POSTS = ["/api/copilot/say", "/api/copilot/voice", "/api/copilot/ptt", "/api/copilot/learn", "/api/command", "/api/seat/invite", "/api/seat/end", "/api/prefs", "/api/plan", "/api/plan/pln", "/api/ai/config", "/api/ai/chat", "/api/pair", "/api/discord", "/api/cloud/login", "/api/cloud/logout", "/api/update/check", "/api/update/install", "/api/flight/complete", "/api/flight/unload"];
     const DELETABLE = /^\/api\/flights\/[0-9a-f-]{36}$/.test(p);
     if (req.method !== "GET" && !(req.method === "POST" && POSTS.includes(p)) && !(req.method === "DELETE" && DELETABLE)) return text(res, 405, "Method not allowed");
     if (p === "/") {
@@ -577,6 +617,28 @@ export class LanServer {
       const lastId = (await this.cloud?.chatAdd([{ who: "you", text }, { who: "fo", text: reply.say }])) ?? 0;
       return json(res, 200, { ...reply, lastId });
     }
+    // Push-to-talk and the copilot's voice, set from the panel in the cockpit.
+    if (p === "/api/copilot/voice" && req.method === "GET") {
+      const voices = await this.voice.listVoices().catch(() => []);
+      return json(res, 200, { supported: this.voice.supported, settings: this.voice.settings, pttLabel: pttLabel(this.voice.settings.ptt), voices: voices.map((v) => v.name), canBind: !!this.remoteAdapter?.setPtt, signedIn: !!this.cloud?.signedIn });
+    }
+    if (p === "/api/copilot/voice" && req.method === "POST") {
+      const b = (await readBody(req, 2_000)) as Partial<VoiceSettings> | null;
+      const err = this.voice.apply(b ?? {});
+      if (err) return json(res, 400, { error: err });
+      if (b && typeof b.ptt === "string") this.remoteAdapter?.setPtt?.(this.voice.settings.ptt);
+      return json(res, 200, { settings: this.voice.settings, pttLabel: pttLabel(this.voice.settings.ptt) });
+    }
+    if (p === "/api/copilot/ptt" && req.method === "POST") {
+      const b = (await readBody(req, 200)) as { down?: unknown } | null;
+      this.voice.ptt(b?.down === true);
+      return json(res, 200, { state: this.voice.state, error: this.voice.lastError });
+    }
+    if (p === "/api/copilot/learn" && req.method === "POST") {
+      const err = this.remoteAdapter?.learnPtt ? this.remoteAdapter.learnPtt(10_000) : "Binding a joystick button works with Microsoft Flight Simulator.";
+      this.learnedAt = 0;
+      return err ? json(res, 409, { error: err }) : json(res, 200, { ok: true, since: Date.now() });
+    }
     if (p === "/api/copilot/state") {
       const f = this.lastFrame, fl = this.session.activeFlight, plan = this.session.currentPlan;
       const dep = fl?.departureIcao ?? plan?.origin.icao ?? null, arr = plan?.destination.icao ?? fl?.arrivalIcao ?? null;
@@ -584,7 +646,7 @@ export class LanServer {
       const line = !f ? null : [plan?.callsign ?? fl?.callsign, dep && arr ? `${dep} → ${arr}` : dep ? `From ${dep}` : arr ? `To ${arr}` : null,
         f.position.onGround ? "on the ground" : alt != null ? (alt >= 18000 ? `FL${String(Math.round(alt / 100)).padStart(3, "0")}` : `${Math.round(alt).toLocaleString("en-US")} ft`) : null,
         f.speed.gsKt != null ? `${Math.round(f.speed.gsKt)} kt` : null].filter(Boolean).join(" · ");
-      return json(res, 200, { phase: this.session.phase, line, toggles: f ? { "brake.parking": f.controls.parkingBrake === true, "lights.landing": f.lights.landing === true, "lights.strobe": f.lights.strobe === true, "lights.beacon": f.lights.beacon === true, "lights.taxi": f.lights.taxi === true, "ap.master": f.autopilot.master === true } : {} });
+      return json(res, 200, { voice: { state: this.voice.state, error: this.voice.lastError, turn: this.voiceTurn, ptt: pttLabel(this.voice.settings.ptt), learnedAt: this.learnedAt }, phase: this.session.phase, line, toggles: f ? { "brake.parking": f.controls.parkingBrake === true, "lights.landing": f.lights.landing === true, "lights.strobe": f.lights.strobe === true, "lights.beacon": f.lights.beacon === true, "lights.taxi": f.lights.taxi === true, "ap.master": f.autopilot.master === true } : {} });
     }
     if (p === "/api/command" && req.method === "POST") {
       const b = (await readBody(req, 2_000)) as { capability?: unknown; value?: unknown };

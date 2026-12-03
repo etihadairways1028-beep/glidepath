@@ -49,6 +49,9 @@ export interface SimTraffic { id: number; callsign: string; type: string | null;
 
 // Remote control ids
 const EVT_REMOTE_BASE = 1000; // + index into ALL_EVENTS
+// The copilot's push-to-talk: a key or joystick button, mapped through SimConnect so it works with the sim focused.
+const INPUT_PTT = 70, INPUT_LEARN = 71, GROUP_PTT = 72, EVT_PTT_DOWN = 73, EVT_PTT_UP = 74, EVT_LEARN_BASE = 4000;
+const LEARN_STICKS = 6, LEARN_BUTTONS = 32;
 const DEF_CAMERA = 3;
 const GROUP_PRIORITY_HIGHEST = 1;
 const FLAG_GROUPID_IS_PRIORITY = 16;
@@ -261,6 +264,13 @@ export class MsfsAdapter extends EventEmitter implements SimAdapter {
       if (ev.clientEventId === EVT_PAUSE) this.paused = ev.data !== 0;
       if (ev.clientEventId === EVT_SIM && ev.data === 0) this.emit("sessionEnd");
       if (ev.clientEventId === EVT_CRASHED) this.log.info("Simulator reported a crash");
+      if (ev.clientEventId === EVT_PTT_DOWN) this.emit("ptt", true);
+      if (ev.clientEventId === EVT_PTT_UP) this.emit("ptt", false);
+      const li = (ev.clientEventId as number) - EVT_LEARN_BASE;
+      if (this.learning && li >= 0 && li < LEARN_STICKS * LEARN_BUTTONS) {
+        this.stopLearning();
+        this.emit("pttLearned", `joystick:${Math.floor(li / LEARN_BUTTONS)}:button:${li % LEARN_BUTTONS}`);
+      }
     });
     h.on("eventFilename", (ev: RecvEventFilename) => {
       if (ev.clientEventId === EVT_PLAN_ACTIVATED && ev.fileName) { this.emit("planFile", ev.fileName); return; }
@@ -384,8 +394,56 @@ export class MsfsAdapter extends EventEmitter implements SimAdapter {
     h.subscribeToSystemEvent(EVT_CRASHED, "Crashed");
     // Remote control: map each key event once, plus a definition for the camera.
     ALL_EVENTS.forEach((name, i) => h.mapClientEventToSimEvent(EVT_REMOTE_BASE + i, name));
+    // Push-to-talk events (ours, not the sim's), heard only by this client.
+    h.mapClientEventToSimEvent(EVT_PTT_DOWN); h.mapClientEventToSimEvent(EVT_PTT_UP);
+    h.addClientEventToNotificationGroup(GROUP_PTT, EVT_PTT_DOWN, false); h.addClientEventToNotificationGroup(GROUP_PTT, EVT_PTT_UP, false);
+    h.setNotificationGroupPriority(GROUP_PTT, GROUP_PRIORITY_HIGHEST);
+    this.learnMapped = false;
+    this.bindPtt(h);
     h.clearDataDefinition(DEF_CAMERA);
     h.addToDataDefinition(DEF_CAMERA, "CAMERA STATE", "number", SimConnectDataType.INT32);
+  }
+
+  /* ---------- Copilot push-to-talk ---------- */
+  private ptt = "";
+  private learning: NodeJS.Timeout | null = null;
+  private learnMapped = false;
+
+  setPtt(def: string): void { this.ptt = def; if (this.handle) this.bindPtt(this.handle); }
+
+  private bindPtt(h: SimConnectConnection): void {
+    try {
+      h.setInputGroupState(INPUT_PTT, false);
+      h.clearInputGroup(INPUT_PTT);
+      if (!this.ptt) return;
+      h.mapInputEventToClientEvent(INPUT_PTT, this.ptt, EVT_PTT_DOWN, 0, EVT_PTT_UP, 0, false);
+      h.setInputGroupState(INPUT_PTT, true);
+      this.log.info(`Copilot push-to-talk on ${this.ptt}`);
+    } catch (e) { this.log.warn("Couldn't bind push-to-talk", (e as Error).message); }
+  }
+
+  learnPtt(ms: number): string | null {
+    const h = this.handle;
+    if (!h) return "Start a flight in MSFS first: the sim tells the Bridge which button you press.";
+    try {
+      if (!this.learnMapped) {
+        for (let j = 0; j < LEARN_STICKS; j++) for (let b = 0; b < LEARN_BUTTONS; b++) {
+          const id = EVT_LEARN_BASE + j * LEARN_BUTTONS + b;
+          h.mapClientEventToSimEvent(id);
+          h.addClientEventToNotificationGroup(GROUP_PTT, id, false);
+          h.mapInputEventToClientEvent(INPUT_LEARN, `joystick:${j}:button:${b}`, id);
+        }
+        this.learnMapped = true;
+      }
+      h.setInputGroupState(INPUT_LEARN, true);
+    } catch (e) { return (e as Error).message; }
+    if (this.learning) clearTimeout(this.learning);
+    this.learning = setTimeout(() => this.stopLearning(), ms);
+    return null;
+  }
+  private stopLearning(): void {
+    if (this.learning) { clearTimeout(this.learning); this.learning = null; }
+    try { this.handle?.setInputGroupState(INPUT_LEARN, false); } catch { /* disconnected */ }
   }
 
   /** Send remote-control steps. Returns an error message, or null when sent. */

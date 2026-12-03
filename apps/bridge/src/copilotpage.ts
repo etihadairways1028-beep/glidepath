@@ -52,10 +52,27 @@ export function copilotPage(): string {
   form button { padding: 11px 18px; border-radius: 16px; color: #fff; cursor: pointer; font: 700 14px "Segoe UI", Arial, sans-serif;
     border: 1px solid rgba(255,255,255,.55); background: linear-gradient(180deg, rgba(110,165,255,1), rgba(40,100,240,.95)); box-shadow: inset 0 1px 0 rgba(255,255,255,.75), 0 6px 16px rgba(20,70,200,.45); }
   .note { padding: 0 6px 2px; font-size: 12px; color: rgba(255,255,255,.75); }
+  .voice { padding: 10px 12px; }
+  .vrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .vrow + .vrow { margin-top: 8px; }
+  .vlabel { flex: 1; font-size: 13px; color: rgba(255,255,255,.9); }
+  .vlabel b { color: #fff; }
+  .chip { padding: 7px 11px; border-radius: 12px; color: #fff; cursor: pointer; font: 700 12px "Segoe UI", Arial, sans-serif; border: 1px solid rgba(255,255,255,.45);
+    background: linear-gradient(180deg, rgba(255,255,255,.30), rgba(255,255,255,.10)); box-shadow: inset 0 1px 0 rgba(255,255,255,.75); transition: transform .35s cubic-bezier(.3,1.6,.4,1); }
+  .chip:hover { transform: scale(1.14); }
+  .chip.on { background: linear-gradient(180deg, rgba(110,235,160,.85), rgba(30,170,90,.8)); border-color: rgba(200,255,220,.7); }
+  .vstate { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 4px 9px; border-radius: 999px; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.35); }
+  .vstate.listening { background: linear-gradient(180deg, rgba(255,120,120,.95), rgba(220,50,60,.9)); animation: pulse 1s ease-in-out infinite; }
+  .vstate.thinking, .vstate.speaking { background: linear-gradient(180deg, rgba(120,190,255,.8), rgba(60,130,255,.7)); }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 6px rgba(255,80,90,.25); } }
+  #more { display: none; } #more.open { display: block; }
+  #talk { background: linear-gradient(180deg, rgba(255,140,140,.95), rgba(225,60,70,.9)); white-space: nowrap; }
+  #talk.live { transform: scale(1.12); box-shadow: 0 0 0 6px rgba(255,80,90,.3), inset 0 1px 0 rgba(255,255,255,.75); }
+  .err { color: #ffd0d0; font-size: 12.5px; margin-top: 6px; }
 </style></head>
 <body>
   <header class="glass"><div class="brand">Glidepath Copilot <span id="phase">—</span></div><div class="flight" id="flight">Waiting for the sim…</div></header>
-  <div id="chat" class="glass"><div class="empty">Ask me anything about the flight, or tell me what to do: "flaps two", "gear up", "landing lights on", "heading two seven zero".</div></div>
+  <div id="chat" class="glass"><div class="empty">Hold your push-to-talk and speak, or type. Ask me anything about the flight, or tell me what to do: "flaps two", "gear up", "landing lights on", "heading two seven zero".</div></div>
   <div class="pads glass" id="pads">
     <button data-c="gear" data-v="false">Gear up</button><button data-c="gear" data-v="true">Gear down</button>
     <button data-c="flaps.up">Flaps −</button><button data-c="flaps.down">Flaps +</button>
@@ -63,7 +80,16 @@ export function copilotPage(): string {
     <button data-c="lights.strobe" data-t="1" id="st">Strobes</button><button data-c="lights.beacon" data-t="1" id="bc">Beacon</button>
     <button data-c="ap.master" data-t="1" id="ap">Autopilot</button><button data-c="lights.taxi" data-t="1" id="tx">Taxi light</button>
   </div>
-  <form id="f" class="glass"><input id="q" placeholder="Type to your copilot…" autocomplete="off"><button>Send</button></form>
+  <div class="voice glass" id="voice">
+    <div class="vrow"><div class="vlabel">Push-to-talk: <b id="pttl">…</b></div><span class="vstate" id="vs">Ready</span><button class="chip" id="vmore" type="button">Voice ▾</button></div>
+    <div id="more">
+      <div class="vrow"><button class="chip" id="learn" type="button">Set PTT</button><button class="chip" id="mode" type="button">Hold to talk</button><button class="chip" id="clr" type="button">Clear</button></div>
+      <div class="vrow"><button class="chip" id="t-speak" type="button">Voice replies</button><button class="chip" id="t-callouts" type="button">Callouts</button><button class="chip" id="t-headset" type="button">Headset sound</button></div>
+      <div class="vrow"><div class="vlabel">Voice: <b id="vname">Windows default</b></div><button class="chip" id="vnext" type="button">Change voice</button></div>
+    </div>
+    <div class="err" id="verr"></div>
+  </div>
+  <form id="f" class="glass"><button id="talk" type="button">Hold to talk</button><input id="q" placeholder="Type to your copilot…" autocomplete="off"><button>Send</button></form>
   <div class="note" id="note"></div>
 <script>
 (function () {
@@ -117,6 +143,7 @@ export function copilotPage(): string {
   function status() {
     req("GET", "/api/copilot/state", null, function (st, j) {
       if (st !== 200 || !j) return;
+      showVoiceState(j.voice);
       document.getElementById("phase").textContent = PH[j.phase] || "—";
       document.getElementById("flight").textContent = j.line || "Waiting for the sim…";
       state = j.toggles || {};
@@ -124,7 +151,71 @@ export function copilotPage(): string {
       for (var k in map) { var el = document.getElementById(k); if (el) el.className = state[map[k]] ? "on" : ""; }
     });
   }
-  load(); status(); setInterval(load, 4000); setInterval(status, 1500);
+
+  // ---- Push-to-talk and the copilot's voice ----
+  var vset = null, voices = [], seenTurn = -1, learnSince = 0, learnUntil = 0;
+  var VS = { idle: "Ready", listening: "Listening", thinking: "Thinking", speaking: "Talking" };
+  function el(id) { return document.getElementById(id); }
+  function showVoice(j) {
+    if (!j) return; if (j.settings) vset = j.settings; if (j.voices) voices = j.voices;
+    if (j.pttLabel) el("pttl").textContent = j.pttLabel === "Not set" ? "not set (use Hold to talk, or Set PTT)" : j.pttLabel;
+    if (!vset) return;
+    el("mode").textContent = vset.mode === "toggle" ? "Press to talk, press to send" : "Hold to talk";
+    el("t-speak").className = "chip" + (vset.speak ? " on" : ""); el("t-callouts").className = "chip" + (vset.callouts ? " on" : ""); el("t-headset").className = "chip" + (vset.headset ? " on" : "");
+    el("vname").textContent = vset.voiceName || "Windows default (a male English voice if there is one)";
+    if (j.supported === false) el("verr").textContent = "The copilot's voice and push-to-talk need the Bridge on Windows.";
+  }
+  function loadVoice() { req("GET", "/api/copilot/voice", null, function (st, j) { if (st === 200) showVoice(j); }); }
+  function setVoice(patch) { req("POST", "/api/copilot/voice", patch, function (st, j) { if (st === 200) showVoice(j); else el("verr").textContent = j && j.error ? j.error : "Couldn't save that."; }); }
+  el("vmore").onclick = function () { var m = el("more"); m.className = m.className === "open" ? "" : "open"; };
+  el("mode").onclick = function () { if (vset) setVoice({ mode: vset.mode === "toggle" ? "hold" : "toggle" }); };
+  el("clr").onclick = function () { setVoice({ ptt: "" }); };
+  el("t-speak").onclick = function () { if (vset) setVoice({ speak: !vset.speak }); };
+  el("t-callouts").onclick = function () { if (vset) setVoice({ callouts: !vset.callouts }); };
+  el("t-headset").onclick = function () { if (vset) setVoice({ headset: !vset.headset }); };
+  el("vnext").onclick = function () {
+    if (!vset || !voices.length) { el("verr").textContent = "Windows didn't list any voices."; return; }
+    var i = voices.indexOf(vset.voiceName); setVoice({ voiceName: i + 1 >= voices.length ? "" : voices[i + 1] });
+  };
+  el("learn").onclick = function () {
+    el("verr").textContent = "";
+    req("POST", "/api/copilot/learn", {}, function (st, j) {
+      learnSince = Date.now(); learnUntil = learnSince + 10000;
+      el("pttl").textContent = st === 200 ? "press a joystick button now (or Ctrl/Shift/Alt + a key)…" : "press Ctrl/Shift/Alt + a key now…";
+      if (st !== 200 && j && j.error) el("verr").textContent = j.error + " You can still use a key.";
+    });
+  };
+  // A key for push-to-talk, pressed while this panel is focused. It needs a modifier so it doesn't fight the sim's own keys.
+  document.addEventListener("keydown", function (ev) {
+    if (!learnUntil || Date.now() > learnUntil) return;
+    var k = (ev.key || "").toLowerCase(); if (!/^[a-z0-9]$/.test(k)) return;
+    if (!ev.ctrlKey && !ev.shiftKey && !ev.altKey) { el("verr").textContent = "Hold Ctrl, Shift or Alt with the key, so it doesn't clash with the sim's own keys."; return; }
+    ev.preventDefault(); learnUntil = 0;
+    setVoice({ ptt: (ev.shiftKey ? "shift+" : "") + (ev.ctrlKey ? "ctrl+" : "") + (ev.altKey ? "alt+" : "") + k });
+  });
+  var talk = el("talk"), holding = false;
+  function pttSend(down) { req("POST", "/api/copilot/ptt", { down: down }, function (st, j) { if (j && j.error) el("verr").textContent = j.error; }); }
+  talk.onmousedown = function (ev) { ev.preventDefault(); holding = true; talk.className = "live"; pttSend(true); };
+  function release() { if (!holding) return; holding = false; talk.className = ""; pttSend(false); }
+  talk.onmouseup = release; talk.onmouseleave = release;
+  talk.ontouchstart = function (ev) { ev.preventDefault(); talk.onmousedown(ev); }; talk.ontouchend = release;
+  function showVoiceState(v) {
+    if (!v) return;
+    var s = el("vs"); s.textContent = VS[v.state] || "Ready"; s.className = "vstate " + v.state;
+    if (v.error) el("verr").textContent = v.error; else if (v.state === "listening") el("verr").textContent = "";
+    if (learnSince && v.learnedAt && v.learnedAt >= learnSince - 2000) { learnSince = 0; learnUntil = 0; loadVoice(); }
+    if (learnUntil && Date.now() > learnUntil) { learnUntil = 0; learnSince = 0; loadVoice(); }
+    var t = v.turn || { n: 0 };
+    if (seenTurn < 0) { seenTurn = t.n; return; }
+    if (t.n !== seenTurn) {
+      seenTurn = t.n;
+      if (t.heard) add("you", t.heard, "sim");
+      if (t.reply) add("fo", t.reply, "sim");
+      if (t.lastId) last = Math.max(last, t.lastId);
+    }
+  }
+  loadVoice();
+  load(); status(); setInterval(load, 4000); setInterval(status, 700);
 })();
 </script>
 </body></html>`;

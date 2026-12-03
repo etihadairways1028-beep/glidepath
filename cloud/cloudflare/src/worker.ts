@@ -295,11 +295,13 @@ async function route(req: Request, env: Env, ctx?: ExecutionContext): Promise<Re
   }
   // The cockpit panel inside MSFS, through the Bridge (signed in with its PC key): the same copilot
   // conversation and the same Glidepath AI as the pilot's devices.
-  if ((p === "/relay/chat" || p === "/relay/ai") && (req.method === "GET" || req.method === "POST" || req.method === "DELETE")) {
+  if ((p === "/relay/chat" || p === "/relay/ai" || p === "/relay/transcribe") && (req.method === "GET" || req.method === "POST" || req.method === "DELETE")) {
     const key = req.headers.get("x-relay-key") ?? "";
     if (!/^[a-f0-9]{64}$/.test(key)) return fail(401, "This PC isn't signed in.");
     const k = await env.DB.prepare("SELECT user_id FROM relay_keys WHERE key_hash = ?").bind(await sha256(key)).first<{ user_id: string }>();
     if (!k) return fail(401, "This PC isn't signed in.");
+    // Push-to-talk in the cockpit: the Bridge records the captain and sends the audio here.
+    if (p === "/relay/transcribe") { if (req.method !== "POST") return fail(405, "Method not allowed"); const r = await transcribe(env, k.user_id, await req.arrayBuffer()); return json(r.status, r.body); }
     if (p === "/relay/ai" && req.method === "POST") { const r = await aiChat(env, k.user_id, await req.json().catch(() => null)); return json(r.status, r.body); }
     if (req.method === "GET") return json(200, { lines: await chatList(env.DB, k.user_id, Number(url.searchParams.get("after")) || 0) });
     if (req.method === "DELETE") { await chatClear(env.DB, k.user_id); return json(200, { ok: true }); }

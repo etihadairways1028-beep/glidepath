@@ -13,6 +13,10 @@ export interface AdapterEvents {
   sessionEnd: () => void;
   /** The simulator activated a flight plan file (.PLN). */
   planFile: (file: string) => void;
+  /** The copilot's push-to-talk went down (true) or up (false). */
+  ptt: (down: boolean) => void;
+  /** While learning, the first joystick button pressed. */
+  pttLearned: (def: string) => void;
 }
 
 export interface SimAdapter extends EventEmitter {
@@ -21,6 +25,10 @@ export interface SimAdapter extends EventEmitter {
   stop(): Promise<void>;
   /** Remote control: send steps to the simulator. Error message, or null when sent. Absent = not supported. */
   command?(steps: import("../remote.js").Step[]): string | null;
+  /** Bind the copilot's push-to-talk ("" to unbind). Absent = not available (replay). */
+  setPtt?(def: string): void;
+  /** Listen for the next joystick button, for `ms`. Error message, or null when listening. */
+  learnPtt?(ms: number): string | null;
   /** SIDs, STARs and approaches from the sim's navigation data. Absent = not available (replay). */
   procedures?(icao: string): Promise<import("../procedures.js").AirportProcedures>;
   approachPaths?(icao: string): Promise<import("../procedures.js").ApproachPath[]>;
