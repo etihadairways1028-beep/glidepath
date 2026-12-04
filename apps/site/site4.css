@@ -579,3 +579,12 @@ html[data-theme="light"] .g4 .ap-hint { color: rgba(20,30,50,.7); }
     transition: scale .35s cubic-bezier(.3,1.6,.4,1);
   }
 }
+
+/* ---------- Only on Glidepath: four glass cards ---------- */
+.g4 .only-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+.g4 .only-card { padding: 28px 28px 26px; border-radius: 24px; background: rgba(255,255,255,.58); border: 1px solid rgba(255,255,255,.7);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 18px 40px rgba(20,40,90,.12); -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); }
+.g4 .only-card h3 { margin: 6px 0 10px; font-size: 22px; line-height: 1.2; letter-spacing: -.01em; }
+.g4 .only-card p:not(.step) { margin: 0; color: var(--ink-2); font-size: 15.5px; line-height: 1.6; }
+@media (max-width: 860px) { .g4 .only-grid { grid-template-columns: 1fr; } .g4 .only-card { padding: 22px; } }
+:root[data-theme="dark"] .g4 .only-card { background: rgba(20,26,40,.6); border-color: rgba(255,255,255,.1); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 18px 40px rgba(0,0,0,.3); }

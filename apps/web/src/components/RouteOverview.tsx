@@ -92,7 +92,7 @@ export function MapRoutePanel({ plan, nextFix, onPick, onClose, onFit, onLines, 
         <button className="btn small" aria-label="Close" onClick={onClose}><span style={{ width: 16, height: 16 }}>{Icon.close()}</span></button>
       </div>
       <div className="seg mr-tabs" role="tablist" aria-label="Flight plan view">
-        <button role="tab" aria-selected={tab === "setup"} className={tab === "setup" ? "on" : ""} onClick={() => pick("setup")}>Runways and procedures</button>
+        <button role="tab" aria-selected={tab === "setup"} className={tab === "setup" ? "on" : ""} onClick={() => pick("setup")}><span className="t-long">Runways and procedures</span><span className="t-short">Procedures</span></button>
         <button role="tab" aria-selected={tab === "fixes"} className={tab === "fixes" ? "on" : ""} onClick={() => pick("fixes")}>Waypoints</button>
       </div>
       {tab === "setup" ? <FlightSetup plan={plan} onLines={onLines} onFocus={onFocus} onFit={onFitBox} onWaypoints={() => pick("fixes")} /> : (<>

@@ -10,6 +10,17 @@ import { MapView } from "../components/MapView";
 import { fmt, useLive } from "../data/derive";
 import { useApp } from "../data/store";
 
+/** Airports you've opened lately (this device). */
+const RECENT = "glidepath.recentAirports";
+function recentAirports(): string[] { try { const v = JSON.parse(localStorage.getItem(RECENT) ?? "[]"); return Array.isArray(v) ? v.filter((x) => typeof x === "string").slice(0, 8) : []; } catch { return []; } }
+function rememberAirport(code: string) { try { localStorage.setItem(RECENT, JSON.stringify([code, ...recentAirports().filter((c) => c !== code)].slice(0, 8))); } catch { /* private mode */ } }
+/** Big hubs to start from when you haven't searched yet. */
+const POPULAR: Array<[string, string, string]> = [
+  ["OMDB", "DXB", "Dubai"], ["EGLL", "LHR", "London Heathrow"], ["KJFK", "JFK", "New York JFK"], ["LFPG", "CDG", "Paris Charles de Gaulle"],
+  ["EHAM", "AMS", "Amsterdam"], ["EDDF", "FRA", "Frankfurt"], ["OTHH", "DOH", "Doha"], ["LTFM", "IST", "Istanbul"],
+  ["WSSS", "SIN", "Singapore"], ["VHHH", "HKG", "Hong Kong"], ["RJTT", "HND", "Tokyo Haneda"], ["KLAX", "LAX", "Los Angeles"],
+];
+
 export function Airports() {
   const L = useLive();
   const [q, setQ] = useState("");
@@ -18,6 +29,7 @@ export function Airports() {
     const t = setTimeout(() => { if (q.trim().length >= 2) searchAirports(q).then(setRes).catch(() => setRes([])); else setRes([]); }, 150);
     return () => clearTimeout(t);
   }, [q]);
+  const [recent] = useState(recentAirports);
   const quick = [L.flight?.departureIcao ?? L.plan?.origin.icao, L.flight?.arrivalIcao ?? L.plan?.destination.icao].filter((x): x is string => !!x);
   return (
     <div className="stack">
@@ -43,6 +55,22 @@ export function Airports() {
         )}
         {q.trim().length >= 2 && res.length === 0 && <p className="muted" style={{ marginBottom: 0 }}>No airport found for “{q}”.</p>}
       </section>
+      {!q && recent.length > 0 && (
+        <section className="glass pad">
+          <h2 className="h2" style={{ marginTop: 0 }}>Recently opened</h2>
+          <div className="row wrap">{recent.map((c) => <a key={c} className="chip" href={`#/airports/${c}`}>{c}</a>)}</div>
+        </section>
+      )}
+      {!q && (
+        <section className="glass pad">
+          <h2 className="h2" style={{ marginTop: 0 }}>Popular hubs</h2>
+          <div className="apt-pop">
+            {POPULAR.map(([icao, iata, city]) => (
+              <a key={icao} className="apt-pop-i" href={`#/airports/${icao}`}><b className="data">{icao}</b><span className="faint data">{iata}</span><span>{city}</span></a>
+            ))}
+          </div>
+        </section>
+      )}
       <p className="faint" style={{ fontSize: 12.5 }}>Airport, runway and frequency data: OurAirports (public domain). Without a Bridge, search covers large and medium airports; with one, every airport.</p>
     </div>
   );
@@ -51,7 +79,7 @@ export function Airports() {
 export function AirportPage({ code }: { code: string }) {
   const mode = useApp((s) => s.mode);
   const [apt, setApt] = useState<AirportDetail | null | undefined>(undefined);
-  useEffect(() => { setApt(undefined); airportDetail(code).then(setApt).catch(() => setApt(null)); }, [code, mode]);
+  useEffect(() => { setApt(undefined); airportDetail(code).then((d) => { setApt(d); if (d) rememberAirport(d.code); }).catch(() => setApt(null)); }, [code, mode]);
   const bridge = mode === "bridge";
   const metar = usePoll(bridge ? () => getMetar([code]) : null, 300_000, [code, bridge]);
   const taf = usePoll(bridge ? () => getTaf([code]) : null, 600_000, [code, bridge]);

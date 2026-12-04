@@ -1,0 +1,83 @@
+/* ============================================================================
+   Polish pass (December 2026): readability and layout fixes from a screen-by-screen
+   audit on desktop and phone. Loads last, so these win over the older layers.
+   Nothing here hides a feature; it moves, sizes or recolours.
+   ============================================================================ */
+
+/* ---------- Glideslope messages: never on top of a header, the flight card or the route panel ---------- */
+/* Wide screens: a small card at the top centre, between the search pill and the clock. */
+html body .gs-stack {
+  top: calc(12px + env(safe-area-inset-top)) !important; bottom: auto !important;
+  left: 50% !important; right: auto !important; transform: translateX(-50%) !important;
+  width: min(380px, calc(100vw - 32px)) !important; flex-direction: column !important;
+}
+/* Phones and tablets: a slim card just above the tab bar, where nothing important sits. */
+@media (max-width: 1100px) {
+  html body .gs-stack { top: auto !important; bottom: calc(94px + env(safe-area-inset-bottom)) !important; width: min(460px, calc(100vw - 24px)) !important; }
+  html body .gs-msg { padding: 8px 14px 9px !important; border-radius: 18px !important; }
+  html body .gs-msg .gs-from { display: none; }
+  html body .gs-msg .gs-title { font-size: 14.5px; line-height: 1.25; }
+  html body .gs-msg .gs-body { font-size: 12.5px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+/* On the map's phone layout the bottom-left holds the legend: lift the message clear of it. */
+@media (max-width: 700px) { html body:has(.map-tools) .gs-stack { bottom: calc(150px + env(safe-area-inset-bottom)) !important; } }
+
+/* ---------- Map ---------- */
+/* Tool buttons: solid, dark icons on the light glass (they were pale blue and hard to see). */
+:root:not([data-theme="dark"]) .map-tools .btn,
+:root:not([data-theme="dark"]) .map-tools .btn svg { color: #0d2350 !important; opacity: 1 !important; }
+:root:not([data-theme="dark"]) .map-tools .btn.on,
+:root:not([data-theme="dark"]) .map-tools .btn[aria-pressed="true"] { color: #fff !important; }
+:root:not([data-theme="dark"]) .map-tools .btn.on svg,
+:root:not([data-theme="dark"]) .map-tools .btn[aria-pressed="true"] svg { color: #fff !important; }
+.map-tools .btn svg { stroke-width: 2.2; }
+
+/* "Next fix" chip in the flight card: written for a dark card; on the light glass it was white on white. */
+:root:not([data-theme="dark"]) .hud-next { background: rgba(160, 40, 200, .1) !important; box-shadow: inset 0 0 0 1px rgba(160, 40, 200, .18); }
+:root:not([data-theme="dark"]) .hud-next > span:first-child { color: #8a1fb0 !important; }
+:root:not([data-theme="dark"]) .hud-next b { color: #1a0f2e !important; }
+:root:not([data-theme="dark"]) .hud-next span:last-child { color: rgba(20, 18, 40, .72) !important; }
+
+/* Phone map: the altitude legend sat under the Glidepath pill and the credits. Stack it above them. */
+@media (max-width: 700px) {
+  html body .trail-key { bottom: calc(150px + env(safe-area-inset-bottom)) !important; left: 12px !important; padding: 5px 8px 4px !important; }
+  html body .trail-key .tk-l { font-size: 9.5px; }
+}
+
+/* Flight-plan tabs: one row on phones ("Procedures | Waypoints"). */
+.mr-tabs .t-short { display: none; }
+@media (max-width: 700px) {
+  .mr-tabs { flex-direction: row !important; flex-wrap: nowrap !important; }
+  .mr-tabs > button { flex: 1 1 0 !important; white-space: nowrap; }
+  .mr-tabs .t-long { display: none; }
+  .mr-tabs .t-short { display: inline; }
+}
+
+/* ---------- Readable blue on light glass ---------- */
+/* System blue (#0A84FF) on pale sky glass is too light for text. A deeper blue reads clearly
+   and still looks like iOS. Dark mode keeps the bright blue. */
+:root:not([data-theme="dark"]) { --ds-accent: #0062E0; --a-blue: #0062E0; --accent: #0062E0; }
+:root:not([data-theme="dark"]) .btn:not(.primary):not(.danger):disabled,
+:root:not([data-theme="dark"]) button:disabled { opacity: .6 !important; }
+/* Small status words in caps ("CRUISING", "TAXIING OUT") on the flight cards. */
+:root:not([data-theme="dark"]) .lc-phase { color: #0052bd !important; }
+:root:not([data-theme="dark"]) .lc-phase.ph-climb, :root:not([data-theme="dark"]) .lc-phase.ph-takeoff { color: #006b8f !important; }
+:root:not([data-theme="dark"]) .lc-phase.ph-descent, :root:not([data-theme="dark"]) .lc-phase.ph-approach { color: #6a2fc0 !important; }
+:root:not([data-theme="dark"]) .lc-phase.ph-landing, :root:not([data-theme="dark"]) .lc-phase.ph-taxi_in, :root:not([data-theme="dark"]) .lc-phase.ph-arrived { color: #12813a !important; }
+
+/* ---------- Tab bar on phones: seven tabs that don't run into each other ---------- */
+@media (max-width: 430px) {
+  html body .tabbar .tab { flex: 1 1 0 !important; min-width: 0 !important; padding-left: 0 !important; padding-right: 0 !important; font-size: 10px !important; letter-spacing: -.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+/* ---------- Weather: the radar key's words ran together ---------- */
+html body .rk-l { width: auto !important; gap: 12px; justify-content: flex-start !important; }
+
+/* ---------- Airports: popular hubs to start from ---------- */
+.apt-pop { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.apt-pop-i { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; padding: 10px 12px; border-radius: 14px; text-decoration: none; color: inherit;
+  background: rgba(255,255,255,.35); box-shadow: inset 0 0 0 1px rgba(255,255,255,.45); transition: transform .3s cubic-bezier(.3,1.6,.4,1), background .2s; }
+.apt-pop-i b { font-size: 15px; } .apt-pop-i span:nth-child(2) { align-self: center; font-size: 12px; }
+.apt-pop-i span:last-child { grid-column: 1 / -1; font-size: 13px; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.apt-pop-i:hover { background: rgba(255,255,255,.55); }
+:root[data-theme="dark"] .apt-pop-i { background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }

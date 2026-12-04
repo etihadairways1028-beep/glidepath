@@ -9,6 +9,7 @@ import "./glass.css";
 import "./apple.css";
 import "./system.css";
 import "./v2.css";
+import "./polish.css";
 import { installHover, installPop, installRipple } from "./hover";
 import { startFuelWatch } from "./data/fuelReceipt";
 installHover();

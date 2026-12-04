@@ -340,8 +340,9 @@ export function MapView({ trail, plan, aircraft, airports = [], traffic = [], at
     m.addLayer({ id: "sel-flown-glow", type: "line", source: "sel-flown", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": light ? "rgba(255,255,255,.95)" : "rgba(0,0,0,.55)", "line-width": 7.5 } });
     m.addLayer({ id: "sel-flown", type: "line", source: "sel-flown", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#6C5CFF", "line-width": 4 } });
     m.addLayer({ id: "sel-at", type: "circle", source: "sel-at", paint: { "circle-radius": 17, "circle-color": "rgba(255,214,10,0.18)", "circle-stroke-color": "#FFD60A", "circle-stroke-width": 2 } });
-    m.addLayer({ id: "traffic-label", type: "symbol", source: "traffic", minzoom: 6.2, layout: { "text-field": ["get", "cs"], "text-font": ["Noto Sans Bold"], "text-size": 10.5, "text-offset": [0, 1.35], "text-anchor": "top", "text-optional": true }, paint: { "text-color": light ? "#1C1C1E" : "#EAF0FA", "text-halo-color": light ? "rgba(255,255,255,.95)" : "rgba(5,8,14,.85)", "text-halo-width": 1.4 } });
-    m.addLayer({ id: "traffic", type: "symbol", source: "traffic", layout: { "icon-image": ["concat", "traffic-", ["get", "net"]], "icon-rotate": ["get", "hdg"], "icon-rotation-alignment": "map", "icon-allow-overlap": true, "icon-size": ["interpolate", ["linear"], ["zoom"], 2, 0.55, 9, 1] }, paint: { "icon-opacity": 0.95 } });
+    m.addLayer({ id: "traffic-label", type: "symbol", source: "traffic", minzoom: 6.2, layout: { "text-field": ["get", "cs"], "text-font": ["Noto Sans Bold"], "text-size": 10.5, "text-offset": [0, 1.35], "text-anchor": "top", "text-optional": true }, paint: { "text-color": light ? "#1C1C1E" : "#EAF0FA", "text-halo-color": light ? "rgba(255,255,255,.95)" : "rgba(5,8,14,.85)", "text-halo-width": 1.4, "text-opacity": ["step", ["zoom"], ["case", ["get", "gnd"], 0, 1], 13.5, 1] } });
+    // Aircraft on the ground pile up at big airports: hidden from afar, faint and small until you're close to the airport.
+    m.addLayer({ id: "traffic", type: "symbol", source: "traffic", layout: { "icon-image": ["concat", "traffic-", ["get", "net"]], "icon-rotate": ["get", "hdg"], "icon-rotation-alignment": "map", "icon-allow-overlap": true, "icon-size": ["interpolate", ["linear"], ["zoom"], 2, ["case", ["get", "gnd"], 0.4, 0.55], 9, ["case", ["get", "gnd"], 0.6, 1], 14, 1] }, paint: { "icon-opacity": ["step", ["zoom"], ["case", ["get", "gnd"], 0, 0.95], 10.5, ["case", ["get", "gnd"], 0.55, 0.95], 13, 0.95] } });
     // Taxiway signs: black letters on a yellow board, like the real ones.
     if (!m.hasImage("gp-sign")) {
       const c = document.createElement("canvas"); c.width = 48; c.height = 48; const g = c.getContext("2d")!;
@@ -645,7 +646,7 @@ export function MapView({ trail, plan, aircraft, airports = [], traffic = [], at
     if (!m || !ready) return;
     const fc = {
       type: "FeatureCollection" as const,
-      features: traffic.map((p) => ({ type: "Feature" as const, properties: { hdg: p.hdg, net: p.network, cs: p.callsign, raw: JSON.stringify(p) }, geometry: { type: "Point" as const, coordinates: [p.lon, p.lat] } })),
+      features: traffic.map((p) => ({ type: "Feature" as const, properties: { hdg: p.hdg, net: p.network, cs: p.callsign, gnd: p.gsKt < 45 && p.altFt < 15000, raw: JSON.stringify(p) }, geometry: { type: "Point" as const, coordinates: [p.lon, p.lat] } })),
     };
     data.current.traffic = fc;
     (m.getSource("traffic") as GeoJSONSource | undefined)?.setData(fc);
