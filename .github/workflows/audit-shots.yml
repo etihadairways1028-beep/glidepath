@@ -1,0 +1,22 @@
+# The live site and app on desktop and phone with real map tiles, for design review.
+name: Audit screenshots
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: mkdir -p /tmp/pp && cd /tmp/pp && npm init -y >/dev/null && npm i puppeteer-core@23
+      - run: cp .github/scripts/audit-shots.mjs /tmp/pp/ && cd /tmp/pp && node audit-shots.mjs
+        env: { CHROME: /usr/bin/google-chrome }
+      - name: Push the pictures to the audit-shots branch
+        run: |
+          cd /tmp/pp/shots && git init -q -b audit-shots && git add -A
+          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -qm "Audit screenshots"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" audit-shots
