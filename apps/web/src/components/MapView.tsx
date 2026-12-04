@@ -10,6 +10,7 @@
  *  Own aircraft and airport labels are HTML markers, so they never depend on remote fonts.
  */
 import type { RunwayLine } from "./FlightSetup";
+import { useChoice } from "./Procedures";
 import { useEffect, useRef, useState } from "react";
 import { holdShape, type Hold } from "../data/hold";
 import { planeExtrusion, planeScale } from "./plane3d";
@@ -206,6 +207,10 @@ function labelBox(light: boolean): ImageData {
 }
 
 export function MapView({ trail, plan, aircraft, airports = [], traffic = [], atc = [], metars = [], radarTiles = null, centres = [], radarFrames = null, radarIndex = 0, radarOpacity = 0.7, onSelectAtc, onSelectMetar, onView, follow, center, zoom: startZoom, threeD = false, lite = false, stands = [], simLayout = null, agl = null, onGround = false, onSelectTraffic, onUserMove, interactive = true, history, selTrack, flyTo, holds = [], onSelectFix, nextFix = null, fitRoute = 0, runwayLines = [], fitBox = null }: MapViewProps) {
+  // Your SID/STAR picks: the plan's line shows only while it's the one you're flying.
+  const pick = useChoice(plan?.origin.icao ?? null, plan?.destination.icao ?? null);
+  const showSid = !!plan?.sid && (pick.sid === undefined || pick.sid === plan.sid);
+  const showStar = !!plan?.star && (pick.star === undefined || pick.star === plan.star);
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<MLMap | null>(null);
   const [ready, setReady] = useState(false);
@@ -557,8 +562,8 @@ export function MapView({ trail, plan, aircraft, airports = [], traffic = [], at
     (m.getSource("fixes") as GeoJSONSource | undefined)?.setData(fx);
     // SID from the origin through its fixes; STAR through its fixes to the destination.
     const feats: Array<{ type: "Feature"; properties: { kind: string; name: string }; geometry: { type: "LineString"; coordinates: number[][] } }> = [];
-    if (plan?.sid) { const c = [[plan.origin.lon, plan.origin.lat], ...plan.fixes.filter((f) => f.proc === "sid").map((f) => [f.lon, f.lat])]; if (c.length > 1) feats.push({ type: "Feature", properties: { kind: "sid", name: plan.sid }, geometry: { type: "LineString", coordinates: c } }); }
-    if (plan?.star) { const c = [...plan.fixes.filter((f) => f.proc === "star").map((f) => [f.lon, f.lat]), [plan.destination.lon, plan.destination.lat]]; if (c.length > 1) feats.push({ type: "Feature", properties: { kind: "star", name: plan.star }, geometry: { type: "LineString", coordinates: c } }); }
+    if (plan?.sid && showSid) { const c = [[plan.origin.lon, plan.origin.lat], ...plan.fixes.filter((f) => f.proc === "sid").map((f) => [f.lon, f.lat])]; if (c.length > 1) feats.push({ type: "Feature", properties: { kind: "sid", name: plan.sid }, geometry: { type: "LineString", coordinates: c } }); }
+    if (plan?.star && showStar) { const c = [...plan.fixes.filter((f) => f.proc === "star").map((f) => [f.lon, f.lat]), [plan.destination.lon, plan.destination.lat]]; if (c.length > 1) feats.push({ type: "Feature", properties: { kind: "star", name: plan.star }, geometry: { type: "LineString", coordinates: c } }); }
     data.current.procs = { type: "FeatureCollection", features: feats };
     (m.getSource("procs") as GeoJSONSource | undefined)?.setData(data.current.procs as never);
     if (!fitted.current && route.length > 1 && !aircraft) {
@@ -566,7 +571,7 @@ export function MapView({ trail, plan, aircraft, airports = [], traffic = [], at
       const b = (route as Array<[number, number]>).reduce((bb, p) => bb.extend(p), new maplibregl.LngLatBounds(route[0] as [number, number], route[0] as [number, number]));
       m.fitBounds(b, { padding: 60, duration: 0, maxZoom: 9 });
     }
-  }, [ready, plan]);
+  }, [ready, plan, showSid, showStar]);
 
   // Zoom buttons on the map screen.
   useEffect(() => {

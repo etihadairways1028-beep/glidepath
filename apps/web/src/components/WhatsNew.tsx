@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 import { Icon } from "./ui";
 
-export const APP_VERSION = "1.14.1";
+export const APP_VERSION = "1.14.2";
 /** What people call this release. The number above is the build that updates follow. */
 export const LAUNCH_NAME = "1.0";
 export const versionLabel = (v: string) => (v === "1.7.0" ? `${LAUNCH_NAME} · launch` : v);
@@ -15,6 +15,7 @@ const KEY = "glidepath.seenVersion";
 export type WnIcon = "map" | "flight" | "remote" | "book" | "gear" | "spark" | "download" | "search" | "tower" | "cloud" | "layers" | "target" | "headset";
 export interface WnItem { v: string; ic: WnIcon; t: string; d: string }
 export const WHATS_NEW: WnItem[] = [
+  { v: "1.14.2", ic: "map", t: "Pick SIDs and STARs without the sim", d: "With the sim closed you can still choose: your SimBrief plan's SID and STAR are offered straight away, or type any procedure or approach from your chart. The map now follows your pick: change or remove the SID or STAR and the plan's line goes with it. The full lists, drawn on the map, still come from the sim through your Bridge and stay after that." },
   { v: "1.14.0", ic: "headset", t: "Your copilot has hands", d: "Say or type \"flaps two\", \"gear up\", \"parking brake set\", \"landing lights on\", \"heading two seven zero\": he does it and tells you when it's done. In a checklist say \"you do it\". He now calls V1 and rotate from your Performance numbers, and \"Like a real FO\" (Copilot → settings) has him raise the gear on positive rate and handle the lights at 10,000 ft and after landing. Needs Bridge 1.9.0." },
   { v: "1.14.0", ic: "spark", t: "One conversation, everywhere", d: "Signed in, your Copilot chat is the same on your iPad, phone and PC, and in the new Glidepath Copilot panel inside MSFS." },
   { v: "1.13.1", ic: "remote", t: "Live screen, straight from the Bridge", d: "Remote now shows the simulator window live with nothing else open on the PC: the Bridge captures the MSFS window itself and sends it to your iPad, on the same Wi-Fi or from anywhere, only while the Bridge is running. Just the sim window, never your desktop. Needs Bridge 1.8.3." },

@@ -184,6 +184,31 @@ function planTrans(p: { transitions: string[] }, plan: FlightPlan | null): strin
   return p.transitions.find((t) => ids.has(t));
 }
 
+/** Without the sim's list: your SimBrief plan's procedure, or type one from your chart. */
+function ManualProc({ kind, planName, cur, note, retry, onPick }: { kind: "sid" | "star" | "app"; planName: string | null | undefined; cur: string | null; note: string | null; retry: ReactNode; onPick: (name: string) => void }) {
+  const [txt, setTxt] = useState("");
+  const word = kind === "sid" ? "SID" : kind === "star" ? "STAR" : "approach";
+  const ok = kind === "app" ? /^[A-Z0-9][A-Z0-9 .-]{1,14}$/ : /^[A-Z0-9]{2,8}$/;
+  const name = txt.trim().toUpperCase().replace(/\s+/g, " ");
+  return (
+    <>
+      {planName && (
+        <div className={`fs-row${planName === cur ? " cur" : ""}`}>
+          <span className="fs-rwid">{planName}</span>
+          <span className="fs-rmid"><span className="fs-sub">From your SimBrief plan · drawn on the map</span></span>
+          {planName === cur ? <span className="fs-in">Selected</span> : <button className="btn small primary" onClick={() => onPick(planName)}>Select</button>}
+        </div>
+      )}
+      <form className="fs-manual" onSubmit={(e) => { e.preventDefault(); if (ok.test(name)) { onPick(name); setTxt(""); } }}>
+        <input value={txt} onChange={(e) => setTxt(e.target.value)} placeholder={kind === "sid" ? "Type a SID, e.g. BPK7G" : kind === "star" ? "Type a STAR, e.g. OTBED1X" : "Type an approach, e.g. ILS 27L"} aria-label={`Type a ${word} from your chart`} autoCapitalize="characters" autoComplete="off" />
+        <button className="btn small primary" type="submit" disabled={!ok.test(name)}>Use</button>
+      </form>
+      <p className="fs-note">{kind === "app" ? "Type it from your chart. The map draws the runway's final approach course." : `Type it from your chart. The map draws the ${word} from your SimBrief plan; another ${word} shows by name only.`} The full list, drawn on the map, comes when your Bridge is connected with the sim running, and stays after that.{note && !/^SIDs, STARs and approaches come from/.test(note) ? ` ${note}` : ""}</p>
+      {retry}
+    </>
+  );
+}
+
 interface Confirm { title: string; text: string; ok: () => void }
 
 export function FlightSetup({ plan, onLines, onFocus, onFit, onWaypoints }: {
@@ -336,7 +361,7 @@ export function FlightSetup({ plan, onLines, onFocus, onFit, onWaypoints }: {
   const retryBtn = (s: typeof P) => (s.err || !s.data) && live && !s.loading ? <button className="btn small" onClick={() => { s.retry(); setPathTry((x) => x + 1); }}>Try again</button> : null;
   const count = (s: typeof P, n: number | undefined, word: string, v: View, tone: string) => (
     <div className={`fs-avail t-${tone}`}>
-      {n ? <><b className="fs-n">{n}</b><span>{n === 1 ? ({ Departures: "Departure", Arrivals: "Arrival", Approaches: "Approach" } as Record<string, string>)[word] ?? word : word} available</span></> : <span className="faint">{s.loading ? "Reading from the sim…" : live && !s.err ? `No ${word.toLowerCase()} found` : `${word} come from the sim`}</span>}
+      {n ? <><b className="fs-n">{n}</b><span>{n === 1 ? ({ Departures: "Departure", Arrivals: "Arrival", Approaches: "Approach" } as Record<string, string>)[word] ?? word : word} available</span></> : <span className="faint">{s.loading ? "Reading from the sim…" : live && !s.err ? `No ${word.toLowerCase()} found` : (word === "Approaches" ? "Type one from your chart" : "Pick from your plan or type one")}</span>}
       <button className="btn small" onClick={() => open(v)}>Select</button>
     </div>
   );
@@ -371,7 +396,7 @@ export function FlightSetup({ plan, onLines, onFocus, onFit, onWaypoints }: {
       const rw = view === "sid" ? depRwy : arrRwy, curName = view === "sid" ? sid : star;
       const mine = list.filter((p) => serves(p, rw)), other = list.filter((p) => !serves(p, rw));
       const row = (p: Proc) => <ProcRow key={p.name} p={p} cur={p.name === curName} curTrans={view === "sid" ? ch.sidTrans : ch.starTrans} plan={plan} tone={view} onAdd={(t) => (view === "sid" ? pickSid(p, t) : pickStar(p, t))} />;
-      body = !list.length ? <><p className="fs-note">{why(S) ?? "No procedures."}</p>{retryBtn(S)}</> : (
+      body = !list.length ? <ManualProc kind={view} planName={view === "sid" ? plan.sid : plan.star} cur={curName} note={why(S)} retry={retryBtn(S)} onPick={(name) => { set(view === "sid" ? { sid: name, sidTrans: undefined } : { star: name, starTrans: undefined }); open("main"); }} /> : (
         <>
           {curName && <button className="btn small fs-none" onClick={() => { set(view === "sid" ? { sid: "", sidTrans: undefined } : { star: "", starTrans: undefined }); open("main"); }}>Remove {curName}{view === "sid" ? " (fly vectors)" : ""}</button>}
           {mine.length > 0 && <div className="fs-gh">{rw ? `${view === "sid" ? "From" : "To"} runway ${rw}` : "All"}<span>{mine.length}</span></div>}
@@ -387,8 +412,7 @@ export function FlightSetup({ plan, onLines, onFocus, onFit, onWaypoints }: {
       const order = [...byRw.keys()].sort((x, y) => (x === arrRwy ? -1 : y === arrRwy ? 1 : x.localeCompare(y)));
       body = !apps.length ? (
         <>
-          <p className="fs-note">{why(Q) ?? "No approaches."}</p>
-          {retryBtn(Q)}
+          <ManualProc kind="app" planName={null} cur={approach} note={why(Q)} retry={retryBtn(Q)} onPick={(name) => { const rw = /(\d{2}[LRC]?)\b/.exec(name)?.[1]; set({ approach: name, appTrans: undefined, ...(rw && endOf(D.airport, rw) ? { arrRunway: rw } : {}) }); open("main"); }} />
           {endsOf(D.airport).length > 0 && <p className="fs-note">You can still choose the landing runway; the map shows its final approach course.</p>}
           {endsOf(D.airport).length > 0 && <button className="btn small" onClick={() => setView("arr-rwy")}>Choose landing runway</button>}
         </>

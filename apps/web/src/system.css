@@ -728,3 +728,7 @@ li.done .ms-txt b { text-decoration: line-through; text-decoration-color: rgba(1
 .ms-wk { justify-items: center; }
 .ms-wbar { width: min(26px, 100%); background: rgba(127,127,127,.1); }
 .ms-wk:last-child .ms-wbar { box-shadow: 0 0 0 1.5px rgba(100,181,255,.6); }
+/* Picking a SID, STAR or approach without the sim's list: type it from the chart. */
+.fs-manual { display: flex; gap: 8px; margin: 10px 0 8px; }
+.fs-manual input { flex: 1; min-width: 0; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--ds-line); background: var(--ds-ctl); color: var(--ds-ink); font: inherit; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; }
+.fs-manual input::placeholder { text-transform: none; font-weight: 400; letter-spacing: 0; }
