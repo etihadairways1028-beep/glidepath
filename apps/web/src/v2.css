@@ -837,11 +837,12 @@ html:root[data-theme="light"] .sup-topic .ic { color: #1d4ed8; background: linea
 .dg-foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; }
 @media (max-width: 700px) { .demo-guide { top: auto; bottom: 96px; right: 10px; left: 10px; width: auto; } .demo-guide .dg-list { max-height: 34vh; overflow: auto; } }
 
-/* Hover grow without the script (an old cached copy, or before it loads): buttons still grow 30%.
+/* Hover grow without the script (an old cached copy, or before it loads): buttons grow a little (8%) in the app;
+   the website's big 30% grow is in its own stylesheet.
    When hoverpop.js runs it marks <html data-hoverpop> and does the full animation instead. */
 @media (any-hover: hover) {
   html:not([data-hoverpop]) :is(.btn, .chip, .chip-btn, .seg button, .tabbar .tab, .more-tile, .theme-btn, .ts-chip, .ap-tab, .nav .signin, .cta a, .launch-app, .try-start):not([disabled]):hover {
-    scale: 1.3; position: relative; z-index: 5;
+    scale: 1.08; position: relative; z-index: 5;
   }
   html:not([data-hoverpop]) :is(.btn, .chip, .chip-btn, .seg button, .tabbar .tab, .more-tile, .theme-btn, .ts-chip, .ap-tab, .nav .signin, .cta a, .launch-app, .try-start) {
     transition: scale .35s cubic-bezier(.3,1.6,.4,1);

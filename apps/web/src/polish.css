@@ -85,3 +85,8 @@ html body .rk-l { width: auto !important; gap: 12px; justify-content: flex-start
 .apt-pop-i span:last-child { grid-column: 1 / -1; font-size: 13px; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .apt-pop-i:hover { background: rgba(255,255,255,.55); }
 :root[data-theme="dark"] .apt-pop-i { background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+
+/* With the flight plan open on a wide screen, messages fit in the gap between the flight card and the panel. */
+@media (min-width: 1101px) {
+  html body:has(.map-route) .gs-stack { left: calc(50% - 46px) !important; width: clamp(240px, calc(100vw - 900px), 380px) !important; }
+}

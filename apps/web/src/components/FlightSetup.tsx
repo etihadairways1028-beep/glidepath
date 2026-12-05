@@ -15,6 +15,7 @@ import { useSettings } from "../data/store";
 import { useApp } from "../data/store";
 import { activeBridge } from "../data/bridge";
 import { loadChoice, navCached, navKeep, saveChoice, useChoice, useProcs, type ProcChoice } from "./Procedures";
+import { useSidStar, type SidStar } from "./ProcChart";
 
 type End = AirportDetail["runways"][number]["ends"][number];
 type Proc = { name: string; runways: string[]; transitions: string[] };
@@ -26,9 +27,11 @@ type View = "main" | "dep-rwy" | "sid" | "arr-rwy" | "star" | "app";
 
 /** A line drawn on the map for a runway: its final approach course, or its departure direction. */
 export interface RunwayLine {
-  id: string; kind: "app" | "dep"; state: "preview" | "hot" | "set"; label: string; coords: Array<[number, number]>;
+  id: string; kind: "app" | "dep" | "arr"; state: "preview" | "hot" | "set" | "dim"; label: string; coords: Array<[number, number]>;
   /** Draw the label as a box at the line's start (approach paths), not along it. */
   box?: boolean;
+  /** ...at its end instead (SIDs, which all start at the runway). */
+  boxEnd?: boolean;
   /** Fixes to mark along the line, with their altitude restriction. */
   fixes?: Array<{ ident: string; lat: number; lon: number; alt: string }>;
 }
@@ -83,6 +86,20 @@ function pathCoords(p: APath, trans: string | null | undefined, lead?: [number, 
   if (lead && coords[0] && (Math.abs(lead[0] - coords[0][0]) > 1e-4 || Math.abs(lead[1] - coords[0][1]) > 1e-4)) coords.unshift(lead);
   return { coords, fixes: fx };
 }
+
+/** A SID or STAR as a line: runway, common part, then the en-route transition for a SID; the other way round for a STAR. */
+function ssCoords(pp: SidStar, rw: string | null, trans: string | null | undefined): { coords: Array<[number, number]>; fixes: PathFix[] } {
+  const rl = (rw ? pp.runways.find((r) => r.runway === rw) : null) ?? pp.runways.find((r) => !r.runway) ?? pp.runways[0];
+  const en = trans ? pp.enroute.find((e) => e.name === trans) : null;
+  const parts = (pp.kind === "sid" ? [rl?.legs ?? [], pp.common, en?.legs ?? []] : [en?.legs ?? [], pp.common, rl?.legs ?? []]) as PathFix[][];
+  const fx: PathFix[] = [];
+  for (const part of parts) for (const f of part) {
+    if (!Number.isFinite(f.lat) || !Number.isFinite(f.lon) || (f.lat === 0 && f.lon === 0)) continue;
+    if (!fx.length || fx[fx.length - 1]!.ident !== f.ident) fx.push(f);
+  }
+  return { coords: fx.map(ll), fixes: fx };
+}
+const ssServes = (p: SidStar, rw: string | null) => !rw || !p.runways.length || p.runways.some((r) => !r.runway || r.runway === rw);
 
 function useAirportWx(icao: string | null) {
   const [a, setA] = useState<AirportDetail | null>(null);
@@ -233,6 +250,8 @@ export function FlightSetup({ plan, onLines, onFocus, onFit, onWaypoints }: {
   const [atisOpen, setAtisOpen] = useState<string | null>(null);
   const toggleAtis = (c: string) => setAtisOpen((x) => (x === c ? null : c));
   const [hotApp, setHotApp] = useState<string | null>(null);
+  /** The SID or STAR you're pointing at in the list: drawn bright, the others grey (like Navigraph). */
+  const [hotProc, setHotProc] = useState<string | null>(null);
   const [view, setView] = useState<View>("main");
   const [hot, setHot] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
@@ -244,6 +263,9 @@ export function FlightSetup({ plan, onLines, onFocus, onFit, onWaypoints }: {
   const sid = ch.sid === "" ? null : ch.sid ?? plan.sid ?? null;
   const star = ch.star === "" ? null : ch.star ?? plan.star ?? null;
   const approach = ch.approach || null;
+  // SID and STAR paths from the sim (kept after the first read): while you choose, and for a pick that isn't SimBrief's.
+  const ssDep = useSidStar(view === "sid" || (!!sid && sid !== plan.sid) ? dep : null);
+  const ssArr = useSidStar(view === "star" || (!!star && star !== plan.star) ? arr : null);
   const sidP = P.data?.departures.find((p) => p.name === sid) ?? null;
   const starP = Q.data?.arrivals.find((p) => p.name === star) ?? null;
   const appP = Q.data?.approaches.find((a) => a.name === approach) ?? null;
@@ -251,20 +273,33 @@ export function FlightSetup({ plan, onLines, onFocus, onFit, onWaypoints }: {
   const set = (patch: Partial<ProcChoice>) => saveChoice(dep, { ...loadChoice(dep, arr), ...patch, arr });
   const ask = (c: Confirm) => setConfirm(c);
   const open = (v: View) => {
-    setView(v); setHot(null);
+    setView(v); setHot(null); setHotProc(null); setHotApp(null);
   };
 
   // What the map shows: every runway while you choose, otherwise just your picks.
   const lines = useMemo<RunwayLine[]>(() => {
     const out: RunwayLine[] = [];
     if (view === "dep-rwy" || view === "sid") {
-      for (const e of endsOf(O.airport)) out.push({ id: `d-${e.ident}`, kind: "dep", state: e.ident === hot ? "hot" : e.ident === depRwy ? "set" : "preview", label: `RWY ${e.ident}`, coords: departLine(e) });
+      for (const e of endsOf(O.airport)) out.push({ id: `d-${e.ident}`, kind: "dep", state: e.ident === hot ? "hot" : e.ident === depRwy ? "set" : hotProc ? "dim" : "preview", label: `RWY ${e.ident}`, coords: departLine(e) });
+      // Every SID from your runway, one line per en-route transition, labelled at its far end.
+      if (view === "sid" && ssDep.data) {
+        const de = endOf(O.airport, depRwy);
+        for (const p of ssDep.data.filter((x) => x.kind === "sid" && ssServes(x, depRwy))) {
+          const on = hotProc === p.name;
+          const st: RunwayLine["state"] = on ? "hot" : p.name === sid ? "set" : hotProc ? "dim" : "preview";
+          for (const t of p.enroute.length ? p.enroute.map((e) => e.name) : [null]) {
+            const c = ssCoords(p, depRwy, t);
+            if (de && c.coords.length) c.coords.unshift([de.threshold.lon, de.threshold.lat]);
+            if (c.coords.length > 1) out.push({ id: `s-${p.name}-${t ?? ""}`, kind: "dep", state: st, label: t ? `${p.name} (${t})` : p.name, coords: c.coords, box: true, boxEnd: true, fixes: on ? c.fixes.map((f) => ({ ...f, alt: altTxt(f.altFt) })) : undefined });
+          }
+        }
+      }
       return out;
     }
     if (view === "app" && paths) {
       for (const p of paths) {
-        const st = (on: boolean) => (on ? "hot" : p.name === approach ? "set" : "preview") as RunwayLine["state"];
         const on = hotApp ? hotApp === p.name : hot === p.runway;
+        const st = (on: boolean) => (on ? "hot" : p.name === approach ? "set" : hotApp || hot ? "dim" : "preview") as RunwayLine["state"];
         for (const t of p.transitions) { const c = pathCoords(p, t.name); if (c.coords.length > 1) out.push({ id: `p-${p.name}-${t.name}`, kind: "app", state: st(on), label: `${p.name} (${t.name})`, coords: c.coords, box: true, fixes: on ? c.fixes.map((f) => ({ ...f, alt: altTxt(f.altFt) })) : undefined }); }
         const c = pathCoords(p, null);
         out.push({ id: `p-${p.name}-final`, kind: "app", state: st(on), label: `${p.name} (Final)`, coords: c.coords, box: true, fixes: on ? c.fixes.map((f) => ({ ...f, alt: altTxt(f.altFt) })) : undefined });
@@ -272,6 +307,17 @@ export function FlightSetup({ plan, onLines, onFocus, onFit, onWaypoints }: {
       return out;
     }
     if (view === "arr-rwy" || view === "app" || view === "star") {
+      // Every STAR to your runway, one line per en-route transition, labelled where it starts.
+      if (view === "star" && ssArr.data) {
+        for (const p of ssArr.data.filter((x) => x.kind === "star" && ssServes(x, arrRwy))) {
+          const on = hotProc === p.name;
+          const st: RunwayLine["state"] = on ? "hot" : p.name === star ? "set" : hotProc ? "dim" : "preview";
+          for (const t of p.enroute.length ? p.enroute.map((e) => e.name) : [null]) {
+            const c = ssCoords(p, arrRwy, t);
+            if (c.coords.length > 1) out.push({ id: `r-${p.name}-${t ?? ""}`, kind: "arr", state: st, label: t ? `${p.name} (${t})` : p.name, coords: c.coords, box: true, fixes: on ? c.fixes.map((f) => ({ ...f, alt: altTxt(f.altFt) })) : undefined });
+          }
+        }
+      }
       const withApp = new Set((Q.data?.approaches ?? []).map((a) => a.runway));
       for (const e of endsOf(D.airport)) {
         if (withApp.size && !withApp.has(e.ident) && e.ident !== arrRwy && view === "app") continue;
@@ -281,6 +327,11 @@ export function FlightSetup({ plan, onLines, onFocus, onFit, onWaypoints }: {
     }
     const de = endOf(O.airport, depRwy), ae = endOf(D.airport, arrRwy);
     if (de) out.push({ id: `d-${de.ident}`, kind: "dep", state: "set", label: `RWY ${de.ident}`, coords: departLine(de) });
+    // A SID or STAR you picked that isn't SimBrief's: drawn from the sim's data (the plan's own are drawn from the plan).
+    const sidPath = sid && sid !== plan.sid ? ssDep.data?.find((p) => p.kind === "sid" && p.name === sid) : null;
+    if (sidPath) { const c = ssCoords(sidPath, depRwy, ch.sidTrans); if (de && c.coords.length) c.coords.unshift([de.threshold.lon, de.threshold.lat]); if (c.coords.length > 1) out.push({ id: `s-${sid}`, kind: "dep", state: "set", label: `${sid}${ch.sidTrans ? ` (${ch.sidTrans})` : ""}`, coords: c.coords, box: true, boxEnd: true, fixes: c.fixes.map((f) => ({ ...f, alt: altTxt(f.altFt) })) }); }
+    const starPath = star && star !== plan.star ? ssArr.data?.find((p) => p.kind === "star" && p.name === star) : null;
+    if (starPath) { const c = ssCoords(starPath, arrRwy, ch.starTrans); if (c.coords.length > 1) out.push({ id: `r-${star}`, kind: "arr", state: "set", label: `${star}${ch.starTrans ? ` (${ch.starTrans})` : ""}`, coords: c.coords, box: true, fixes: c.fixes.map((f) => ({ ...f, alt: altTxt(f.altFt) })) }); }
     const chosen = approach ? paths?.find((p) => p.name === approach) : null;
     if (chosen) {
       // Where to fly after the STAR: its last fix, the approach transition, the final approach, the runway.
@@ -289,12 +340,12 @@ export function FlightSetup({ plan, onLines, onFocus, onFit, onWaypoints }: {
       out.push({ id: `p-${chosen.name}`, kind: "app", state: "set", label: `${chosen.name}${ch.appTrans ? ` (${ch.appTrans})` : ""}`, coords: c.coords, box: true, fixes: c.fixes.map((f) => ({ ...f, alt: altTxt(f.altFt) })) });
     } else if (ae) out.push({ id: `a-${ae.ident}`, kind: "app", state: "set", label: approach ?? `RWY ${ae.ident}`, coords: finalLine(ae) });
     return out;
-  }, [view, hot, hotApp, paths, O.airport, D.airport, Q.data, depRwy, arrRwy, approach, ch.appTrans, plan]);
+  }, [view, hot, hotApp, hotProc, paths, ssDep.data, ssArr.data, O.airport, D.airport, Q.data, depRwy, arrRwy, approach, sid, star, ch.appTrans, ch.sidTrans, ch.starTrans, plan]);
   const key = JSON.stringify(lines.map((l) => [l.id, l.state, l.label]));
   useEffect(() => { onLines?.(lines); }, [key]);
   useEffect(() => () => onLines?.([]), []);
   // Opening a sheet frames that airport's runways (or the whole arrival for a STAR).
-  const framed = view === "main" ? "" : `${view}:${(view === "dep-rwy" || view === "sid" ? O.airport : D.airport) ? 1 : 0}`;
+  const framed = view === "main" ? "" : `${view}:${(view === "dep-rwy" || view === "sid" ? O.airport : D.airport) ? 1 : 0}:${(view === "sid" ? ssDep.data : view === "star" ? ssArr.data : null) ? 1 : 0}`;
   useEffect(() => {
     if (view === "main") return;
     const a = view === "dep-rwy" || view === "sid" ? O.airport : D.airport;
@@ -395,7 +446,7 @@ export function FlightSetup({ plan, onLines, onFocus, onFit, onWaypoints }: {
       const list = (view === "sid" ? P.data?.departures : Q.data?.arrivals) ?? [];
       const rw = view === "sid" ? depRwy : arrRwy, curName = view === "sid" ? sid : star;
       const mine = list.filter((p) => serves(p, rw)), other = list.filter((p) => !serves(p, rw));
-      const row = (p: Proc) => <ProcRow key={p.name} p={p} cur={p.name === curName} curTrans={view === "sid" ? ch.sidTrans : ch.starTrans} plan={plan} tone={view} onAdd={(t) => (view === "sid" ? pickSid(p, t) : pickStar(p, t))} />;
+      const row = (p: Proc) => <ProcRow key={p.name} onHover={(on) => setHotProc(on ? p.name : null)} p={p} cur={p.name === curName} curTrans={view === "sid" ? ch.sidTrans : ch.starTrans} plan={plan} tone={view} onAdd={(t) => (view === "sid" ? pickSid(p, t) : pickStar(p, t))} />;
       body = !list.length ? <ManualProc kind={view} planName={view === "sid" ? plan.sid : plan.star} cur={curName} note={why(S)} retry={retryBtn(S)} onPick={(name) => { set(view === "sid" ? { sid: name, sidTrans: undefined } : { star: name, starTrans: undefined }); open("main"); }} /> : (
         <>
           {curName && <button className="btn small fs-none" onClick={() => { set(view === "sid" ? { sid: "", sidTrans: undefined } : { star: "", starTrans: undefined }); open("main"); }}>Remove {curName}{view === "sid" ? " (fly vectors)" : ""}</button>}

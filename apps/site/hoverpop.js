@@ -15,10 +15,14 @@
   var calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var SEL = ".btn, .chip, .chip-btn, .round, .round-lg, .v2-pill, .theme-btn, .seg button, .ts-chip, .radar-btn, .nav .signin, .cta a, .try-start, .launch-app, .more-tile, .tabbar .tab, .ap-tab, button, [role=button], a.tab";
   var held = new WeakMap();
-  // how far it grows: a lot for buttons, less for wide tiles so they don't cover their neighbours
+  // How far it grows. On the website: a lot (30% for buttons). In the app, where buttons sit close together
+  // in panels and lists, a gentle lift (8%). Wide tiles grow less so they don't cover their neighbours.
+  var inApp = /\/app(\/|$)/.test(location.pathname) || !!document.getElementById("root");
   function lift(el) {
-    var w = el.getBoundingClientRect().width, g = w < 160 ? 0.3 : w < 280 ? 0.22 : w < 420 ? 0.13 : 0.08;
-    return { g: g, scale: String(1 + g), translate: "0 " + (-Math.round(4 + g * 30)) + "px" };
+    var w = el.getBoundingClientRect().width;
+    var g = inApp ? (w < 160 ? 0.08 : w < 280 ? 0.06 : w < 420 ? 0.04 : 0.025)
+                  : (w < 160 ? 0.3 : w < 280 ? 0.22 : w < 420 ? 0.13 : 0.08);
+    return { g: g, scale: String(1 + g), translate: "0 " + (-Math.round((inApp ? 2 : 4) + g * 30)) + "px" };
   }
   function sc(g, x, y) { return (1 + g * x).toFixed(3) + " " + (1 + g * y).toFixed(3); }
 
