@@ -30,5 +30,9 @@ export default defineConfig({
   base: "./",
   define: { __BUILD_ID__: JSON.stringify(BUILD) },
   plugins: [react(), versionFile(), fileList()],
-  build: { sourcemap: true, outDir: "dist", assetsDir: "assets", chunkSizeWarningLimit: 1500, sourcemap: false },
+  build: {
+    outDir: "dist", assetsDir: "assets", chunkSizeWarningLimit: 1500, sourcemap: false,
+    // The map engine and React change rarely: their own files stay cached across app updates.
+    rollupOptions: { output: { manualChunks(id) { if (id.includes("node_modules/maplibre-gl")) return "maplibre"; if (/node_modules\/(react|react-dom|scheduler)\//.test(id)) return "react"; return undefined; } } },
+  },
 });

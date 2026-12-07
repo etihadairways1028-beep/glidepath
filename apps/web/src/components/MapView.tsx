@@ -236,6 +236,8 @@ export function MapView({ trail, plan, aircraft, airports = [], traffic = [], at
   const threeDRef = useRef(threeD);
   threeDRef.current = threeD;
   const glideRaf = useRef(0);
+  /** Where the aircraft marker was last drawn (to skip moves too small to see). */
+  const acLast = useRef<[number, number, number] | null>(null);
   const groundZoomed = useRef(false);
   const zoomGoal = useRef<number | null>(null);
   /** Smooth camera move drawn frame by frame. MapLibre's own easeTo can leave
@@ -245,11 +247,23 @@ export function MapView({ trail, plan, aircraft, airports = [], traffic = [], at
     const c0 = m.getCenter(), z0 = m.getZoom(), p0 = m.getPitch(), b0 = m.getBearing(), t0 = m.getPadding().top ?? 0;
     const db = ((to.bearing - b0 + 540) % 360) - 180;
     const start = performance.now();
+    // Only redraw when the view would visibly move (half a pixel or more): at cruise the plane crosses a
+    // pixel or two a second, and redrawing the whole map (and the glass over it) 60 times for that is wasted work.
+    let last = { lng: c0.lng, lat: c0.lat, z: z0, p: p0, b: b0, t: t0 };
     const step = () => {
       if (map.current !== m) return;
       const k = Math.min(1, (performance.now() - start) / ms);
       const e = k < 1 ? 1 - Math.pow(1 - k, 2) : 1;
-      m.jumpTo({ center: [c0.lng + (to.center[0] - c0.lng) * e, c0.lat + (to.center[1] - c0.lat) * e], zoom: z0 + (to.zoom - z0) * e, pitch: p0 + (to.pitch - p0) * e, bearing: b0 + db * e, padding: { top: t0 + (to.top - t0) * e, bottom: 0, left: 0, right: 0 } });
+      const n = { lng: c0.lng + (to.center[0] - c0.lng) * e, lat: c0.lat + (to.center[1] - c0.lat) * e, z: z0 + (to.zoom - z0) * e, p: p0 + (to.pitch - p0) * e, b: b0 + db * e, t: t0 + (to.top - t0) * e };
+      let px = Infinity;
+      try {
+        const a = m.project([last.lng, last.lat]), b = m.project([n.lng, n.lat]);
+        px = Math.hypot(b.x - a.x, b.y - a.y) + Math.abs(n.z - last.z) * 400 + (Math.abs(n.b - last.b) + Math.abs(n.p - last.p)) * 6 + Math.abs(n.t - last.t);
+      } catch { /* not ready: just draw */ }
+      if (k >= 1 || px >= 0.5) {
+        m.jumpTo({ center: [n.lng, n.lat], zoom: n.z, pitch: n.p, bearing: n.b, padding: { top: n.t, bottom: 0, left: 0, right: 0 } });
+        last = n;
+      }
       if (k < 1) glideRaf.current = requestAnimationFrame(step);
     };
     step();
@@ -831,8 +845,11 @@ export function MapView({ trail, plan, aircraft, airports = [], traffic = [], at
           const an = acAnim.current, mk = acMarker.current;
           if (!an || !mk || !map.current) { acRaf.current = 0; return; }
           const [lo, la, h] = an.at(performance.now());
-          mk.setLngLat([lo, la]).setRotation(h);
-          draw3d(lo, la, h);
+          // Move the marker only when it would visibly move (a third of a pixel, or a quarter of a degree).
+          const pr = acLast.current, mm = map.current;
+          let moved = true;
+          if (pr) { try { const a = mm.project([pr[0], pr[1]]), b = mm.project([lo, la]); moved = Math.hypot(b.x - a.x, b.y - a.y) >= 0.33 || Math.abs(((h - pr[2] + 540) % 360) - 180) >= 0.25; } catch { /* draw */ } }
+          if (moved || performance.now() >= an.end) { mk.setLngLat([lo, la]).setRotation(h); draw3d(lo, la, h); acLast.current = [lo, la, h]; }
           // Stop when the glide is done, so nothing runs between updates (saves battery on iPad).
           acRaf.current = performance.now() < an.end + 32 ? requestAnimationFrame(step) : 0;
         };

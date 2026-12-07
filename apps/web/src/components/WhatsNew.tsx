@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 import { Icon } from "./ui";
 
-export const APP_VERSION = "1.14.4";
+export const APP_VERSION = "1.14.5";
 /** What people call this release. The number above is the build that updates follow. */
 export const LAUNCH_NAME = "1.0";
 export const versionLabel = (v: string) => (v === "1.7.0" ? `${LAUNCH_NAME} · launch` : v);
@@ -15,6 +15,7 @@ const KEY = "glidepath.seenVersion";
 export type WnIcon = "map" | "flight" | "remote" | "book" | "gear" | "spark" | "download" | "search" | "tower" | "cloud" | "layers" | "target" | "headset";
 export interface WnItem { v: string; ic: WnIcon; t: string; d: string }
 export const WHATS_NEW: WnItem[] = [
+  { v: "1.14.5", ic: "spark", t: "Smoother and quicker", d: "Glidepath starts with a third of the download it used to, and the screens you open less often arrive in the background. The map only redraws when something would visibly move, the airshow draws its smoke and contrails with far less work, and nothing keeps running when you aren't looking at it. Same look, less lag." },
   { v: "1.14.4", ic: "map", t: "Choose SIDs, STARs and approaches on the map", d: "Open a SID, STAR or approach list in your flight plan and every option is drawn on the map, one line per transition with its name, like a chart app. Point at one in the list and it lights up with its waypoints and altitudes while the rest turn grey. A SID or STAR you pick that isn't in your SimBrief plan is now drawn too. Buttons in the app also grow a little when you point at them instead of a lot." },
   { v: "1.14.3", ic: "map", t: "A clearer map and easier reading", d: "Flight messages no longer cover the flight card, the route panel or page titles: they sit at the top centre on big screens and above the tab bar on phones. The map's buttons and the next-fix chip are easy to see, parked aircraft no longer pile up at big airports until you zoom in, and the phone map's legend stays clear of the Glidepath button. Blue text reads better on the light glass, the phone tab bar stops running words together, and Airports shows the hubs to start from and the ones you've opened lately." },
   { v: "1.14.2", ic: "map", t: "Pick SIDs and STARs without the sim", d: "With the sim closed you can still choose: your SimBrief plan's SID and STAR are offered straight away, or type any procedure or approach from your chart. The map now follows your pick: change or remove the SID or STAR and the plan's line goes with it. The full lists, drawn on the map, still come from the sim through your Bridge and stay after that." },

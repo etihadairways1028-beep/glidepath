@@ -1,5 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { Suspense } from "react";
 import { applyLook } from "./components/Look";
 import { App } from "./App";
 import "./styles.css";
@@ -20,7 +21,7 @@ installPop();
 document.addEventListener("touchstart", () => {}, { passive: true });
 applyLook();
 startFuelWatch();
-createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);
+createRoot(document.getElementById("root")!).render(<StrictMode><Suspense fallback={null}><App /></Suspense></StrictMode>);
 
 // Offline app shell, only where browsers allow service workers (the hosted https site).
 if ("serviceWorker" in navigator && location.protocol === "https:") {

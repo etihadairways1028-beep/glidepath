@@ -263,6 +263,15 @@
     // Homepage: no interactive demo here, so the phone's Live Activity simply plays and loops.
     const onFeatures = !!document.getElementById("demo");
     if (!onFeatures && !reduced) { speed = 60; setPlaying(true); }
+    // ...but only while you can see it: off screen it rests (no work for the page while you read).
+    if (!onFeatures && !reduced && "IntersectionObserver" in window) {
+      let away = false;
+      new IntersectionObserver((es) => {
+        const vis = es.some((e) => e.isIntersecting);
+        if (!vis && playing) { away = true; setPlaying(false); }
+        else if (vis && away) { away = false; setPlaying(true); }
+      }, { rootMargin: "120px" }).observe($("phase"));
+    }
     // One orchestrated moment: the replay starts once, when the demo first scrolls into view.
     if (!reduced && "IntersectionObserver" in window) {
       const io = new IntersectionObserver((entries) => {

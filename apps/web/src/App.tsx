@@ -1,19 +1,11 @@
 import { Avatar } from "./components/Avatar";
 import { Overlay } from "./screens/Overlay";
 import { flushSync } from "react-dom";
-import { Support } from "./screens/Support";
-import { PerformanceScreen } from "./screens/Performance";
 import { ApproachScreen } from "./screens/Approach";
 import { currentLook } from "./components/Look";
-import { UpdatesScreen } from "./screens/Updates";
 import { Celebrate } from "./components/Celebrate";
-import { Fragment } from "react";
+import { Fragment, lazy, Suspense, type ComponentType } from "react";
 import { useWallpaper } from "./components/Wallpaper";
-import { ChartsScreen } from "./screens/Charts";
-import { RemoteScreen } from "./screens/Remote";
-import { ToolsScreen } from "./screens/Tools";
-import { ChecklistsScreen } from "./screens/Checklists";
-import { BriefingScreen } from "./screens/Briefing";
 import { FirstOfficer } from "./components/FirstOfficer";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -51,30 +43,19 @@ import { onNewSimbriefPlan, startPlanSync } from "./data/plan";
 import { postFlightMessage } from "./components/Glideslope";
 import { Launcher } from "./components/Launcher";
 import { cloudBases } from "./data/cloud";
-import { CockpitScreen } from "./screens/Cockpit";
-import { WeatherScreen } from "./screens/Weather";
 import { GlideslopeBanners, useFlightMessages, useApproachCoach } from "./components/Glideslope";
 import { Account, ForgotPassword, ResetPassword } from "./screens/Account";
 import { DemoGuide, FirstRun, needsFirstRun, Tour } from "./screens/FirstRun";
 import { FoBanner, joinSeatFromHash } from "./components/SecondSeat";
-import { CopilotScreen } from "./screens/Copilot";
 import { useCallouts } from "./data/copilot";
 import { Home } from "./screens/Home";
 import { MapScreen } from "./screens/MapScreen";
 import { FlightScreen } from "./screens/Flight";
-import { Logbook, FlightDetail } from "./screens/Logbook";
-import { Airports, AirportPage } from "./screens/Airports";
-import { SettingsScreen } from "./screens/Settings";
 import { applyGlass } from "./glassLevel";
 import { ScreenGuard } from "./components/ScreenGuard";
-import { CareerScreen } from "./screens/CareerScreen";
-import { ChallengeScreen } from "./screens/Challenge";
 import { ApproachVoice } from "./screens/Approach";
 import { CabinChimes } from "./components/CabinChimes";
 import { AirshowSwitch, NightCockpit, NightToggle } from "./components/NightCockpit";
-import { CrewsScreen } from "./screens/Crews";
-import { ScratchpadScreen } from "./screens/Scratchpad";
-import { YearReviewScreen } from "./screens/YearReview";
 import { startCrewShare } from "./data/crews";
 import { initLive } from "./data/live";
 import { reviewApproach } from "@glidepath/flight-engine";
@@ -83,6 +64,54 @@ startCrewShare();
 if (location.search.includes("gpdebug")) Object.assign(window, { __gpStore: store, __gpReview: reviewApproach, __gpBridge: activeBridge, __gpDemo: activeDemo });
 import { BridgeIconTip } from "./components/InstallCard";
 import { Glance } from "./screens/Glance";
+
+/* Screens you open less often load when first opened (and in the background a few seconds after start,
+   so they still work offline): the app starts with much less to download and run. */
+const lazyNamed = <M, K extends keyof M>(load: () => Promise<M>, name: K) => lazy(() => load().then((m) => ({ default: m[name] as unknown as ComponentType<any> })));
+const LOADERS: Array<() => Promise<unknown>> = [];
+const later = <M,>(load: () => Promise<M>) => { LOADERS.push(load); return load; };
+const load_Support = later(() => import("./screens/Support"));
+const Support = lazyNamed(load_Support, "Support");
+const load_Performance = later(() => import("./screens/Performance"));
+const PerformanceScreen = lazyNamed(load_Performance, "PerformanceScreen");
+const load_Updates = later(() => import("./screens/Updates"));
+const UpdatesScreen = lazyNamed(load_Updates, "UpdatesScreen");
+const load_Charts = later(() => import("./screens/Charts"));
+const ChartsScreen = lazyNamed(load_Charts, "ChartsScreen");
+const load_Remote = later(() => import("./screens/Remote"));
+const RemoteScreen = lazyNamed(load_Remote, "RemoteScreen");
+const load_Tools = later(() => import("./screens/Tools"));
+const ToolsScreen = lazyNamed(load_Tools, "ToolsScreen");
+const load_Checklists = later(() => import("./screens/Checklists"));
+const ChecklistsScreen = lazyNamed(load_Checklists, "ChecklistsScreen");
+const load_Briefing = later(() => import("./screens/Briefing"));
+const BriefingScreen = lazyNamed(load_Briefing, "BriefingScreen");
+const load_Cockpit = later(() => import("./screens/Cockpit"));
+const CockpitScreen = lazyNamed(load_Cockpit, "CockpitScreen");
+const load_Weather = later(() => import("./screens/Weather"));
+const WeatherScreen = lazyNamed(load_Weather, "WeatherScreen");
+const load_Copilot = later(() => import("./screens/Copilot"));
+const CopilotScreen = lazyNamed(load_Copilot, "CopilotScreen");
+const load_Logbook = later(() => import("./screens/Logbook"));
+const Logbook = lazyNamed(load_Logbook, "Logbook");
+const FlightDetail = lazyNamed(load_Logbook, "FlightDetail");
+const load_Airports = later(() => import("./screens/Airports"));
+const Airports = lazyNamed(load_Airports, "Airports");
+const AirportPage = lazyNamed(load_Airports, "AirportPage");
+const load_Settings = later(() => import("./screens/Settings"));
+const SettingsScreen = lazyNamed(load_Settings, "SettingsScreen");
+const load_CareerScreen = later(() => import("./screens/CareerScreen"));
+const CareerScreen = lazyNamed(load_CareerScreen, "CareerScreen");
+const load_Challenge = later(() => import("./screens/Challenge"));
+const ChallengeScreen = lazyNamed(load_Challenge, "ChallengeScreen");
+const load_Crews = later(() => import("./screens/Crews"));
+const CrewsScreen = lazyNamed(load_Crews, "CrewsScreen");
+const load_Scratchpad = later(() => import("./screens/Scratchpad"));
+const ScratchpadScreen = lazyNamed(load_Scratchpad, "ScratchpadScreen");
+const load_YearReview = later(() => import("./screens/YearReview"));
+const YearReviewScreen = lazyNamed(load_YearReview, "YearReviewScreen");
+/** Fetch every later screen in the background once the app has settled. */
+export function preloadScreens() { for (const l of LOADERS) void l().catch(() => undefined); }
 
 /* ---------- Scroll and titles when moving between screens ----------
  * A new screen starts at the top. Going back (to the screen you just came from)
@@ -193,6 +222,8 @@ const NAV: Array<{ id: string; label: string; icon: () => ReactNode; mobile: boo
 ];
 
 export function App() {
+  // A few seconds after start, fetch the screens that load on demand, so they open instantly and work offline.
+  useEffect(() => { const t = window.setTimeout(() => { const ric = (window as unknown as { requestIdleCallback?: (f: () => void) => void }).requestIdleCallback; if (ric) ric(preloadScreens); else preloadScreens(); }, 4000); return () => window.clearTimeout(t); }, []);
   const route = useRoute();
   useEffect(() => startPlanSync(() => settingsStore.get().simbriefUser ?? "", () => activeBridge()), []);
   useEffect(() => onNewSimbriefPlan((p) => postFlightMessage("New SimBrief flight loaded", `${p.origin.icao} to ${p.destination.icao}${p.callsign ? `, ${p.callsign}` : ""}. It's on your map and Flight screen.`, "info", "#/flight")), []);
@@ -398,7 +429,7 @@ export function App() {
           <AirshowSwitch />
           <FlightCompletePrompt />
           <WhatsNew />
-          <div key={screen || "home"} className={`page page-enter${full ? " full" : ""}`}><ScreenGuard where={location.hash || "#/home"}>{body}</ScreenGuard></div>
+          <div key={screen || "home"} className={`page page-enter${full ? " full" : ""}`}><ScreenGuard where={location.hash || "#/home"}><Suspense fallback={<div className="page-wait" aria-busy="true" />}>{body}</Suspense></ScreenGuard></div>
         </main>
       </div>
       {screen !== "glance" && (

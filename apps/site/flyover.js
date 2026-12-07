@@ -195,11 +195,16 @@
       var tr = trails[i], pts = tr.pts;
       while (pts.length && now - pts[0][2] > tr.life) pts.shift();
       if (!pts.length && tr.done) { trails.splice(i, 1); continue; }
-      ctx.lineCap = "round";
-      for (j = 1; j < pts.length; j++) {
-        var age = (now - pts[j][2]) / tr.life, born = Math.min(1, (now - pts[j][2]) / 500);
-        ctx.strokeStyle = tr.col; ctx.globalAlpha = tr.a * born * Math.pow(1 - age, 1.4); ctx.lineWidth = tr.w * (1 + age * 3);
-        ctx.beginPath(); ctx.moveTo(pts[j - 1][0], pts[j - 1][1] + age * 2); ctx.lineTo(pts[j][0], pts[j][1] + age * 2); ctx.stroke();
+      ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = tr.col;
+      // Drawn in short runs of a few points, each run with the fade and width of its middle: looks the same, a few times fewer strokes.
+      for (j = 1; j < pts.length; j += 3) {
+        var e2 = Math.min(pts.length - 1, j + 2), mid = pts[Math.min(e2, j + 1)];
+        var age = (now - mid[2]) / tr.life, born = Math.min(1, (now - mid[2]) / 500), al = tr.a * born * Math.pow(1 - age, 1.4);
+        if (al < 0.01) continue;
+        ctx.globalAlpha = al; ctx.lineWidth = tr.w * (1 + age * 3);
+        ctx.beginPath(); ctx.moveTo(pts[j - 1][0], pts[j - 1][1] + age * 2);
+        for (var q = j; q <= e2; q++) ctx.lineTo(pts[q][0], pts[q][1] + (now - pts[q][2]) / tr.life * 2);
+        ctx.stroke();
       }
     }
     ctx.globalAlpha = 1;
@@ -208,7 +213,9 @@
       var p = puffs[j], pa = (now - p.t) / 1000;
       if (pa > p.life) { puffs.splice(j, 1); continue; }
       p.x += p.vx * dt / 1000; p.y += p.vy * dt / 1000;
-      var r = p.r0 + pa * p.grow; ctx.globalAlpha = p.a0 * Math.pow(1 - pa / p.life, 1.6);
+      var r = p.r0 + pa * p.grow, pal = p.a0 * Math.pow(1 - pa / p.life, 1.6);
+      if (pal < 0.012) { puffs.splice(j, 1); continue; }   // faded to nothing: stop drawing it
+      ctx.globalAlpha = pal;
       ctx.drawImage(p.img, p.x - r, p.y - r, r * 2, r * 2);
     }
     ctx.globalAlpha = 1;
@@ -229,7 +236,9 @@
         // contrails from both engines, the far one a little fainter
         for (var e = 0; e < 2; e++) {
           if (!a.trails[e].ref) { a.trails[e].ref = { pts: [], life: 16000, w: Math.max(1, a.len / 110), a: a.n ? 0.38 - e * 0.08 : 0.66 - e * 0.12, col: a.n ? "rgba(190,205,235,1)" : "rgba(255,255,255,1)" }; trails.push(a.trails[e].ref); }
-          var ep = at(a.p.m.eng[e]); if (ep) a.trails[e].ref.pts.push([ep[0], ep[1], now]);
+          // A point every 40 ms is plenty for a smooth line (and far fewer strokes to draw).
+          var ep = at(a.p.m.eng[e]), tp = a.trails[e].ref.pts, lp = tp[tp.length - 1];
+          if (ep && (!lp || now - lp[2] >= 40)) tp.push([ep[0], ep[1], now]); else if (ep && lp && tp.length > 1) { lp[0] = ep[0]; lp[1] = ep[1]; }
         }
       }
       if (a.kind === "fighter" && a.n && at) { var nz = at(a.p.m.eng[0]); if (nz) { ctx.fillStyle = "rgba(255,170,80,.75)"; ctx.beginPath(); ctx.arc(nz[0], nz[1], 2.2, 0, 7); ctx.fill(); } }
@@ -286,7 +295,7 @@
   // the loop: in level, a full loop as one rigid formation (upside down over the top), then out
   function loop(a, k, now) {
     var s = a.scale, R = a.R, C = 2 * Math.PI * R, d = k * a.total, x, y, h;
-    var emit = now - a.last > 15; if (emit) a.last = now;
+    var emit = now - a.last > 24; if (emit) a.last = now;
     if (d < a.L1) { x = a.x0 + d; y = a.y0; h = 0; }
     else if (d < a.L1 + C) { var th = (d - a.L1) / R; x = a.x0 + a.L1 + R * Math.sin(th); y = a.y0 - R + R * Math.cos(th); h = -th; }
     else { x = a.x0 + a.L1 + (d - a.L1 - C); y = a.y0; h = 0; }
@@ -298,7 +307,7 @@
   }
   // one of the synchro pair, flying right in its own frame (the other one is mirrored)
   function cross(a, k, now) {
-    var s = a.scale, span = W + 440 * s, emit = now - a.last > 15; if (emit) a.last = now;
+    var s = a.scale, span = W + 440 * s, emit = now - a.last > 24; if (emit) a.last = now;
     var x = -220 * s + span * k, y = a.y0 + a.dy * k, h = Math.atan2(a.dy, span);
     // a quick roll as they pass each other
     var r = Math.max(0, 1 - Math.abs(k - 0.5) * 12);
