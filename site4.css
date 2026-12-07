@@ -408,7 +408,7 @@ html[data-theme="light"] .g4 :is(.nav, .transcript, .ticks, .nots, .steps li, .d
 
 /* ================= Motion ================= */
 /* the sky behind the glass drifts slowly */
-html:has(body.g4)::before { inset: -6%; animation: g4sky 60s ease-in-out infinite alternate; will-change: transform; }
+html:has(body.g4)::before { inset: -6%; animation: g4sky 60s steps(240) infinite alternate; will-change: transform; } /* 4 small steps a second: the same slow drift, a fraction of the redraws under the glass */
 @keyframes g4sky { 0% { transform: scale(1) translate(0, 0); } 50% { transform: scale(1.08) translate(-2%, 1.5%); } 100% { transform: scale(1.04) translate(2%, -1%); } }
 /* hero: words rise in, the devices glide up and keep floating */
 .g4 .hero4-copy > * { animation: g4rise .9s cubic-bezier(.2,.9,.25,1) both; }

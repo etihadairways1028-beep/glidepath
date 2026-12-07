@@ -49,8 +49,11 @@
       return true;
     };
     if (!lens()) addEventListener("load", lens, { once: true });
-    requestAnimationFrame(tick);
+    wake();
   }
+  // The loop runs only while the cursor is catching up with the mouse; at rest nothing runs.
+  var running = false;
+  function wake() { if (!running && main) { running = true; requestAnimationFrame(tick); } }
 
   var CLICKABLE = "a, button, summary, label, select, input, textarea, [role='button'], [role='tab'], .btn, .chip, .more-tile, .b-card, .launch-app, .tab, li";
   var tx = 0, ty = 0, x = 0, y = 0, vx = 0, vy = 0, ax1 = 0, ay1 = 0, ax2 = 0, ay2 = 0, shown = false, last = 0;
@@ -59,6 +62,7 @@
     if (e.pointerType !== "mouse") return;
     if (!started) { start(); x = ax1 = ax2 = e.clientX; y = ay1 = ay2 = e.clientY; }
     tx = e.clientX; ty = e.clientY; last = performance.now();
+    wake();
     if (!shown) { shown = true; main.classList.add("on"); if (t1) { t1.classList.add("on"); t2.classList.add("on"); } }
     var t = e.target;
     main.classList.toggle("big", !!(t && t.closest && t.closest(CLICKABLE)));
@@ -88,7 +92,9 @@
       // the trail tucks back into the drop when the mouse rests
       var still = performance.now() - last > 260 && Math.hypot(x - ax2, y - ay2) < 3;
       t1.style.opacity = t2.style.opacity = still ? "0" : "";
+      if (still && Math.abs(vx) + Math.abs(vy) < 0.05 && Math.abs(tx - x) + Math.abs(ty - y) < 0.3) { running = false; return; }
     }
+    if (reduce) { running = false; return; }
     requestAnimationFrame(tick);
   }
 })();
