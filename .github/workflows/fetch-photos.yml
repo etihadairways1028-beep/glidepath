@@ -13,12 +13,13 @@ jobs:
     steps:
       - name: Download
         run: |
+          set +e
           mkdir -p p && cd p
           for id in V5hAryReZzo HTjK6mkR7Kc M9cTv13zJ9Q KFaqjSVIKhA PkKEe-p1p_k gYrr1oxYYZI 8YjCk1SV_sw -URANxgBFBU ut4XbL9RsSI; do
             curl -sSL -A "Mozilla/5.0" -o "$id.jpg" "https://unsplash.com/photos/$id/download?force=true&w=2400" || true
-            file "$id.jpg"
+            file -- "$id.jpg"
           done
-          ls -la
+          ls -la; exit 0
       - name: Push to the photos branch
         run: |
           cd p && git init -q -b photos && git add -A
