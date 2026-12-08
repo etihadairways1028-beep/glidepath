@@ -31,3 +31,33 @@ html[data-theme="light"] .g4 :is(.eyebrow, .kicker) { color: #b8650a; }
 
 .g4 .photo-credit { font-size: 12px; color: var(--mute); }
 .g4 .photo-credit a { color: inherit; }
+
+/* ---------- one continuous surface: the hero sits on the same sky ---------- */
+.g4 .hero4 { background: transparent !important; }
+.g4 .hero4-film { opacity: .22 !important; filter: saturate(.7) brightness(.8) !important;
+  -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent 100%); mask-image: linear-gradient(180deg, #000 55%, transparent 100%); }
+.g4 .hero4-shade { background:
+    radial-gradient(42% 55% at 68% 52%, rgba(255,170,80,.22), rgba(255,120,40,.06) 55%, transparent 75%),
+    linear-gradient(90deg, rgba(11,15,26,.72) 0%, rgba(11,15,26,.25) 45%, transparent 70%) !important; }
+html[data-theme="light"] .g4 .hero4-shade { background:
+    radial-gradient(42% 55% at 68% 52%, rgba(255,190,120,.35), transparent 70%),
+    linear-gradient(90deg, rgba(248,249,252,.55) 0%, transparent 60%) !important; }
+html[data-theme="light"] .g4 .hero4-film { opacity: .12 !important; }
+/* hero text over the light sky stays dark */
+html[data-theme="light"] .g4 .hero4-copy :is(h1, p) { color: #0d1117 !important; text-shadow: none !important; }
+
+/* ---------- cleaner glass: neutral, crisp, no muddy brown ---------- */
+.g4 :is(.transcript, .ticks, .nots, .steps li, .dl, .faq-list details, .share figure.plain, .works, .row-text, .only-card, .uses-grid article, .free-grid > div) {
+  background: linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.035)), rgba(14,18,30,.38) !important;
+  border: 1px solid rgba(255,255,255,.14) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 20px 40px -28px rgba(0,0,0,.6) !important; }
+html[data-theme="light"] .g4 :is(.transcript, .ticks, .nots, .steps li, .dl, .faq-list details, .share figure.plain, .works, .row-text, .only-card, .uses-grid article, .free-grid > div) {
+  background: linear-gradient(180deg, rgba(255,255,255,.78), rgba(255,255,255,.58)) !important;
+  border: 1px solid rgba(255,255,255,.9) !important;
+  box-shadow: inset 0 1px 0 #fff, 0 20px 40px -30px rgba(40,30,20,.35) !important; }
+
+/* ---------- calm motion: soft, slow, only transform/opacity ---------- */
+.g4 .reveal { transition: opacity .8s ease, transform .8s cubic-bezier(.2,.8,.2,1) !important; }
+html { scroll-behavior: smooth; }
+html[data-theme="light"] .g4 .hero4 :is(.btn.glassbtn, .btn:not(.primary), .meta, .meta a, .ap-chip, small) { color: #1a2030 !important; text-shadow: none !important; }
+html[data-theme="light"] .g4 .hero4 .btn.glassbtn { background: rgba(255,255,255,.6) !important; border: 1px solid rgba(255,255,255,.95) !important; }
