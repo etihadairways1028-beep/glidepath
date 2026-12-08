@@ -1,0 +1,24 @@
+# The live map page with real tiles (runs when map-shots.mjs or its trigger file changes).
+name: Map screenshots
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/scripts/map-shots.mjs", ".github/map-shots.txt"]
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: mkdir -p /tmp/pp && cd /tmp/pp && npm init -y >/dev/null && npm i puppeteer-core@23
+      - run: cp .github/scripts/map-shots.mjs /tmp/pp/ && cd /tmp/pp && node map-shots.mjs
+        env: { CHROME: /usr/bin/google-chrome, TAG: "${{ github.sha }}" }
+      - name: Push the pictures to the map-shots branch
+        run: |
+          cd /tmp/pp/shots && git init -q -b map-shots && git add -A
+          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -qm "Map screenshots"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" map-shots
