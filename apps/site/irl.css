@@ -1,0 +1,33 @@
+/* Real photo background, softened: a wing over the clouds at sunset (Jake Nackos, Unsplash License).
+   Static and fixed, no animation, so the glass above it never has to redraw while you scroll. */
+@font-face { font-family: "B612"; src: url(assets/fonts/b612-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "B612"; src: url(assets/fonts/b612-latin-700-normal.woff2) format("woff2"); font-weight: 700; font-display: swap; }
+
+html:has(body.g4)::before {
+  inset: 0 !important; animation: none !important; will-change: auto !important; transform: none !important;
+  opacity: 1 !important; filter: none !important;
+  background:
+    radial-gradient(120% 70% at 70% 30%, rgba(255,140,40,.10), transparent 60%),
+    linear-gradient(180deg, rgba(8,12,22,.55) 0%, rgba(8,12,22,.30) 30%, rgba(8,12,22,.62) 75%, rgba(6,9,16,.82) 100%),
+    url(assets/photos/bg-soft.webp) center 40% / cover no-repeat, #0b1020 !important;
+}
+@media (max-width: 1100px) { html:has(body.g4)::before { background-image:
+    radial-gradient(120% 70% at 70% 30%, rgba(255,140,40,.10), transparent 60%),
+    linear-gradient(180deg, rgba(8,12,22,.55) 0%, rgba(8,12,22,.30) 30%, rgba(8,12,22,.62) 75%, rgba(6,9,16,.82) 100%),
+    url(assets/photos/bg-soft.webp) !important; } }
+@media (max-width: 700px) and (orientation: portrait) { html:has(body.g4)::before { background-image:
+    linear-gradient(180deg, rgba(8,12,22,.5) 0%, rgba(8,12,22,.35) 35%, rgba(6,9,16,.8) 100%),
+    url(assets/photos/bg-soft-p.webp) !important; background-position: center 30% !important; } }
+
+/* light theme: the same photo, washed to a bright dawn haze */
+html[data-theme="light"]:has(body.g4)::before {
+  background:
+    linear-gradient(180deg, rgba(248,249,252,.50) 0%, rgba(248,249,252,.30) 40%, rgba(248,249,252,.62) 100%),
+    url(assets/photos/bg-soft.webp) center 40% / cover no-repeat, #eef2f8 !important; }
+
+/* avionics touch: amber section labels and B612 numbers */
+.g4 .eyebrow, .g4 .kicker, .g4 section > .wrap > p.small:first-child { font-family: "B612", system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #ffb547; }
+html[data-theme="light"] .g4 :is(.eyebrow, .kicker) { color: #b8650a; }
+
+.g4 .photo-credit { font-size: 12px; color: var(--mute); }
+.g4 .photo-credit a { color: inherit; }
