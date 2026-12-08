@@ -8,12 +8,12 @@ html:has(body.g4)::before {
   opacity: 1 !important; filter: none !important;
   background:
     radial-gradient(120% 70% at 70% 30%, rgba(255,140,40,.10), transparent 60%),
-    linear-gradient(180deg, rgba(8,12,22,.55) 0%, rgba(8,12,22,.30) 30%, rgba(8,12,22,.62) 75%, rgba(6,9,16,.82) 100%),
-    url(assets/photos/bg-soft.webp) center 40% / cover no-repeat, #0b1020 !important;
+    linear-gradient(180deg, rgba(11,15,26,.50) 0%, rgba(11,15,26,.35) 28%, rgba(11,15,26,.78) 70%, rgba(11,15,26,.94) 100%),
+    url(assets/photos/bg-soft.webp) center 40% / cover no-repeat, #0B0F1A !important;
 }
 @media (max-width: 1100px) { html:has(body.g4)::before { background-image:
     radial-gradient(120% 70% at 70% 30%, rgba(255,140,40,.10), transparent 60%),
-    linear-gradient(180deg, rgba(8,12,22,.55) 0%, rgba(8,12,22,.30) 30%, rgba(8,12,22,.62) 75%, rgba(6,9,16,.82) 100%),
+    linear-gradient(180deg, rgba(11,15,26,.50) 0%, rgba(11,15,26,.35) 28%, rgba(11,15,26,.78) 70%, rgba(11,15,26,.94) 100%),
     url(assets/photos/bg-soft.webp) !important; } }
 @media (max-width: 700px) and (orientation: portrait) { html:has(body.g4)::before { background-image:
     linear-gradient(180deg, rgba(8,12,22,.5) 0%, rgba(8,12,22,.35) 35%, rgba(6,9,16,.8) 100%),
