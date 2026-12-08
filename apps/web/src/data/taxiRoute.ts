@@ -21,6 +21,47 @@ const COST: Record<string, number> = { taxi: 1, path: 1.15, parking: 1.6, runway
 export function taxiRoute(l: LayoutLike, from: Pt, gateName: string): TaxiRoute | null {
   const gate = l.parking.find((g) => g.name === gateName);
   if (!gate) return null;
+  return routeTo(l, from, gate.p, null);
+}
+
+/** A runway as the sim describes it: centre, true heading of its first end, length; ends named ["27R", "09L"]. */
+export interface RunwayLike { lat: number; lon: number; hdg: number; lengthM: number; ends: [string, string] }
+
+/** Where a runway end's threshold is (the start of the runway for an aircraft using that end). */
+export function thresholdOf(r: RunwayLike, end: string): Pt | null {
+  const i = r.ends.indexOf(end); if (i < 0) return null;
+  const a = (r.hdg * Math.PI) / 180, half = r.lengthM / 2 * (i === 0 ? -1 : 1);
+  const cl = Math.cos((r.lat * Math.PI) / 180) || 1;
+  return [r.lat + (Math.cos(a) * half) / M, r.lon + (Math.sin(a) * half) / (M * cl)];
+}
+
+/**
+ * Taxi route out to a departure runway: from where the aircraft is to the taxiway entry nearest the
+ * threshold (a full-length departure), where you hold short. Runways on the way are only crossed.
+ */
+export function taxiToRunway(l: LayoutLike & { runways: RunwayLike[] }, from: Pt, end: string): (TaxiRoute & { entry: Pt }) | null {
+  const r = l.runways.find((x) => x.ends.includes(end));
+  const th = r ? thresholdOf(r, end) : null;
+  if (!r || !th) return null;
+  const res = routeTo(l, from, th, (pts, adj, dist) => {
+    // Entries: points where a taxiway meets this runway, near its threshold; the closest to the threshold wins.
+    let best: string | null = null, bd = Infinity;
+    for (const [k, q] of pts) {
+      const es = adj.get(k) ?? [];
+      if (!es.some((e) => e.kind === "runway") || !es.some((e) => e.kind !== "runway")) continue;
+      const d = dist(q, th);
+      if (d < bd && d < Math.max(700, r.lengthM * 0.25)) { bd = d; best = k; }
+    }
+    if (best) return best;
+    // No runway segments in this scenery's layout: the taxiway point nearest the threshold.
+    for (const [k, q] of pts) { if (!(adj.get(k) ?? []).some((e) => e.kind !== "runway")) continue; const d = dist(q, th); if (d < bd && d < 450) { bd = d; best = k; } }
+    return best;
+  });
+  return res ? { ...res, entry: res.points[res.points.length - 1]! } : null;
+}
+
+type Adj = Map<string, Array<{ to: string; w: number; name: string; kind: string; len: number }>>;
+function routeTo(l: LayoutLike, from: Pt, to: Pt, pickEnd: ((pts: Map<string, Pt>, adj: Adj, dist: (a: Pt, b: Pt) => number) => string | null) | null): TaxiRoute | null {
   const cl = Math.cos((l.lat * Math.PI) / 180) || 1;
   const dist = (a: Pt, b: Pt) => Math.hypot((a[0] - b[0]) * M, (a[1] - b[1]) * M * cl);
 
@@ -44,7 +85,9 @@ export function taxiRoute(l: LayoutLike, from: Pt, gateName: string): TaxiRoute 
   };
   // Start and end on taxiable nodes (not the middle of a runway).
   const notRunwayOnly = (k: string) => (adj.get(k) ?? []).some((e) => e.kind !== "runway");
-  const s = nearest(from, notRunwayOnly), t = nearest(gate.p, notRunwayOnly);
+  const s = nearest(from, notRunwayOnly);
+  const endKey = pickEnd ? pickEnd(pts, adj, dist) : null;
+  const t = endKey ? { k: endKey, d: 0 } : pickEnd ? null : nearest(to, notRunwayOnly);
   if (!s || !t || s.d > 600 || t.d > 250) return null;
 
   // Dijkstra (graphs here have a few thousand nodes; a simple binary heap keeps it instant).
@@ -65,7 +108,7 @@ export function taxiRoute(l: LayoutLike, from: Pt, gateName: string): TaxiRoute 
 
   const keys: string[] = [t.k]; const legs: Array<{ name: string; kind: string; len: number }> = [];
   for (let k = t.k; k !== s.k;) { const p = prev.get(k)!; legs.unshift({ name: p.name, kind: p.kind, len: p.len }); keys.unshift(p.from); k = p.from; }
-  const points: Pt[] = [from, ...keys.map((k) => pts.get(k)!), gate.p];
+  const points: Pt[] = [from, ...keys.map((k) => pts.get(k)!), ...(pickEnd ? [] : [to])];
   // Taxiway names in order, each once per stretch ("A, B2, K"). Unnamed and apron lanes are skipped.
   const via: string[] = [];
   for (const g of legs) if (g.kind === "taxi" && g.name && via.at(-1) !== g.name) via.push(g.name);

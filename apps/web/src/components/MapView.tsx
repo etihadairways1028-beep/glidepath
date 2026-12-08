@@ -174,8 +174,12 @@ export interface MapViewProps {
   stands?: Array<{ ref: string; kind: "gate" | "stand"; lat: number; lon: number }>;
   /** The sim's own layout of the airport you're at (taxi paths, stands, holds), drawn over the map. */
   simLayout?: AirportLayout | null;
+  /** Your taxi route (picked on the taxi chart), [lat, lon] points from the aircraft. */
+  taxiLine?: Array<[number, number]> | null;
   /** Height above ground and on-ground state, for the chase camera. */
   agl?: number | null;
+  /** 3D view: camera angle around the aircraft in degrees (0 behind, 90 from its side, 180 in front). */
+  chaseOffset?: number;
   onGround?: boolean;
   onSelectTraffic?: (p: NetworkPilot | null) => void;
   onUserMove?: () => void;
@@ -206,7 +210,7 @@ function labelBox(light: boolean): ImageData {
   return g.getImageData(0, 0, W, H);
 }
 
-export function MapView({ trail, plan, aircraft, airports = [], traffic = [], atc = [], metars = [], radarTiles = null, centres = [], radarFrames = null, radarIndex = 0, radarOpacity = 0.7, onSelectAtc, onSelectMetar, onView, follow, center, zoom: startZoom, threeD = false, lite = false, stands = [], simLayout = null, agl = null, onGround = false, onSelectTraffic, onUserMove, interactive = true, history, selTrack, flyTo, holds = [], onSelectFix, nextFix = null, fitRoute = 0, runwayLines = [], fitBox = null }: MapViewProps) {
+export function MapView({ trail, plan, aircraft, airports = [], traffic = [], atc = [], metars = [], radarTiles = null, centres = [], radarFrames = null, radarIndex = 0, radarOpacity = 0.7, onSelectAtc, onSelectMetar, onView, follow, center, zoom: startZoom, threeD = false, lite = false, stands = [], simLayout = null, taxiLine = null, chaseOffset = 0, agl = null, onGround = false, onSelectTraffic, onUserMove, interactive = true, history, selTrack, flyTo, holds = [], onSelectFix, nextFix = null, fitRoute = 0, runwayLines = [], fitBox = null }: MapViewProps) {
   // Your SID/STAR picks: the plan's line shows only while it's the one you're flying.
   const pick = useChoice(plan?.origin.icao ?? null, plan?.destination.icao ?? null);
   const showSid = !!plan?.sid && (pick.sid === undefined || pick.sid === plan.sid);
@@ -229,6 +233,8 @@ export function MapView({ trail, plan, aircraft, airports = [], traffic = [], at
   const autoTilted = useRef(false);
   const simLayoutRef = useRef(simLayout);
   simLayoutRef.current = simLayout;
+  const taxiLineRef = useRef(taxiLine);
+  taxiLineRef.current = taxiLine;
   const interactiveRef = useRef(interactive);
   interactiveRef.current = interactive;
   const trafficRef = useRef(traffic);
@@ -238,6 +244,8 @@ export function MapView({ trail, plan, aircraft, airports = [], traffic = [], at
   const glideRaf = useRef(0);
   /** Where the aircraft marker was last drawn (to skip moves too small to see). */
   const acLast = useRef<[number, number, number] | null>(null);
+  /** Whether the 3D model is on the map now. */
+  const shown3d = useRef(false);
   const groundZoomed = useRef(false);
   const zoomGoal = useRef<number | null>(null);
   /** Smooth camera move drawn frame by frame. MapLibre's own easeTo can leave
@@ -373,6 +381,10 @@ export function MapView({ trail, plan, aircraft, airports = [], traffic = [], at
     m.addLayer({ id: "sl-lead", type: "line", source: "simlayout", minzoom: 15.5, filter: T("lead"), layout: { "line-cap": "round" }, paint: { "line-color": "#F5C518", "line-width": ["interpolate", ["linear"], ["zoom"], 15.5, 0.8, 18, 2.2] } });
     m.addLayer({ id: "sl-taxi", type: "line", source: "simlayout", minzoom: 13, filter: T("taxi"), layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#F5C518", "line-width": ["interpolate", ["linear"], ["zoom"], 13, 0.8, 16, 1.8, 18, 3.2] } });
     m.addLayer({ id: "sl-hold", type: "circle", source: "simlayout", minzoom: 14.5, filter: T("hold"), paint: { "circle-color": ["case", ["get", "ils"], "#FF9F0A", "#FF453A"], "circle-radius": ["interpolate", ["linear"], ["zoom"], 14.5, 2.5, 18, 6], "circle-stroke-color": "#fff", "circle-stroke-width": 1.2 } });
+    // Your taxi route: a green glow with a dashed line, like the taxi chart, under the taxiway signs.
+    m.addSource("taxiroute", { type: "geojson", data: taxiGeo(taxiLineRef.current) as never });
+    m.addLayer({ id: "taxiroute-glow", type: "line", source: "taxiroute", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#34C759", "line-opacity": 0.35, "line-width": ["interpolate", ["linear"], ["zoom"], 13, 6, 17, 16] } });
+    m.addLayer({ id: "taxiroute", type: "line", source: "taxiroute", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": light ? "#1E9E47" : "#4BE07A", "line-width": ["interpolate", ["linear"], ["zoom"], 13, 2.2, 17, 5], "line-dasharray": [2, 1.4] } });
     m.addLayer({ id: "sl-taxi-name", type: "symbol", source: "simlayout", minzoom: 14.6, filter: ["all", T("taxi"), ["!=", ["get", "name"], ""]] as never, layout: { "symbol-placement": "line-center", "text-field": ["get", "name"], "text-font": ["Noto Sans Bold"], "text-size": 12.5, "text-rotation-alignment": "viewport", "icon-image": "gp-sign", "icon-text-fit": "both", "icon-text-fit-padding": [3, 6, 3, 6], "icon-rotation-alignment": "viewport", "text-padding": 14 }, paint: { "text-color": "#111" } });
     m.addLayer({ id: "sl-stand-name", type: "symbol", source: "simlayout", minzoom: 15.8, filter: T("standname"), layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Bold"], "text-size": 11.5, "text-padding": 2 }, paint: { "text-color": light ? "#0A3D91" : "#CFE4FF", "text-halo-color": light ? "#fff" : "#0B1220", "text-halo-width": 1.6 } });
     // Other aircraft on the ground (sim AI traffic and online pilots) in 3D, at their real spots and headings.
@@ -656,6 +668,10 @@ export function MapView({ trail, plan, aircraft, airports = [], traffic = [], at
     if (!m || !ready) return;
     (m.getSource("simlayout") as GeoJSONSource | undefined)?.setData(simLayoutGeo(simLayout) as never);
   }, [ready, simLayout]);
+  useEffect(() => {
+    if (!ready || !map.current) return;
+    (map.current.getSource("taxiroute") as GeoJSONSource | undefined)?.setData(taxiGeo(taxiLine) as never);
+  }, [ready, taxiLine]);
 
   // Traffic
   useEffect(() => {
@@ -799,15 +815,20 @@ export function MapView({ trail, plan, aircraft, airports = [], traffic = [], at
     const m = map.current;
     if (!m || !m.getSource("ac3d")) return;
     const on = threeDRef.current;
-    if (acMarker.current) acMarker.current.getElement().style.opacity = on ? "0" : "";
+    if (acMarker.current) acMarker.current.getElement().classList.toggle("ac-hidden", on);
+    // 2D: clear the 3D model once, not 20 times a second (each update makes the whole map redraw).
+    if (!on) { if (shown3d.current || force) { (m.getSource("ac3d") as GeoJSONSource).setData(empty() as never); (m.getSource("ac3d-shadow") as GeoJSONSource).setData(empty() as never); shown3d.current = false; } return; }
     const now = performance.now();
     if (!force && now - last3d.current < 50) return;
-    last3d.current = now;
+    last3d.current = now; shown3d.current = true;
     const k = planeScale(m.getZoom());
     const p = on ? planeExtrusion(lo, la, h, k, liftRef.current * 9 * k) : null;
     (m.getSource("ac3d") as GeoJSONSource).setData((p?.body ?? empty()) as never);
     (m.getSource("ac3d-shadow") as GeoJSONSource).setData((p?.shadow ?? empty()) as never);
   };
+
+  // In 3D the model stands in for the flat icon, even when nothing is moving (a paused replay).
+  useEffect(() => { if (acMarker.current) acMarker.current.getElement().classList.toggle("ac-hidden", threeD); }, [threeD, !!aircraft]);
 
   // Own aircraft
   useEffect(() => {
@@ -849,7 +870,8 @@ export function MapView({ trail, plan, aircraft, airports = [], traffic = [], at
           const pr = acLast.current, mm = map.current;
           let moved = true;
           if (pr) { try { const a = mm.project([pr[0], pr[1]]), b = mm.project([lo, la]); moved = Math.hypot(b.x - a.x, b.y - a.y) >= 0.33 || Math.abs(((h - pr[2] + 540) % 360) - 180) >= 0.25; } catch { /* draw */ } }
-          if (moved || performance.now() >= an.end) { mk.setLngLat([lo, la]).setRotation(h); draw3d(lo, la, h); acLast.current = [lo, la, h]; }
+          if (moved || performance.now() >= an.end) { mk.setLngLat([lo, la]).setRotation(h); acLast.current = [lo, la, h]; }
+          draw3d(lo, la, h);
           // Stop when the glide is done, so nothing runs between updates (saves battery on iPad).
           acRaf.current = performance.now() < an.end + 32 ? requestAnimationFrame(step) : 0;
         };
@@ -860,7 +882,7 @@ export function MapView({ trail, plan, aircraft, airports = [], traffic = [], at
       // Chase camera: behind the aircraft, closer on the ground, wider in the cruise.
       const h = agl ?? 0;
       const zoom = onGround ? 16.2 : h < 1500 ? 14 : h < 5000 ? 12.2 : h < 15000 ? 10.4 : 8.6;
-      glide(m, { center: [aircraft.lon, aircraft.lat], bearing: aircraft.hdg, pitch: onGround ? 58 : 64, zoom, top: 140 }, 950);
+      glide(m, { center: [aircraft.lon, aircraft.lat], bearing: (aircraft.hdg + chaseOffset + 360) % 360, pitch: onGround ? 58 : 64, zoom, top: 140 }, chaseOffset ? 600 : 950);
     } else if (follow) {
       // On the ground, zoom in once so taxiways and gates are readable.
       if (onGround && !groundZoomed.current && m.getZoom() < 15) zoomGoal.current = 15.2;
@@ -872,7 +894,7 @@ export function MapView({ trail, plan, aircraft, airports = [], traffic = [], at
       // Ease-out glide: starts fast, so frequent position updates never leave the camera behind.
       glide(m, { center: [aircraft.lon, aircraft.lat], zoom: z, pitch: autoTilted.current ? m.getPitch() : 0, bearing: m.getBearing(), top: 0 }, 450);
     }
-  }, [aircraft?.lat, aircraft?.lon, aircraft?.hdg, follow, threeD]);
+  }, [aircraft?.lat, aircraft?.lon, aircraft?.hdg, follow, threeD, chaseOffset]);
 
   return (
     <>
@@ -1025,3 +1047,7 @@ function trafficIcon(fill: string): ImageData {
   return g.getImageData(0, 0, 64, 64);
 }
 
+/** The taxi route as GeoJSON (points come as [lat, lon]). */
+function taxiGeo(pts: Array<[number, number]> | null | undefined) {
+  return { type: "FeatureCollection", features: pts && pts.length > 1 ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: pts.map(([la, lo]) => [lo, la]) } }] : [] };
+}

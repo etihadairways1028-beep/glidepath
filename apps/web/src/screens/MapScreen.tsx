@@ -21,7 +21,9 @@ import { loadAirportDb } from "../data/airports";
 import { getLiveNetwork, getMetarsInView, type MetarDot, type PlacedController } from "../data/networks";
 import { useEffect, useRef } from "react";
 import { BaseMapPicker, TrafficSources } from "../components/MapLayers";
-import { settingsStore, useApp, useSettings } from "../data/store";
+import { settingsStore, store, useApp, useSettings } from "../data/store";
+import { taxiRoute, taxiToRunway } from "../data/taxiRoute";
+import { VerticalProfile } from "../components/VerticalProfile";
 import { crewTraffic } from "../data/crews";
 import { useCloud } from "../data/cloud";
 
@@ -56,6 +58,21 @@ export function MapScreen() {
     return best ?? (fr.position.onGround ? (L.flight?.departureIcao ?? null) : null);
   })();
   const { data: simLayout } = useLayout(nearIcao);
+  // The vertical profile under the map (remembered between visits).
+  const [vpOpen, setVpOpen] = useState(() => { try { return localStorage.getItem("glidepath.vpOpen") === "1"; } catch { return false; } });
+  useEffect(() => { try { localStorage.setItem("glidepath.vpOpen", vpOpen ? "1" : "0"); } catch { /* private */ } }, [vpOpen]);
+  // The taxi route you picked on the taxi chart, drawn on the live map too, from wherever you are now.
+  const [taxiTick, setTaxiTick] = useState(0);
+  useEffect(() => { const t = setInterval(() => setTaxiTick((n) => n + 1), 6000); return () => clearInterval(t); }, []);
+  const onGroundNow = !!store.get().frame?.position.onGround;
+  const taxiLine = useMemo(() => {
+    const fr = store.get().frame;
+    if (!simLayout || !fr?.position.onGround) return null;
+    let g = ""; try { g = sessionStorage.getItem(`gp.gate.${simLayout.icao}`) ?? ""; } catch { /* private mode */ }
+    if (!g) return null;
+    const from: [number, number] = [fr.position.lat, fr.position.lon];
+    return (g.startsWith("rwy:") ? taxiToRunway(simLayout, from, g.slice(4)) : taxiRoute(simLayout, from, g))?.points ?? null;
+  }, [simLayout, taxiTick, onGroundNow]);
   const [fixSel, setFixSel] = useState<number | null>(null);
   const [planAsk, setPlanAsk] = useState(false);
   useEffect(() => {
@@ -162,7 +179,7 @@ export function MapScreen() {
 
   return (
     <div className="map-wrap">
-      <MapView simLayout={simLayout} trail={trail} plan={L.plan} aircraft={aircraft} airports={airports} traffic={traffic} atc={atc} centres={centres} metars={metars} radarTiles={s.showRadar ? radar.data ?? null : null} onSelectAtc={(c) => { setAtcSel(c); setSel(null); setWxSel(null); }} onSelectMetar={(w) => { setWxSel(w); setSel(null); setAtcSel(null); }} onView={(bbox, zoom) => setView({ bbox, zoom })} follow={follow} threeD={s.map3d} stands={stands} agl={f?.position.altAglFt ?? null} onGround={!!f?.position.onGround} onSelectTraffic={(p) => { setSel(p); if (p) { setAtcSel(null); setWxSel(null); } }} onUserMove={() => setFollow(false)} selTrack={selInfo?.track ?? null} flyTo={fly} fitRoute={fitRoute} holds={[...holds, ...autoHolds]} nextFix={nextFix} runwayLines={routeOpen ? rwLines : []} fitBox={fitBox} onSelectFix={(i) => { setFixSel(i); setSel(null); setAtcSel(null); setWxSel(null); }} />
+      <MapView simLayout={simLayout} taxiLine={taxiLine} trail={trail} plan={L.plan} aircraft={aircraft} airports={airports} traffic={traffic} atc={atc} centres={centres} metars={metars} radarTiles={s.showRadar ? radar.data ?? null : null} onSelectAtc={(c) => { setAtcSel(c); setSel(null); setWxSel(null); }} onSelectMetar={(w) => { setWxSel(w); setSel(null); setAtcSel(null); }} onView={(bbox, zoom) => setView({ bbox, zoom })} follow={follow} threeD={s.map3d} stands={stands} agl={f?.position.altAglFt ?? null} onGround={!!f?.position.onGround} onSelectTraffic={(p) => { setSel(p); if (p) { setAtcSel(null); setWxSel(null); } }} onUserMove={() => setFollow(false)} selTrack={selInfo?.track ?? null} flyTo={fly} fitRoute={fitRoute} holds={[...holds, ...autoHolds]} nextFix={nextFix} runwayLines={routeOpen ? rwLines : []} fitBox={fitBox} onSelectFix={(i) => { setFixSel(i); setSel(null); setAtcSel(null); setWxSel(null); }} />
       {!sel && !atcSel && !wxSel && fixSel === null && <div className="map-ap"><MiniApproach /></div>}
       {/* The flight panel steps aside while a traffic, ATC or weather card is open, so the two never overlap. */}
       <div className={`map-hud glass strong pad${selLive || atcSel || wxSel ? " behind" : ""}`} style={{ padding: "14px 16px" }}>
@@ -209,6 +226,7 @@ export function MapScreen() {
       <button className={`map-search glass strong${selLive && selInfo ? " shifted" : ""}`} onClick={() => { setPanel(true); setLayers(false); }} aria-label="Search callsign, airline or airport"><span className="i">{Icon.search()}</span>Search callsign, airline or airport<kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl"} F</kbd></button>
       <div className="map-tools">
         {L.plan && <button className={`btn glass map-route-btn${routeOpen ? " on" : ""}`} aria-expanded={routeOpen} aria-label="Flight plan" title="Your flight plan: show the whole route" onClick={() => { const o = !routeOpen; setRouteOpen(o); if (o) { showRoute(); setSel(null); setAtcSel(null); setWxSel(null); setFixSel(null); } }}><span style={{ width: 22, height: 22 }}>{Icon.route()}</span></button>}
+        {L.plan && <button className={`btn glass${vpOpen ? " on" : ""}`} aria-pressed={vpOpen} aria-label="Vertical profile" title="Vertical profile: climb, cruise and descent with the ground below" onClick={() => setVpOpen(!vpOpen)}><span style={{ width: 22, height: 22 }}>{Icon.chart()}</span></button>}
         <div className="map-zoom glass"><button className="btn glass" aria-label="Zoom in" onClick={() => window.dispatchEvent(new CustomEvent("glidepath-zoom", { detail: 1 }))}>+</button><button className="btn glass" aria-label="Zoom out" onClick={() => window.dispatchEvent(new CustomEvent("glidepath-zoom", { detail: -1 }))}>−</button></div>
         <button className={`btn glass${follow ? " on" : ""}`} aria-pressed={follow} aria-label="Follow my aircraft" title="Follow my aircraft" onClick={() => setFollow(!follow)}><span style={{ width: 22, height: 22 }}>{Icon.target()}</span></button>
         <button className={`btn glass map3d${s.map3d ? " on" : ""}`} aria-pressed={s.map3d} aria-label="3D chase view" title="3D chase view" onClick={() => { settingsStore.set({ map3d: !s.map3d }); if (!s.map3d) setFollow(true); }}>3D</button>
@@ -236,6 +254,7 @@ export function MapScreen() {
           </div>
         )}
       </div>
+      {vpOpen && L.plan && <VerticalProfile plan={L.plan} frame={f ?? null} trail={trail} onClose={() => setVpOpen(false)} />}
       {atcSel && (
         <div className="map-sheet glass strong pad">
           <div className="between"><span className="data" style={{ fontWeight: 700, fontSize: 18 }}>{atcSel.callsign}</span><button className="btn small" aria-label="Close" onClick={() => setAtcSel(null)}><span style={{ width: 16, height: 16 }}>{Icon.close()}</span></button></div>

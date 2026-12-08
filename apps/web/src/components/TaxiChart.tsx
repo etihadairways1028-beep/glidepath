@@ -3,7 +3,8 @@
  * every taxiway with its name, hold-short bars, gates and stands, and your aircraft moving
  * live. North up, pinch/scroll to zoom, drag to pan. Generated, not an official chart.
  */
-import { taxiRoute } from "../data/taxiRoute";
+import { taxiRoute, taxiToRunway } from "../data/taxiRoute";
+import { loadChoice } from "./Procedures";
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPE } from "react";
 import { createPortal } from "react-dom";
 import { activeBridge } from "../data/bridge";
@@ -90,13 +91,18 @@ function TaxiChartView({ l, stale }: { l: AirportLayout; stale: boolean }) {
 
   const g = useMemo(() => buildGeo(l, P), [l, P]);
   // Route to a gate: picked here, worked out from where the aircraft is now.
+  const rwyEnds = useMemo(() => l.runways.flatMap((r) => r.ends).filter(Boolean).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })), [l]);
+  // The departure runway you picked for this flight (when this is the departure airport): offered with one tap.
+  const planRwy = useMemo(() => { const r = loadChoice(l.icao).depRunway; return r && rwyEnds.includes(r) ? r : null; }, [l.icao, rwyEnds]);
   const gateNames = useMemo(() => [...new Set(l.parking.map((p) => p.name).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })), [l]);
   const [gate, setGate] = useState(() => { try { return sessionStorage.getItem(`gp.gate.${l.icao}`) ?? ""; } catch { return ""; } });
   const [routeAt, setRouteAt] = useState(0);
   const route = useMemo(() => {
     if (!gate) return null;
     const f = store.get().frame; if (!f) return null;
-    return taxiRoute(l, [f.position.lat, f.position.lon], gate);
+    const from: [number, number] = [f.position.lat, f.position.lon];
+    // "rwy:27R": out to the departure runway; anything else is a gate or stand.
+    return gate.startsWith("rwy:") ? taxiToRunway(l, from, gate.slice(4)) : taxiRoute(l, from, gate);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [l, gate, routeAt]);
   useEffect(() => { try { gate ? sessionStorage.setItem(`gp.gate.${l.icao}`, gate) : sessionStorage.removeItem(`gp.gate.${l.icao}`); } catch { /* private */ } }, [gate, l.icao]);
@@ -200,17 +206,23 @@ function TaxiChartView({ l, stale }: { l: AirportLayout; stale: boolean }) {
           <button className={`btn small${full ? " primary" : ""}`} onClick={() => setFull(!full)} aria-pressed={full}>{full ? "Close" : "Full screen"}</button>
         </div>
       </div>
-      {here && gateNames.length > 0 && (
+      {here && (gateNames.length > 0 || rwyEnds.length > 0) && (
         <div className="tc-gatebar">
-          <label><span>Route to gate</span>
+          {planRwy && gate !== `rwy:${planRwy}` && <button className="btn small primary" onClick={() => setGate(`rwy:${planRwy}`)}>Taxi to RWY {planRwy}</button>}
+          <label><span>Route to</span>
             <select className="input" value={gate} onChange={(e) => setGate(e.target.value)}>
-              <option value="">Pick a gate or stand…</option>
-              {gateNames.map((n) => <option key={n} value={n}>{n}</option>)}
+              <option value="">Pick a runway, gate or stand…</option>
+              {rwyEnds.length > 0 && <optgroup label="Runway (taxi out)">{rwyEnds.map((n) => <option key={n} value={`rwy:${n}`}>RWY {n}</option>)}</optgroup>}
+              <optgroup label="Gate or stand (taxi in)">{gateNames.map((n) => <option key={n} value={n}>{n}</option>)}</optgroup>
             </select>
           </label>
-          {gate && (route
-            ? <span className="tc-routeinfo"><b>{route.via.length ? `Taxi via ${route.via.join(" ")}` : "Straight to the stand"}</b> to {gate} · {route.lengthM >= 1000 ? `${(route.lengthM / 1000).toFixed(1)} km` : `${route.lengthM} m`}{route.crossesRunway ? " · crosses a runway: hold short and get clearance" : ""}</span>
-            : <span className="tc-routeinfo muted">No route found from here to {gate} on the sim's taxiways.</span>)}
+          {gate && (() => {
+            const toRwy = gate.startsWith("rwy:"), dest = toRwy ? `RWY ${gate.slice(4)}` : gate;
+            const len = route ? (route.lengthM >= 1000 ? `${(route.lengthM / 1000).toFixed(1)} km` : `${route.lengthM} m`) : "";
+            return route
+              ? <span className="tc-routeinfo"><b>{route.via.length ? `Taxi via ${route.via.join(" ")}` : toRwy ? "Straight to the runway" : "Straight to the stand"}</b> to {dest}{toRwy ? ", holding short" : ""} · {len}{route.crossesRunway ? " · crosses a runway: hold short and get clearance" : ""}</span>
+              : <span className="tc-routeinfo muted">No route found from here to {dest} on the sim's taxiways.</span>;
+          })()}
           {gate && <button className="btn small" onClick={() => setGate("")}>Clear</button>}
         </div>
       )}

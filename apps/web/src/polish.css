@@ -93,3 +93,43 @@ html body .rk-l { width: auto !important; gap: 12px; justify-content: flex-start
 
 /* While a screen that loads on demand arrives (usually a split second): a quiet placeholder. */
 .page-wait { min-height: 40vh; }
+
+/* ---------- Vertical profile under the live map ---------- */
+html body .vp.vp { position: absolute !important; top: auto !important; left: 16px; right: 92px; bottom: calc(146px + env(safe-area-inset-bottom)); z-index: 6; padding: 10px 12px 6px; border-radius: 22px; }
+.vp-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.vp-title { font-weight: 700; font-size: 14px; }
+.vp-facts { display: flex; gap: 12px; flex-wrap: wrap; flex: 1; font-size: 12.5px; color: var(--ds-ink-2, inherit); }
+.vp-facts .ok { color: #1a9e4b; font-weight: 600; } .vp-facts .warn { color: #d9480f; font-weight: 600; }
+.vp-seg { display: inline-flex; padding: 2px; border-radius: 10px; background: rgba(120,130,150,.16); }
+.vp-seg button { border: 0; background: none; color: inherit; font: 600 12px inherit; padding: 4px 10px; border-radius: 8px; cursor: pointer; }
+.vp-seg button.on { background: rgba(255,255,255,.85); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.vp-seg button:disabled { opacity: .45; cursor: default; }
+:root[data-theme="dark"] .vp-seg button.on { background: rgba(255,255,255,.16); }
+.vp-chart { margin-top: 4px; }
+.vp-chart svg { display: block; overflow: visible; }
+.vp-grid line { stroke: currentColor; opacity: .12; } .vp-grid text { fill: currentColor; opacity: .55; font-size: 10.5px; font-variant-numeric: tabular-nums; }
+.vp-base { stroke: currentColor; opacity: .3; }
+.vp-plan { fill: none; stroke: #64A8FF; stroke-width: 2; stroke-dasharray: 6 5; opacity: .85; }
+.vp-flown { fill: none; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.vp-mark line { stroke: #64A8FF; stroke-dasharray: 2 3; opacity: .7; } .vp-mark circle { fill: #64A8FF; } .vp-mark text { fill: currentColor; font: 700 10.5px inherit; opacity: .8; }
+.vp-me path { fill: #FF9F0A; stroke: #fff; stroke-width: 1.2; } .vp-me text { fill: currentColor; font: 700 11.5px inherit; font-variant-numeric: tabular-nums; }
+.vp-drop { stroke: #FF9F0A; stroke-dasharray: 2 3; opacity: .7; }
+.vp-fix { fill: currentColor; opacity: .6; font-size: 10px; font-weight: 600; }
+@media (max-width: 700px) {
+  html body .vp.vp { left: 8px; right: 8px; bottom: calc(88px + env(safe-area-inset-bottom)); padding: 8px 8px 4px; }
+  .vp-facts { order: 3; flex-basis: 100%; font-size: 11.5px; }
+}
+/* With the profile open, the altitude legend and messages sit above it. */
+html body:has(.vp) .trail-key { bottom: calc(356px + env(safe-area-inset-bottom)) !important; }
+
+/* ---------- Replay: the flight's altitude behind the timeline, cameras ---------- */
+.replay-track { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; height: 44px; }
+.replay-track .replay-scrub { position: relative; z-index: 1; width: 100%; background: transparent; }
+.replay-spark { position: absolute; inset: 2px 0; width: 100%; height: calc(100% - 4px); pointer-events: none; }
+.rs-area { fill: rgba(100,168,255,.18); } .rs-line { fill: none; stroke: #64A8FF; stroke-width: 1.6; }
+.rs-done { fill: rgba(100,168,255,.12); }
+.rs-ev { stroke-width: 2; } .rs-ev.to { stroke: #34C759; } .rs-ev.ld { stroke: #FF9F0A; }
+.replay-cam button { font-size: 12px; }
+
+/* In 3D the model replaces the flat aircraft icon (the map engine manages the icon's opacity itself, so hide it this way). */
+.own-ac.ac-hidden { visibility: hidden !important; }

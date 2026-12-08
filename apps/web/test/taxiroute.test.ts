@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { taxiRoute, type LayoutLike } from "../src/data/taxiRoute";
+import { taxiRoute, taxiToRunway, thresholdOf, type LayoutLike } from "../src/data/taxiRoute";
 
 // A tiny airport: taxiway A runs east, B north to the apron; K is a long way round; one runway in the middle.
 const p = (lat: number, lon: number): [number, number] => [lat, lon];
@@ -31,5 +31,24 @@ describe("taxi route to gate", () => {
     expect(taxiRoute(L, p(51, 0), "99")).toBeNull();
     expect(taxiRoute(L, p(51, 0), "far")).toBeNull();
     expect(taxiRoute(L, p(52, 1), "12")).toBeNull();
+  });
+});
+
+describe("taxi route out to the runway", () => {
+  // The little north-south runway in the middle: 36 starts at its south end, where taxiway A meets it.
+  const rw = { lat: 51.001, lon: 0.002, hdg: 0, lengthM: 222.6, ends: ["36", "18"] as [string, string] };
+  const LR = { ...L, runways: [rw] };
+  it("puts each threshold at the right end", () => {
+    const t36 = thresholdOf(rw, "36")!, t18 = thresholdOf(rw, "18")!;
+    expect(t36[0]).toBeCloseTo(51.0, 4); expect(t18[0]).toBeCloseTo(51.002, 4);
+  });
+  it("goes from the gate along the taxiways to the entry at the threshold, holding short there", () => {
+    const r = taxiToRunway(LR, p(51.0022, 0.0042), "36")!;
+    expect(r.via).toEqual(["B", "A"]);
+    expect(r.entry[0]).toBeCloseTo(51.0, 4); expect(r.entry[1]).toBeCloseTo(0.002, 4);
+    expect(r.crossesRunway).toBe(false);
+  });
+  it("returns nothing for a runway this airport doesn't have", () => {
+    expect(taxiToRunway(LR, p(51.0022, 0.0042), "27")).toBeNull();
   });
 });
