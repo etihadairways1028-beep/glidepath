@@ -128,3 +128,15 @@ export function Section({ title, right, children, className }: { title: ReactNod
 export function onOff(v: boolean | null | undefined): string {
   return v === null || v === undefined ? "—" : v ? "On" : "Off";
 }
+
+/**
+ * A readout whose changed digits roll into place, like a drum counter on an instrument.
+ * Only the characters that changed re-mount (and animate); screen readers get the plain text.
+ */
+export function Drum({ text }: { text: string }) {
+  return (
+    <span className="drum" aria-label={text}>
+      {[...text].map((c, i) => <span key={`${i}:${c}`} className={/\d/.test(c) ? "drum-c" : "drum-s"} aria-hidden="true">{c}</span>)}
+    </span>
+  );
+}

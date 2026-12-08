@@ -16,7 +16,7 @@ import { AircraftHero } from "../components/Imagery";
 import { buildDebrief } from "@glidepath/flight-engine";
 import { TimingsStrip } from "../components/Timings";
 import { useCopilot } from "../data/copilot";
-import { ConnPill, Grade, Icon, Notice, Roll } from "../components/ui";
+import { ConnPill, Drum, Grade, Icon, Notice, Roll } from "../components/ui";
 import { activeBridge } from "../data/bridge";
 import { startDemo } from "../data/demo";
 import { pairWithCode } from "../data/pair";
@@ -215,7 +215,7 @@ function FlightHeading() {
     <header className={`home-head${big ? " v2-hero" : ""}`}>
       <div>
         <h1 className="title">{title}</h1>
-        {big && <div className="v2-big" aria-label={`Altitude ${big}`}>{big}</div>}
+        {big && <div className="v2-big" aria-label={`Altitude ${big}`}><Drum text={big} /></div>}
         {big && (bits.length > 0 || tod) && <div className="v2-sub">{bits.join(" · ")}{tod && <>{bits.length ? " · " : ""}<b>{tod}</b></>}</div>}
       </div>
       <div className="row home-head-r" style={{ gap: 8 }}><ClockPill className="home-clock" /><ConnPill /></div>

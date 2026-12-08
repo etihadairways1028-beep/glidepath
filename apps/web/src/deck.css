@@ -130,3 +130,61 @@ html:root[data-look="deck"][data-theme="light"] .live-card.glass.strong.merged {
 html:root[data-look="deck"] .lc-rp { margin-bottom: 14px; }
 /* the route panel grows to fit its top-of-climb / descent line (it used to spill under the readouts) */
 html:root .live-card :is(.lc-rp, .lc-rp > .rp) { height: auto !important; max-height: none !important; }
+
+/* ================= polish pass ================= */
+/* cleaner glass: less colour pulled through, more navy, so cards over the sunset don't go brown */
+html:root[data-look="deck"]:not([data-theme="light"]) :is(.glass, .tile) {
+  -webkit-backdrop-filter: blur(16px) saturate(115%) !important; backdrop-filter: blur(16px) saturate(115%) !important; }
+html:root[data-look="deck"]:not([data-theme="light"]) {
+  --dk-glass: linear-gradient(180deg, rgba(255,255,255,.075), rgba(255,255,255,.02)), rgba(13,18,32,.66);
+  --dk-glass-2: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.03)), rgba(15,21,37,.74); }
+
+/* notices: a slim note with a coloured edge instead of a heavy orange slab */
+html:root[data-look="deck"] main .notice {
+  background: linear-gradient(90deg, rgba(255,181,71,.12), rgba(255,181,71,.03) 40%, rgba(13,18,32,.5)) !important;
+  border: 0 !important; box-shadow: inset 3px 0 0 var(--dk-amber), inset 0 0 0 1px rgba(255,181,71,.18) !important;
+  color: var(--dk-ink) !important; -webkit-backdrop-filter: blur(10px) !important; backdrop-filter: blur(10px) !important; }
+html:root[data-look="deck"] main .notice.info {
+  background: linear-gradient(90deg, rgba(79,216,255,.11), rgba(79,216,255,.03) 40%, rgba(13,18,32,.5)) !important;
+  box-shadow: inset 3px 0 0 var(--dk-cyan), inset 0 0 0 1px rgba(79,216,255,.16) !important; }
+html:root[data-look="deck"] main .notice a { color: var(--dk-cyan) !important; }
+html:root[data-look="deck"][data-theme="light"] main .notice { background: linear-gradient(90deg, rgba(255,181,71,.18), rgba(255,255,255,.7) 45%) !important; color: #3a2a10 !important; }
+html:root[data-look="deck"][data-theme="light"] main .notice.info { background: linear-gradient(90deg, rgba(0,116,199,.12), rgba(255,255,255,.7) 45%) !important; color: #0d2a4a !important; }
+
+/* card headings: crisp, with a small amber tick, like a display page title */
+html:root[data-look="deck"] main .glass > .between > .h2,
+html:root[data-look="deck"] main .glass > h2.h2 { display: inline-flex; align-items: center; gap: 8px; letter-spacing: -.01em; }
+html:root[data-look="deck"] main .glass > .between > .h2::before,
+html:root[data-look="deck"] main .glass > h2.h2::before { content: ""; width: 3px; height: .95em; border-radius: 2px; background: var(--dk-amber); box-shadow: 0 0 8px rgba(255,181,71,.6); }
+
+/* segmented controls: dark track, lit selection */
+html:root[data-look="deck"] .seg { background: rgba(0,0,0,.28) !important; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08) !important; }
+html:root[data-look="deck"] .seg button.on { background: linear-gradient(180deg, rgba(255,255,255,.2), rgba(255,255,255,.1)) !important; color: #fff !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 2px 8px -2px rgba(0,0,0,.6) !important; }
+html:root[data-look="deck"][data-theme="light"] .seg { background: rgba(20,30,50,.06) !important; }
+html:root[data-look="deck"][data-theme="light"] .seg button.on { background: #fff !important; color: #0D1320 !important; box-shadow: 0 2px 8px -3px rgba(20,30,50,.35) !important; }
+
+/* press feel: things you tap sink a little (transform only, no repaint) */
+html:root[data-look="deck"] :is(.btn, .tab, .wall-sw, .quick-a, .set-tile, .efb-app, .seg button):active { transform: scale(.965); transition: transform .08s ease; }
+
+/* keyboard focus: a cyan ring like a selected field on an MCDU */
+html:root[data-look="deck"] :is(a, button, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid var(--dk-cyan) !important; outline-offset: 2px; border-radius: 10px; }
+
+/* scrollbars and text selection */
+html:root[data-look="deck"] { scrollbar-color: rgba(255,255,255,.22) transparent; }
+html:root[data-look="deck"] ::-webkit-scrollbar { width: 10px; height: 10px; }
+html:root[data-look="deck"] ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.18); border-radius: 10px; border: 3px solid transparent; background-clip: padding-box; }
+html:root[data-look="deck"] ::selection { background: rgba(79,216,255,.35); color: #fff; }
+html:root[data-look="deck"][data-theme="light"] ::selection { background: rgba(0,116,199,.25); color: #0D1320; }
+/* copilot "right now" tiles: same navy glass, avionics values */
+html:root[data-look="deck"]:not([data-theme="light"]) .cp-now .cp-n { background: var(--dk-glass) !important; box-shadow: var(--dk-rim) !important; }
+html:root[data-look="deck"] .cp-now .cp-n em { font-family: "B612", sans-serif; font-style: normal; text-transform: uppercase; letter-spacing: .09em; font-size: 10.5px; color: var(--dk-amber) !important; }
+html:root[data-look="deck"] .cp-now .cp-n b { font-family: var(--data) !important; }
+
+/* drum readouts: a changed digit rolls up into place (transform/opacity only) */
+.drum { display: inline-flex; white-space: pre; }
+.drum .drum-c { display: inline-block; animation: drumIn .32s cubic-bezier(.2,.8,.2,1); }
+@keyframes drumIn { from { transform: translateY(55%); opacity: 0; filter: blur(1px); } to { transform: none; opacity: 1; filter: none; } }
+@media (prefers-reduced-motion: reduce) { .drum .drum-c { animation: none; } }
+/* remote switches in daylight: a readable "on" state */
+html:root[data-look="deck"][data-theme="light"] .rc-tog { background: rgba(255,255,255,.75) !important; color: #2a3445 !important; opacity: 1 !important; }
+html:root[data-look="deck"][data-theme="light"] .rc-tog.on { background: linear-gradient(180deg, #E3FBEA, #CFF5DB) !important; color: #06622F !important; box-shadow: inset 0 0 0 1px rgba(10,143,74,.45), 0 4px 12px -6px rgba(10,143,74,.5) !important; }
