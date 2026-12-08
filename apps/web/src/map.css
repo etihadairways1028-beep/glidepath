@@ -1,0 +1,67 @@
+/* ============ Live map dashboard (every look) ============ */
+
+/* flight strip */
+.map-hud { width: min(400px, calc(100% - 96px)); }
+.map-hud .hud-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.map-hud .hud-route { font-weight: 800; font-size: 17px; letter-spacing: .02em; display: inline-flex; align-items: center; gap: 8px; }
+.map-hud .hud-route i { font-style: normal; font-size: 11px; opacity: .55; }
+.map-hud .hud-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px; }
+.map-hud .hud-v { display: flex; flex-direction: column; gap: 3px; padding: 8px 10px 9px; border-radius: 12px; background: rgba(0,0,0,.22); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); min-width: 0; }
+.map-hud .hud-v > span { font: 700 10px var(--data, ui-monospace); letter-spacing: .1em; opacity: .7; }
+.map-hud .hud-v b { font: 700 19px/1.05 var(--data, ui-monospace); font-variant-numeric: tabular-nums; display: inline-flex; align-items: baseline; gap: 2px; white-space: nowrap; }
+.map-hud .hud-v b small { font-size: 10.5px; font-weight: 600; opacity: .6; margin-left: 2px; }
+.map-hud .hud-v b em { font-style: normal; font-size: 14px; margin-right: 1px; }
+.map-hud .hud-v b.up em { color: #3DF58A; } .map-hud .hud-v b.down em { color: #FFB547; }
+.map-hud .hud-next { width: 100%; margin-top: 8px; }
+.map-hud .hud-prog-w { margin-top: 12px; }
+.map-hud .hud-prog { position: relative; height: 4px; border-radius: 4px; background: rgba(255,255,255,.1); overflow: visible; }
+.map-hud .hud-prog i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: linear-gradient(90deg, #3CE0FF, #3DF58A); box-shadow: 0 0 10px rgba(61,245,138,.45); transition: width .8s ease; }
+.map-hud .hud-prog b { position: absolute; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px rgba(61,245,138,.35), 0 0 12px rgba(61,245,138,.7); transition: left .8s ease; }
+.map-hud .hud-prog-t { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; font-size: 12.5px; opacity: .8; }
+.map-hud .hud-prog-t b { font-weight: 700; }
+:root[data-theme="light"] .map-hud .hud-v { background: rgba(255,255,255,.55); box-shadow: inset 0 0 0 1px rgba(20,30,50,.06); }
+:root[data-theme="light"] .map-hud .hud-prog { background: rgba(20,30,50,.1); }
+:root[data-theme="light"] .map-hud .hud-v b.up em { color: #0A8F4A; } :root[data-theme="light"] .map-hud .hud-v b.down em { color: #B8650A; }
+
+/* re-centre: appears whenever the map isn't following you */
+.map-recentre { position: absolute; z-index: 6; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  display: inline-flex; align-items: center; gap: 10px; padding: 11px 18px 11px 14px; border-radius: 999px; border: 0; cursor: pointer;
+  font: 650 14px var(--a-font, system-ui); color: inherit; animation: mrIn .35s cubic-bezier(.2,.9,.25,1.2) both; }
+.map-recentre .mr-dot { width: 12px; height: 12px; border-radius: 50%; background: #3CE0FF; box-shadow: 0 0 0 4px rgba(60,224,255,.22), 0 0 14px rgba(60,224,255,.8); }
+.map-recentre:active { transform: translateX(-50%) scale(.96); }
+@keyframes mrIn { from { opacity: 0; transform: translate(-50%, 14px); } to { opacity: 1; transform: translateX(-50%); } }
+@media (max-width: 700px) { .map-recentre { bottom: calc(150px + env(safe-area-inset-bottom)); } .map-hud { width: calc(100% - 84px); } }
+
+/* ============ Flight deck look ============ */
+/* the tool rail: one glass column, buttons sit inside it */
+html:root[data-look="deck"] .map-tools { gap: 2px; padding: 6px; border-radius: 30px;
+  background: linear-gradient(180deg, rgba(22,28,44,.78), rgba(10,14,24,.84));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), inset 0 0 0 1px rgba(255,255,255,.07), 0 18px 40px -18px rgba(0,0,0,.9);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+html:root[data-look="deck"] body .map-tools > .btn.btn.btn, html:root[data-look="deck"] body .map-tools .map-zoom .btn.btn.btn {
+  width: 42px !important; height: 42px !important; background: transparent !important; box-shadow: none !important; border: 0 !important;
+  color: rgba(226,233,245,.86) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html:root[data-look="deck"] body .map-tools > .btn.btn.btn:hover, html:root[data-look="deck"] body .map-tools .map-zoom .btn.btn.btn:hover { background: rgba(255,255,255,.09) !important; }
+html:root[data-look="deck"] .map-tools .map-zoom { background: rgba(255,255,255,.05) !important; box-shadow: none !important; border-radius: 24px !important; margin: 4px 0; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html:root[data-look="deck"] body .map-tools .btn.btn.btn.on, html:root[data-look="deck"] body .map-tools .btn.glass.on {
+  background: radial-gradient(circle at 50% 40%, rgba(255,181,71,.32), rgba(255,181,71,.12)) !important; color: #FFB547 !important;
+  box-shadow: inset 0 0 0 1px rgba(255,181,71,.55), 0 0 16px -2px rgba(255,181,71,.55) !important; }
+html:root[data-look="deck"] .map-tools .map3d { font-family: "B612", var(--data) !important; }
+html:root[data-look="deck"][data-theme="light"] .map-tools { background: rgba(255,255,255,.84); box-shadow: inset 0 1px 0 #fff, 0 16px 36px -18px rgba(40,30,20,.45); }
+html:root[data-look="deck"][data-theme="light"] body .map-tools > .btn.btn.btn, html:root[data-look="deck"][data-theme="light"] body .map-tools .map-zoom .btn.btn.btn { color: #1d2636 !important; }
+html:root[data-look="deck"][data-theme="light"] .map-tools .map-zoom { background: rgba(20,30,50,.05) !important; }
+html:root[data-look="deck"][data-theme="light"] body .map-tools .btn.btn.btn.on { color: #9A5300 !important; background: rgba(255,181,71,.25) !important; }
+
+/* flight strip in the deck colours */
+html:root[data-look="deck"] .map-hud .hud-v > span { color: var(--dk-amber); opacity: 1; font-family: "B612", var(--data); }
+html:root[data-look="deck"] .map-hud .hud-v b { color: var(--dk-green); }
+html:root[data-look="deck"] .map-hud .hud-route { font-family: "B612", var(--data); }
+html:root[data-look="deck"] .map-hud .hud-next { background: linear-gradient(90deg, rgba(255,92,214,.18), rgba(255,92,214,.05)) !important; box-shadow: inset 2px 0 0 #FF5CD6 !important; }
+html:root[data-look="deck"] .map-hud .hud-next b { color: #FF8BE3 !important; font-family: "B612", var(--data); }
+html:root[data-look="deck"] .map-recentre { background: linear-gradient(180deg, rgba(22,28,44,.86), rgba(10,14,24,.9)) !important; color: #F3F6FB; box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 16px 34px -14px rgba(0,0,0,.9) !important; }
+html:root[data-look="deck"][data-theme="light"] .map-recentre { background: rgba(255,255,255,.9) !important; color: #0D1320; }
+html:root[data-look="deck"][data-theme="light"] .map-hud .hud-next b { color: #B0189A !important; }
+html:root[data-look="deck"] .map-tools .btn::before, html:root[data-look="deck"] .map-tools .btn::after { display: none !important; }
+html:root[data-look="deck"] .map-tools .btn svg { width: 20px !important; height: 20px !important; }
+html:root[data-look="deck"] .map-tools .btn > span { width: 20px !important; height: 20px !important; }
+html:root[data-look="deck"] .map-tools .btn.on::after { display: none !important; }

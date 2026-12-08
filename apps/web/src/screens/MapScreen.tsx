@@ -12,7 +12,7 @@ import { LoadPlanCard } from "../components/FlightPlanCard";
 import { courseDeg, deg3, holdEntry, magToTrue, trueToMag, type Hold } from "../data/hold";
 import { usePublishedHolds, type PubHold } from "../components/FlightSetup";
 import { routeProgress } from "@glidepath/flight-engine";
-import { Icon } from "../components/ui";
+import { Drum, Icon } from "../components/ui";
 import { fmt, PHASE_LABEL, useLive } from "../data/derive";
 import { getStands, NETWORK_LABEL, usePoll, type NetworkPilot, type Stand } from "../data/external";
 import { arc, nm, recordTraffic, seedTrack, trackKey, trackOf } from "../data/trafficTracks";
@@ -46,7 +46,17 @@ export function MapScreen() {
   // A newly loaded plan: show all of it once.
   const planKey = L.plan ? `${L.plan.origin.icao}-${L.plan.destination.icao}-${L.plan.fetchedAt}` : "";
   const seenPlan = useRef(planKey);
-  useEffect(() => { if (planKey && seenPlan.current !== planKey) { seenPlan.current = planKey; setFollow(false); setFitRoute(Date.now()); } }, [planKey]);
+  // Then go back to following the aircraft after a few seconds, unless you've moved the map yourself.
+  const userMoved = useRef(false);
+  const backTimer = useRef(0);
+  useEffect(() => {
+    if (planKey && seenPlan.current !== planKey) {
+      seenPlan.current = planKey; userMoved.current = false; setFollow(false); setFitRoute(Date.now());
+      clearTimeout(backTimer.current);
+      backTimer.current = window.setTimeout(() => { if (!userMoved.current) setFollow(true); }, 6000);
+    }
+  }, [planKey]);
+  useEffect(() => () => clearTimeout(backTimer.current), []);
   const showRoute = () => { setFollow(false); setFitRoute(Date.now()); };
   // The airport you're at (within about 8 km): its full layout from the sim goes on the map.
   const fr = L.frame;
@@ -179,21 +189,28 @@ export function MapScreen() {
 
   return (
     <div className="map-wrap">
-      <MapView simLayout={simLayout} taxiLine={taxiLine} trail={trail} plan={L.plan} aircraft={aircraft} airports={airports} traffic={traffic} atc={atc} centres={centres} metars={metars} radarTiles={s.showRadar ? radar.data ?? null : null} onSelectAtc={(c) => { setAtcSel(c); setSel(null); setWxSel(null); }} onSelectMetar={(w) => { setWxSel(w); setSel(null); setAtcSel(null); }} onView={(bbox, zoom) => setView({ bbox, zoom })} follow={follow} threeD={s.map3d} stands={stands} agl={f?.position.altAglFt ?? null} onGround={!!f?.position.onGround} onSelectTraffic={(p) => { setSel(p); if (p) { setAtcSel(null); setWxSel(null); } }} onUserMove={() => setFollow(false)} selTrack={selInfo?.track ?? null} flyTo={fly} fitRoute={fitRoute} holds={[...holds, ...autoHolds]} nextFix={nextFix} runwayLines={routeOpen ? rwLines : []} fitBox={fitBox} onSelectFix={(i) => { setFixSel(i); setSel(null); setAtcSel(null); setWxSel(null); }} />
+      <MapView simLayout={simLayout} taxiLine={taxiLine} trail={trail} plan={L.plan} aircraft={aircraft} airports={airports} traffic={traffic} atc={atc} centres={centres} metars={metars} radarTiles={s.showRadar ? radar.data ?? null : null} onSelectAtc={(c) => { setAtcSel(c); setSel(null); setWxSel(null); }} onSelectMetar={(w) => { setWxSel(w); setSel(null); setAtcSel(null); }} onView={(bbox, zoom) => setView({ bbox, zoom })} follow={follow} threeD={s.map3d} stands={stands} agl={f?.position.altAglFt ?? null} onGround={!!f?.position.onGround} onSelectTraffic={(p) => { setSel(p); if (p) { setAtcSel(null); setWxSel(null); } }} onUserMove={() => { userMoved.current = true; clearTimeout(backTimer.current); setFollow(false); }} selTrack={selInfo?.track ?? null} flyTo={fly} fitRoute={fitRoute} holds={[...holds, ...autoHolds]} nextFix={nextFix} runwayLines={routeOpen ? rwLines : []} fitBox={fitBox} onSelectFix={(i) => { setFixSel(i); setSel(null); setAtcSel(null); setWxSel(null); }} />
       {!sel && !atcSel && !wxSel && fixSel === null && <div className="map-ap"><MiniApproach /></div>}
       {/* The flight panel steps aside while a traffic, ATC or weather card is open, so the two never overlap. */}
       <div className={`map-hud glass strong pad${selLive || atcSel || wxSel ? " behind" : ""}`} style={{ padding: "14px 16px" }}>
         {L.flight ? (
           <>
-            <div className="between">
-              <span className="data" style={{ fontWeight: 700 }}>{L.flight.departureIcao ?? "····"} → {L.flight.arrivalIcao ?? L.plan?.destination.icao ?? "····"}</span>
+            <div className="hud-top">
+              <span className="hud-route data">{L.flight.departureIcao ?? "····"}<i aria-hidden="true">▸</i>{L.flight.arrivalIcao ?? L.plan?.destination.icao ?? "····"}</span>
               <span className="pill phase">{PHASE_LABEL[L.phase]}</span>
             </div>
-            <div className="grid cols-4" style={{ gap: 8, marginTop: 12 }}>
-              <Mini k="ALT" v={fmt(f?.position.altMslFt)} />
-              <Mini k="GS" v={fmt(f?.speed.gsKt)} />
-              <Mini k="V/S" v={fmt(f?.speed.vsFpm)} />
-              <Mini k="HDG" v={f?.attitude.headingMagDeg === null || !f ? "—" : String(Math.round(f.attitude.headingMagDeg) % 360).padStart(3, "0")} />
+            <div className="hud-grid" role="group" aria-label="Now">
+              {(() => {
+                const alt = f?.position.altMslFt, vs = f?.speed.vsFpm ?? null;
+                const altTxt = alt == null ? "—" : alt >= 18000 ? `FL${String(Math.round(alt / 100)).padStart(3, "0")}` : fmt(alt);
+                const hdg = f?.attitude.headingMagDeg == null ? "—" : String(Math.round(f.attitude.headingMagDeg) % 360).padStart(3, "0");
+                return (<>
+                  <div className="hud-v"><span>ALT</span><b><Drum text={altTxt} />{alt != null && alt < 18000 && <small>ft</small>}</b></div>
+                  <div className="hud-v"><span>GS</span><b><Drum text={fmt(f?.speed.gsKt)} /><small>kt</small></b></div>
+                  <div className="hud-v"><span>V/S</span><b className={vs == null || Math.abs(vs) < 100 ? "" : vs > 0 ? "up" : "down"}>{vs != null && Math.abs(vs) >= 100 && <em aria-hidden="true">{vs > 0 ? "↑" : "↓"}</em>}<Drum text={vs == null ? "—" : fmt(Math.abs(vs))} /></b></div>
+                  <div className="hud-v"><span>HDG</span><b><Drum text={hdg} /><small>°</small></b></div>
+                </>);
+              })()}
             </div>
             {nextFix !== null && L.plan && f && (() => {
               const nx = nextFix < L.plan.fixes.length ? L.plan.fixes[nextFix]! : null;
@@ -207,7 +224,16 @@ export function MapScreen() {
                 </button>
               );
             })()}
-            {L.toGoNm !== null && <div className="muted" style={{ fontSize: 13, marginTop: 10 }}>{fmt(L.toGoNm)} nm to go{L.tod && !L.tod.pastTod && L.tod.minutesToTod !== null ? `, top of descent in about ${Math.max(1, Math.round(L.tod.minutesToTod))} min` : ""}</div>}
+            {L.toGoNm !== null && (() => {
+              const total = L.plan?.distanceNm ?? null;
+              const pct = total && total > 0 ? Math.max(0, Math.min(100, (1 - L.toGoNm / total) * 100)) : null;
+              return (
+                <div className="hud-prog-w">
+                  {pct !== null && <div className="hud-prog" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label="Route flown"><i style={{ width: `${pct}%` }} /><b style={{ left: `${pct}%` }} /></div>}
+                  <div className="hud-prog-t"><span><b className="data">{fmt(L.toGoNm)}</b> nm to go</span>{L.tod && !L.tod.pastTod && L.tod.minutesToTod !== null ? <span>T/D in <b className="data">{Math.max(1, Math.round(L.tod.minutesToTod))}</b> min</span> : null}</div>
+                </div>
+              );
+            })()}
           </>
         ) : (
           mode === "none" ? (
@@ -223,6 +249,7 @@ export function MapScreen() {
         )}
         {mode === "demo" && <div className="est" style={{ marginTop: 8 }}>Demo flight: synthetic data</div>}
       </div>
+      {aircraft && !follow && !s.map3d && <button className="map-recentre glass strong" onClick={() => { userMoved.current = false; setFollow(true); }}><span className="mr-dot" aria-hidden="true" />Re-centre on my aircraft</button>}
       <button className={`map-search glass strong${selLive && selInfo ? " shifted" : ""}`} onClick={() => { setPanel(true); setLayers(false); }} aria-label="Search callsign, airline or airport"><span className="i">{Icon.search()}</span>Search callsign, airline or airport<kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl"} F</kbd></button>
       <div className="map-tools">
         {L.plan && <button className={`btn glass map-route-btn${routeOpen ? " on" : ""}`} aria-expanded={routeOpen} aria-label="Flight plan" title="Your flight plan: show the whole route" onClick={() => { const o = !routeOpen; setRouteOpen(o); if (o) { showRoute(); setSel(null); setAtcSel(null); setWxSel(null); setFixSel(null); } }}><span style={{ width: 22, height: 22 }}>{Icon.route()}</span></button>}

@@ -29,14 +29,16 @@ const LIGHT: Palette = {
   text: "#3A3A3C", textSoft: "#6E6E73", halo: "rgba(255,255,255,0.92)", roadText: "#5B5B60", cityText: "#1C1C1E",
 };
 
+// Night: a deep-blue EFB map. Navy land, ink-blue sea, steel-blue roads, pale blue labels,
+// so the magenta route, green trail and white aircraft stand out the way they do on a real nav display.
 const DARK: Palette = {
-  land: "#1F2227", water: "#1B3D63", waterLine: "#2A5785", waterText: "#8DB6E0",
-  park: "#1F3A2A", wood: "#1D3527", grass: "#223A2C", farmland: "#23272B", sand: "#2E2C26", ice: "#2F343B",
-  residential: "#24272D", industrial: "#28272F", commercial: "#2C272B", hospital: "#30262A", school: "#2C2A25", airportArea: "#292A36",
-  building: "#30343C", buildingEdge: "#3B4049",
-  motorway: "#9C7A3F", motorwayCase: "#5F4A27", trunk: "#6B5E48", trunkCase: "#433C31", road: "#4A505A", roadCase: "#2B2F36", minor: "#3D424B", minorCase: "#2A2E34", path: "#41464E", rail: "#555A63",
-  border: "#6E6680", stateBorder: "#4A4558",
-  text: "#D5D8DE", textSoft: "#9A9FA8", halo: "rgba(18,20,24,0.9)", roadText: "#AEB3BB", cityText: "#F2F3F5",
+  land: "#0F1B35", water: "#070F20", waterLine: "#1F3B68", waterText: "#5E85C0",
+  park: "#11234A", wood: "#10213F", grass: "#122446", farmland: "#0F1C38", sand: "#1A2544", ice: "#1C2B4A",
+  residential: "#13213F", industrial: "#152240", commercial: "#162342", hospital: "#1A2343", school: "#172443", airportArea: "#1A2B50",
+  building: "#1D2D50", buildingEdge: "#2A4472",
+  motorway: "#5A82C2", motorwayCase: "#1B2F55", trunk: "#4569A3", trunkCase: "#182A4A", road: "#2E4977", roadCase: "#122039", minor: "#263C63", minorCase: "#111E36", path: "#2B4068", rail: "#36527F",
+  border: "#7393D4", stateBorder: "#3C578B",
+  text: "#C9D8F2", textSoft: "#7F98C2", halo: "rgba(6,12,26,0.9)", roadText: "#9FB4D8", cityText: "#EEF4FF",
 };
 
 const name: ExpressionSpecification = ["coalesce", ["get", "name:en"], ["get", "name_en"], ["get", "name"]];

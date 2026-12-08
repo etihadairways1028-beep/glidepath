@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 import { Icon } from "./ui";
 
-export const APP_VERSION = "1.16.2";
+export const APP_VERSION = "1.17.0";
 /** What people call this release. The number above is the build that updates follow. */
 export const LAUNCH_NAME = "1.0";
 export const versionLabel = (v: string) => (v === "1.7.0" ? `${LAUNCH_NAME} · launch` : v);
@@ -15,6 +15,7 @@ const KEY = "glidepath.seenVersion";
 export type WnIcon = "map" | "flight" | "remote" | "book" | "gear" | "spark" | "download" | "search" | "tower" | "cloud" | "layers" | "target" | "headset";
 export interface WnItem { v: string; ic: WnIcon; t: string; d: string }
 export const WHATS_NEW: WnItem[] = [
+  { v: "1.17.0", ic: "map", t: "A new live map", d: "The live map is deep blue at night, like a nav display, so your magenta route and the traffic stand out. The flight panel shows altitude, speed, vertical speed and heading as avionics readouts, with a bar for how far along the route you are. The tools sit in one rail on the right. When a new plan loads you see the whole route, then the map goes back to following you by itself; if you move the map, a Re-centre button brings you back. Fixed: the map could stop following your aircraft and stay zoomed in on the airport." },
   { v: "1.16.2", ic: "spark", t: "Polish everywhere", d: "Altitude, speed, distance and fuel now roll into place like the drum counters on an instrument. Cards stay a clean navy over the sunset instead of turning brown, notes are slim instead of heavy orange bars, card titles get an amber marker, buttons press in when you tap them, and keyboard focus shows a cyan ring." },
   { v: "1.16.1", ic: "flight", t: "Your flight profile in 3D", d: "The climb, cruise and descent on the flight card is now a 3D ribbon over the ground, with an altitude scale and distance marks. The part you've flown glows green, and your aircraft casts a shadow so you can see its height at a glance." },
   { v: "1.16.0", ic: "spark", t: "A new look: Flight deck", d: "Glidepath has a new default look: a dusk sky behind clear glass, and your numbers in B612, the typeface designed for Airbus cockpit displays, with live values in green and labels in amber. The sky no longer moves behind the glass, so scrolling is smoother. The jets that flew over the background are gone. Your old look is still in Settings, under Look." },

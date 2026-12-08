@@ -283,6 +283,7 @@ export function MapView({ trail, plan, aircraft, airports = [], traffic = [], at
   useEffect(() => {
     const m = map.current;
     if (!m || !ready || !flyTo) return;
+    cancelAnimationFrame(glideRaf.current); zoomGoal.current = null;
     m.flyTo({ center: [flyTo.lon, flyTo.lat], zoom: flyTo.zoom, speed: 1.6, essential: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flyTo?.key, ready]);
@@ -543,6 +544,8 @@ export function MapView({ trail, plan, aircraft, airports = [], traffic = [], at
   useEffect(() => {
     const m = map.current;
     if (!m || !ready || !fitRoute) return;
+    // A follow glide still running would pull the camera straight back (it moves the map every frame).
+    cancelAnimationFrame(glideRaf.current); zoomGoal.current = null;
     const pts = [...(data.current.route as Array<[number, number]>)];
     if (aircraft) pts.push([aircraft.lon, aircraft.lat]);
     if (pts.length < 2) return;
@@ -554,6 +557,7 @@ export function MapView({ trail, plan, aircraft, airports = [], traffic = [], at
   useEffect(() => {
     const m = map.current;
     if (!m || !ready || !fitBox) return;
+    cancelAnimationFrame(glideRaf.current); zoomGoal.current = null;
     const el = m.getContainer(), wide = el.clientWidth > 900;
     const pad = wide ? { top: 90, bottom: 90, left: 60, right: Math.min(540, el.clientWidth * 0.5) } : { top: 70, bottom: Math.round(el.clientHeight * 0.6), left: 30, right: 70 };
     const [w, s2, e, n] = fitBox.box;
@@ -829,6 +833,9 @@ export function MapView({ trail, plan, aircraft, airports = [], traffic = [], at
 
   // In 3D the model stands in for the flat icon, even when nothing is moving (a paused replay).
   useEffect(() => { if (acMarker.current) acMarker.current.getElement().classList.toggle("ac-hidden", threeD); }, [threeD, !!aircraft]);
+
+  // Stop following: let the camera rest where it is (a running glide would keep moving it).
+  useEffect(() => { if (!follow) { cancelAnimationFrame(glideRaf.current); zoomGoal.current = null; } }, [follow]);
 
   // Own aircraft
   useEffect(() => {

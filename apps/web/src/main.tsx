@@ -13,6 +13,7 @@ import "./v2.css";
 import "./polish.css";
 import "./deck.css";
 import "./profile3d.css";
+import "./map.css";
 import { installHover, installPop, installRipple } from "./hover";
 import { startFuelWatch } from "./data/fuelReceipt";
 installHover();
