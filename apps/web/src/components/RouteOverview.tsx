@@ -4,7 +4,7 @@
  * SimBrief import, so you never need Settings to load a plan.
  */
 import { FlightSetup, type RunwayLine } from "./FlightSetup";
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { FlightPlan, TelemetryFrame } from "@glidepath/protocol";
 import { distanceNm, routeProgress } from "@glidepath/flight-engine";
 import { MapView } from "./MapView";
@@ -133,73 +133,122 @@ export function RouteProfile({ plan, frame, live }: { plan: FlightPlan; frame: T
   if (tod <= toc) { const mid = (toc + tod) / 2; toc = mid; tod = mid; }
   const prog = live && frame ? routeProgress(pts, frame.position) : null;
   const at = prog ? Math.max(0, Math.min(total, total - prog.distanceRemainingNm)) : null;
-  const W = 600, H = 92, padX = 12, top = 30, base = 68;
-  const x = (nm: number) => padX + (nm / total) * (W - padX * 2);
-  const yFor = (ft: number) => base - (Math.max(0, ft) / cruise) * (base - top);
+  // A 3D view of the profile: the planned path is a ribbon standing over a ground plane that runs
+  // back into the screen, with a curtain dropping to the ground, an altitude scale, a distance scale
+  // and your aircraft with its shadow under it.
+  const box = useRef<HTMLDivElement>(null);
+  const [boxW, setBoxW] = useState(600);
+  useEffect(() => {
+    const el = box.current; if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(([e]) => { const w = Math.round(e!.contentRect.width); setBoxW((o) => (Math.abs(o - w) > 8 ? w : o)); });
+    ro.observe(el); return () => ro.disconnect();
+  }, []);
+  const H = 138, padL = 40, padR = 30, base = 104, hTop = 30, DX = 22, DY = 16;
+  // Wider panels get a wider drawing (not a bigger one), so it fills the card at about 200 px tall.
+  const W = boxW < 560 ? Math.max(380, Math.round(boxW * 1.2)) : Math.max(600, Math.round(boxW * (H / 200)));
+  const span = W - padL - padR - DX;
   const altNow = frame?.position.altMslFt ?? null;
   const fmtFl = fl(cruise);
   const minTo = (nm: number) => (frame?.speed.gsKt && frame.speed.gsKt > 60 ? Math.round((nm / frame.speed.gsKt) * 60) : null);
   const toTod = at !== null && at < tod ? tod - at : null;
   const toToc = at !== null && at < toc ? toc - at : null;
-  const yc = yFor(cruise);
-  // Climb rate falls off with height and descent starts gently: curved, like a real profile.
-  const path = `M${x(0)},${base} Q${x(toc * 0.42)},${yc + (base - yc) * 0.08} ${x(toc)},${yc} L${x(tod)},${yc} Q${x(tod + (total - tod) * 0.35)},${yc + (base - yc) * 0.05} ${x(total)},${base}`;
+  const hAt = (nm: number) => {
+    if (nm <= toc) { const t = toc > 0 ? nm / toc : 1; return 1 - Math.pow(1 - t, 2.1); }
+    if (nm < tod) return 1;
+    const t = (nm - tod) / Math.max(1e-6, total - tod); return 1 - Math.pow(t, 1.15);
+  };
+  const P = (nm: number, h: number, z = 0): [number, number] => [padL + (nm / total) * span + z * DX, base - h * (base - hTop) - z * DY];
+  const N = 90;
+  const samples = Array.from({ length: N + 1 }, (_, i) => (i / N) * total);
+  const front = samples.map((nm) => P(nm, hAt(nm)));
+  const back = samples.map((nm) => P(nm, hAt(nm), 1));
+  const poly = (pts: [number, number][]) => pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+  const line = (pts: [number, number][]) => "M" + pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" L");
+  const [fx0, fy0] = P(0, 0), [fx1] = P(total, 0), [bx0, by0] = P(0, 0, 1), [bx1] = P(total, 0, 1);
+  // distance scale: a round step that gives 3 to 6 ticks
+  const step = [5, 10, 20, 25, 50, 100, 200, 250, 500, 1000].find((s2) => total / s2 <= 6) ?? 2000;
+  const dTicks = Array.from({ length: Math.floor(total / step) }, (_, i) => (i + 1) * step).filter((d) => d < total - step * 0.35);
   const gid = useId().replace(/:/g, "");
-  const fc = (x(toc) / W) * 100, fd = (x(tod) / W) * 100;
   const ticks = plan.fixes.map((f, i) => ({ nm: cum[i + 1]!, proc: f.proc ?? null, top: /^(TOC|TOD|T\/[CD])$/i.test(f.ident) })).filter((t) => !t.top);
   const pill = (cx: number, cy: number, label: string, cls: string) => {
     const w = label.length * 7.4 + 14;
     return <g className={`rp-pill ${cls}`}><rect x={cx - w / 2} y={cy - 9} width={w} height={18} rx={9} /><text x={cx} y={cy + 4} textAnchor="middle">{label}</text></g>;
   };
+  const meNm = at ?? null;
+  const meH = altNow !== null ? Math.max(0, Math.min(1.1, altNow / cruise)) : 0;
   return (
-    <div className="rp">
-      <svg className="rp-svg" viewBox={`0 -4 ${W} ${H + 4}`} role="img" aria-label={`Climb to ${fmtFl} by ${Math.round(toc)} nm, start down ${Math.round(total - tod)} nm before ${plan.destination.icao}`}>
+    <div className="rp rp3" ref={box}>
+      <svg className="rp-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Climb to ${fmtFl} by ${Math.round(toc)} nm, start down ${Math.round(total - tod)} nm before ${plan.destination.icao}`}>
         <defs>
           <linearGradient id={`${gid}s`} x1="0" x2="1" y1="0" y2="0">
-            <stop offset={`${fc * 0.6}%`} stopColor="#3CE0FF" /><stop offset={`${fc}%`} stopColor="#64A8FF" />
-            <stop offset={`${fd}%`} stopColor="#64A8FF" /><stop offset={`${fd + (100 - fd) * 0.4}%`} stopColor="#FFB340" />
+            <stop offset="0" stopColor="#3CE0FF" /><stop offset={`${(toc / total) * 100}%`} stopColor="#7FB6FF" />
+            <stop offset={`${(tod / total) * 100}%`} stopColor="#7FB6FF" /><stop offset="1" stopColor="#FFB340" />
           </linearGradient>
+          <linearGradient id={`${gid}c`} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#64A8FF" stopOpacity=".34" /><stop offset="1" stopColor="#64A8FF" stopOpacity="0" /></linearGradient>
+          <linearGradient id={`${gid}r`} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#9CC8FF" stopOpacity=".55" /><stop offset="1" stopColor="#3C7BFF" stopOpacity=".18" /></linearGradient>
+          <linearGradient id={`${gid}g`} x1="0" x2="0" y1="0" y2="1"><stop offset="0" className="rp3-floor-a" /><stop offset="1" className="rp3-floor-b" /></linearGradient>
           <linearGradient id={`${gid}t`} x1="0" x2="1" y1="0" y2="0"><stop offset="0" stopColor="#fff" stopOpacity="0" /><stop offset="1" stopColor="#fff" stopOpacity=".8" /></linearGradient>
-          <linearGradient id={`${gid}f`} x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#64A8FF" stopOpacity=".32" /><stop offset="100%" stopColor="#64A8FF" stopOpacity="0" /></linearGradient>
+          <clipPath id={`${gid}k`}><rect x="0" y="0" width={meNm !== null ? P(meNm, 0)[0] : 0} height={H} /></clipPath>
         </defs>
-        <path d={`${path} L${x(0)},${base} Z`} fill={`url(#${gid}f)`} className="rp-area2" />
-        <line x1={x(0)} x2={x(total)} y1={base} y2={base} className="rp-ground" />
-        {ticks.map((t, i) => <line key={i} x1={x(t.nm)} x2={x(t.nm)} y1={base - 3} y2={base + 3} className={`rp-tick${t.proc ? ` ${t.proc}` : ""}`} />)}
-        {at !== null && <path d={path} className="rp-flown" style={{ clipPath: `inset(0 ${100 - (x(at) / W) * 100}% 0 0)` }} />}
-        <path d={path} className="rp-line2" stroke={`url(#${gid}s)`} pathLength={1} />
-        {at !== null && <path d={path} className="rp-ahead" pathLength={1} style={{ clipPath: `inset(0 0 0 ${(x(at) / W) * 100}%)` }} />}
-        {[["TOC", toc, "rp-c"], ["TOD", tod, "rp-d"]].map(([k, nm, c]) => (
-          <g key={k as string} className={c as string}>
-            <line x1={x(nm as number)} x2={x(nm as number)} y1={yc + 5} y2={base} className="rp-drop" />
-            <circle cx={x(nm as number)} cy={yc} r={4} />
-            {pill(x(nm as number), yc - 16, k as string, "k")}
-          </g>
-        ))}
-        {pill((x(toc) + x(tod)) / 2, yc - 16, fmtFl, "fl")}
-        <text x={x(0)} y={base + 17} className="rp-ap">{plan.origin.icao}</text>
-        <text x={x(total)} y={base + 17} textAnchor="end" className="rp-ap">{plan.destination.icao}</text>
+        {/* altitude scale */}
+        {[0, 0.5, 1].map((h) => { const [x0, y0] = P(0, h); const [x1, y1] = P(total, h, 1); return (
+          <g key={h} className="rp3-alt">
+            <line x1={x0} x2={P(total, h)[0]} y1={y0} y2={y0} className="rp3-grid" />
+            <line x1={P(total, h)[0]} x2={x1} y1={y0} y2={y1} className="rp3-grid" />
+            <text x={padL - 6} y={y0 + 3.5} textAnchor="end">{h === 0 ? "0" : fl(cruise * h)}</text>
+          </g>); })}
+        {/* the ground plane, running back into the screen */}
+        <polygon points={poly([[fx0, fy0], [fx1, fy0], [bx1, by0], [bx0, by0]])} fill={`url(#${gid}g)`} className="rp3-floor" />
+        {dTicks.map((d) => { const [a0, a1] = P(d, 0), [b0, b1] = P(d, 0, 1); return <g key={d} className="rp3-dt"><line x1={a0} y1={a1} x2={b0} y2={b1} /><text x={a0} y={a1 + 11} textAnchor="middle">{d}</text></g>; })}
+        {ticks.map((t, i) => { const [a0, a1] = P(t.nm, 0), [b0, b1] = P(t.nm, 0, 0.5); return <line key={i} x1={a0} y1={a1} x2={b0} y2={b1} className={`rp-tick rp3-fix${t.proc ? ` ${t.proc}` : ""}`} />; })}
+        {/* the ribbon: its back edge, the curtain under it, the top surface and the glowing front edge */}
+        <path d={line(back)} className="rp3-back" />
+        <polygon points={poly([...front, [fx1, fy0], [fx0, fy0]])} fill={`url(#${gid}c)`} className="rp3-curtain" />
+        <polygon points={poly([...front, ...back.slice().reverse()])} fill={`url(#${gid}r)`} className="rp3-ribbon" />
+        <path d={line(front)} className="rp3-edge" stroke={`url(#${gid}s)`} />
+        {meNm !== null && <path d={line(front)} className="rp3-flown" clipPath={`url(#${gid}k)`} />}
+        {(() => {
+          // TOC, the cruise level and TOD: the level tag only when it fits between them; TOD steps up a row if they'd touch.
+          const gap = P(tod, 1)[0] - P(toc, 1)[0];
+          const showFl = gap > fmtFl.length * 7.4 + 14 + 44;
+          const lift = gap < 50 ? 20 : 0;
+          return (<>
+            {[["TOC", toc, "rp-c", 0], ["TOD", tod, "rp-d", lift]].map(([k, nm, c, up]) => { const [px, py] = P(nm as number, 1); const [gx, gy] = P(nm as number, 0); return (
+              <g key={k as string} className={c as string}>
+                <line x1={px} x2={gx} y1={py + 5} y2={gy} className="rp-drop" />
+                <circle cx={px} cy={py} r={4} />
+                {pill(px, py - 16 - (up as number), k as string, "k")}
+              </g>); })}
+            {showFl && pill((P(toc, 1)[0] + P(tod, 1)[0]) / 2, P(0, 1)[1] - 16, fmtFl, "fl")}
+          </>);
+        })()}
+        <text x={fx0} y={base + 26} className="rp-ap">{plan.origin.icao}</text>
+        <text x={fx1} y={base + 26} textAnchor="end" className="rp-ap">{plan.destination.icao}</text>
         {[[0, toc, "climb"], [toc, tod, "cruise"], [tod, total, "descent"]].map(([a, b, w]) => {
-          // Fit each segment's label between the airport codes; shorten it, or leave it out, when there's no room.
-          const lo = Math.max(x(a as number), x(0) + 44), hi = Math.min(x(b as number), x(total) - 44);
+          const lo = Math.max(P(a as number, 0)[0], fx0 + 44), hi = Math.min(P(b as number, 0)[0], fx1 - 44);
           const full = `${Math.round((b as number) - (a as number))} nm ${w}`, short = `${Math.round((b as number) - (a as number))} nm`;
           const t = hi - lo > full.length * 6.6 + 8 ? full : hi - lo > short.length * 6.6 + 6 ? short : null;
-          return t ? <text key={w as string} x={(lo + hi) / 2} y={base + 17} textAnchor="middle" className="rp-nm">{t}</text> : null;
+          return t ? <text key={w as string} x={(lo + hi) / 2} y={base + 26} textAnchor="middle" className="rp-nm">{t}</text> : null;
         })}
-        {at !== null && (() => {
-          // Your aircraft at its real height on the profile, nose tilted with the climb or descent.
+        {meNm !== null && (() => {
+          // Your aircraft at its real height, nose tilted with the climb or descent, its shadow on the ground.
           const onGround = !!frame?.position.onGround;
           const tilt = onGround ? 0 : Math.max(-24, Math.min(24, -(frame?.speed.vsFpm ?? 0) / 110));
           const lbl = altNow === null ? null : onGround ? "On ground" : altNow >= 18000 ? fl(altNow) : `${(Math.round(altNow / 100) * 100).toLocaleString()} ft`;
-          const below = (altNow !== null ? yFor(altNow) : base) < yc + 14;
-          return (
-            <g className="rp-me" style={{ transform: `translate(${x(at)}px, ${altNow !== null ? Math.min(base - 4, yFor(altNow)) : base}px)` }}>
+          const [mx, my] = P(meNm, Math.min(meH, 1.06));
+          const [sx, sy] = P(meNm, 0, 0.35);
+          const below = my < P(0, 1)[1] + 14;
+          return (<>
+            <ellipse cx={sx} cy={sy} rx={13 - Math.min(7, meH * 7)} ry={3.2} className="rp3-shadow" />
+            {!onGround && <line x1={mx} x2={sx} y1={my + 6} y2={sy} className="rp3-plumb" />}
+            <g className="rp-me" style={{ transform: `translate(${mx}px, ${Math.min(sy - 4, my)}px)` }}>
               <circle r={11} className="rp-halo" />
               <g className="rp-bob"><g transform={`rotate(${tilt})`}><line x1={-70} x2={-16} y1={0} y2={0} className="rp-trail" stroke={`url(#${gid}t)`} /></g><g transform={`rotate(${tilt}) scale(1.5)`}>
                 <path className="rp-plane" d="M-13,-1.6 L7,-1.6 Q12.5,-1.6 13.5,0 Q12.5,1.6 7,1.6 L-11,1.6 Z M-11.5,-1.6 L-14.5,-7.5 L-11,-7.5 L-6.5,-1.6 Z M-2.5,0.6 L-7.5,5.6 L-4.5,5.6 L3,0.6 Z" />
               </g></g>
-              {lbl && <g className="rp-alt" transform={`translate(0, ${below ? 22 : -20})`}><rect x={-(lbl.length * 3.6 + 8)} y={-9} width={lbl.length * 7.2 + 16} height={18} rx={9} /><text textAnchor="middle" y={4}>{lbl}</text></g>}
+              {lbl && <g className="rp-alt" transform={`translate(${Math.max(0, padL + 10 + lbl.length * 3.6 + 8 - mx)}, ${below ? 22 : -20})`}><rect x={-(lbl.length * 3.6 + 8)} y={-9} width={lbl.length * 7.2 + 16} height={18} rx={9} /><text textAnchor="middle" y={4}>{lbl}</text></g>}
             </g>
-          );
+          </>);
         })()}
       </svg>
       <div className="rp-facts">

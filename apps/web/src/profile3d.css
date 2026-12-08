@@ -1,0 +1,38 @@
+/* 3D vertical profile (RouteProfile): ribbon, curtain, ground plane, scales, shadow.
+   Works in every look and both themes. Only the panel tilts (transform), nothing redraws. */
+.rp3 { perspective: 900px; }
+.rp3 .rp-svg { transform: rotateX(var(--rp3-rx, 8deg)) rotateY(var(--rp3-ry, -4deg)); transform-origin: 50% 70%;
+  transition: transform .5s cubic-bezier(.2,.8,.2,1); will-change: transform; }
+@media (hover: hover) { .rp3:hover .rp-svg { --rp3-rx: 4deg; --rp3-ry: -1deg; } }
+@media (prefers-reduced-motion: reduce) { .rp3 .rp-svg { transform: none; transition: none; } }
+
+.rp3 .rp3-floor-a { stop-color: #5A8CFF; stop-opacity: .05; }
+.rp3 .rp3-floor-b { stop-color: #5A8CFF; stop-opacity: .22; }
+.rp3 .rp3-floor { stroke: rgba(160,190,255,.22); stroke-width: 1; }
+.rp3 .rp3-grid { stroke: rgba(200,215,240,.12); stroke-width: 1; stroke-dasharray: 2 4; }
+.rp3 .rp3-alt text, .rp3 .rp3-dt text { font: 700 9px "B612", "SF Mono", ui-monospace, monospace; fill: rgba(225,232,245,.5); letter-spacing: .04em; }
+.rp3 .rp3-dt line { stroke: rgba(170,195,240,.16); stroke-width: 1; }
+.rp3 .rp3-fix { stroke: rgba(200,220,255,.4); stroke-width: 1.2; }
+.rp3 .rp3-fix.sid { stroke: #3CE0FF; } .rp3 .rp3-fix.star { stroke: #FFB340; }
+
+.rp3 .rp3-back { fill: none; stroke: rgba(140,180,255,.35); stroke-width: 1.2; }
+.rp3 .rp3-curtain { stroke: none; }
+.rp3 .rp3-ribbon { stroke: none; }
+.rp3 .rp3-edge { fill: none; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 5px rgba(100,170,255,.55)); }
+.rp3 .rp3-flown { fill: none; stroke: #3DF58A; stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 6px rgba(61,245,138,.6)); }
+.rp3 .rp3-shadow { fill: rgba(0,0,0,.45); }
+.rp3 .rp3-plumb { stroke: rgba(255,255,255,.28); stroke-width: 1; stroke-dasharray: 2 3; }
+
+/* light theme */
+:root[data-theme="light"] .rp3 .rp3-floor-a { stop-color: #2E5FC8; stop-opacity: .04; }
+:root[data-theme="light"] .rp3 .rp3-floor-b { stop-color: #2E5FC8; stop-opacity: .14; }
+:root[data-theme="light"] .rp3 .rp3-floor { stroke: rgba(40,70,140,.2); }
+:root[data-theme="light"] .rp3 .rp3-grid { stroke: rgba(30,50,90,.14); }
+:root[data-theme="light"] .rp3 :is(.rp3-alt text, .rp3-dt text) { fill: rgba(20,30,55,.55); }
+:root[data-theme="light"] .rp3 .rp3-dt line { stroke: rgba(40,70,140,.16); }
+:root[data-theme="light"] .rp3 .rp3-back { stroke: rgba(40,90,200,.3); }
+:root[data-theme="light"] .rp3 .rp3-flown { stroke: #0A9A50; filter: none; }
+:root[data-theme="light"] .rp3 .rp3-shadow { fill: rgba(30,40,70,.25); }
+:root[data-theme="light"] .rp3 .rp3-plumb { stroke: rgba(20,30,55,.3); }
+:root[data-theme="light"] .rp3 .rp3-edge { filter: none; }
+html:root .live-card .lc-rp .rp.rp3, html:root .live-card .lc-rp .rp3 svg.rp-svg, .rp3 svg.rp-svg { max-height: 240px; }
