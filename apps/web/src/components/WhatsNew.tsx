@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 import { Icon } from "./ui";
 
-export const APP_VERSION = "1.15.0";
+export const APP_VERSION = "1.16.0";
 /** What people call this release. The number above is the build that updates follow. */
 export const LAUNCH_NAME = "1.0";
 export const versionLabel = (v: string) => (v === "1.7.0" ? `${LAUNCH_NAME} · launch` : v);
@@ -15,6 +15,7 @@ const KEY = "glidepath.seenVersion";
 export type WnIcon = "map" | "flight" | "remote" | "book" | "gear" | "spark" | "download" | "search" | "tower" | "cloud" | "layers" | "target" | "headset";
 export interface WnItem { v: string; ic: WnIcon; t: string; d: string }
 export const WHATS_NEW: WnItem[] = [
+  { v: "1.16.0", ic: "spark", t: "A new look: Flight deck", d: "Glidepath has a new default look: a dusk sky behind clear glass, and your numbers in B612, the typeface designed for Airbus cockpit displays, with live values in green and labels in amber. The sky no longer moves behind the glass, so scrolling is smoother. The jets that flew over the background are gone. Your old look is still in Settings, under Look." },
   { v: "1.15.0", ic: "map", t: "Vertical profile under the map", d: "Tap the chart button on the map for a side view of your flight: the planned climb, cruise and descent, the altitude you actually flew, the ground along the route, waypoints, T/C and T/D, and your aircraft. It tells you how far you are above or below the plan, the distance and time to T/C or T/D, and your clearance over the terrain in the next 30 nm. Whole route or just what's ahead." },
   { v: "1.15.0", ic: "tower", t: "Taxi out to your runway", d: "The taxi chart now routes you out as well as in: pick a runway (or tap Taxi to RWY for the one in your plan) and a green line shows the way along the sim's taxiways to the entry at the threshold, with the taxiways to follow. The route you pick also shows on the live map, following you as you taxi." },
   { v: "1.15.0", ic: "flight", t: "Better replays", d: "The replay timeline shows your whole flight's altitude with take-off and landing marked. In 3D, choose the camera: behind, side, front or orbit, and the camera frames the aircraft at its real height above the ground." },

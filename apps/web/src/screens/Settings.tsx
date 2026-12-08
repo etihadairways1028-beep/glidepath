@@ -153,10 +153,8 @@ export function SettingsScreen() {
             <LookPicker />
           </Section>
           <Section title="Background">
-            <p className="faint" style={{ fontSize: 12.5, margin: "0 0 10px" }}>Used by the Liquid glass look. The other looks bring their own sky.</p>
+            <p className="faint" style={{ fontSize: 12.5, margin: "0 0 10px" }}>Used by the Flight deck and Liquid glass looks ("Above the clouds" is each look's own sky). The other looks bring their own.</p>
             <WallpaperPicker />
-            <label className="between" style={{ padding: "10px 0 2px" }}><span>Aircraft in the sky<br /><small className="faint">On the "Above the clouds" background: airliners (777, A350, 787, 737, A321neo) cruise by with contrails, F-22s and F-15s pass fast, and the Glidepath display team finishes with a bomb burst. "Show me" calls the team.</small></span>
-              <span className="row" style={{ gap: 8 }}><button type="button" className="btn small" onClick={() => (window as unknown as { gpAirshow?: () => void }).gpAirshow?.()}>Show me</button><input className="switch" type="checkbox" checked={s.airshow !== false} onChange={(e) => settingsStore.set({ airshow: e.target.checked })} /></span></label>
           </Section>
           <Section title="Units">
             <div className="between"><span>Fuel</span><div className="seg">{(["kg", "lb"] as const).map((u) => <button key={u} className={s.fuelUnit === u ? "on" : ""} onClick={() => settingsStore.set({ fuelUnit: u })}>{u}</button>)}</div></div>

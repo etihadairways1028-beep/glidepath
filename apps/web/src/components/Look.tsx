@@ -1,9 +1,10 @@
 import { useState } from "react";
 
-export type LookId = "glass" | "cockpit" | "sunset" | "neon";
+export type LookId = "deck" | "glass" | "cockpit" | "sunset" | "neon";
 const KEY = "glidepath.look";
 
 export const LOOKS: { id: LookId; label: string; note: string; swatch: string }[] = [
+  { id: "deck", label: "Flight deck", note: "Dusk glass, avionics numbers", swatch: "radial-gradient(60% 50% at 70% 40%,rgba(255,150,60,.55),transparent 70%),linear-gradient(180deg,#1a2238,#0B0F1A),radial-gradient(circle at 28% 70%,#3DF58A 0 5%,transparent 6%)" },
   { id: "glass", label: "Liquid glass", note: "Uses your background", swatch: "linear-gradient(160deg,#1E3A8A,#0A84FF 55%,#5E5CE6)" },
   { id: "cockpit", label: "Cockpit", note: "Avionics readouts", swatch: "linear-gradient(160deg,#0B0E12 40%,#1A1F26),radial-gradient(circle at 30% 60%,#3CFF6B 0 6%,transparent 7%),radial-gradient(circle at 70% 40%,#FFB340 0 6%,transparent 7%)" },
   { id: "sunset", label: "Sunset", note: "Warm and bright", swatch: "linear-gradient(170deg,#2A1B5C,#7A2E7E 38%,#E0566B 68%,#FFA34D)" },
@@ -11,11 +12,11 @@ export const LOOKS: { id: LookId; label: string; note: string; swatch: string }[
 ];
 
 function valid(v: string | null): LookId {
-  return LOOKS.some((l) => l.id === v) ? (v as LookId) : "glass";
+  return LOOKS.some((l) => l.id === v) ? (v as LookId) : "deck";
 }
 
 export function currentLook(): LookId {
-  try { return valid(localStorage.getItem(KEY)); } catch { return "glass"; }
+  try { return valid(localStorage.getItem(KEY)); } catch { return "deck"; }
 }
 
 export function applyLook(id: LookId = currentLook()): void {
