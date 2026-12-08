@@ -21,6 +21,7 @@ export function AroundYou(props: {
   controllers: number;
   atc: PlacedController[];
   me: { lat: number; lon: number } | null;
+  meOnGround: boolean;
   dep: string | null; arr: string | null;
   networks: string[];
   status: "ok" | "loading" | "error";
@@ -28,7 +29,7 @@ export function AroundYou(props: {
   onPick: (p: NetworkPilot) => void;
   onOpenLayers: () => void;
 }) {
-  const { traffic, controllers, atc, me, dep, arr, networks, status, error, onPick, onOpenLayers } = props;
+  const { traffic, controllers, atc, me, meOnGround, dep, arr, networks, status, error, onPick, onOpenLayers } = props;
   const [open, setOpen] = useState(() => { try { return localStorage.getItem("glidepath.aroundOpen") !== "0"; } catch { return true; } });
   const toggle = () => setOpen((o) => { try { localStorage.setItem("glidepath.aroundOpen", o ? "0" : "1"); } catch { /* private mode */ } return !o; });
 
@@ -37,7 +38,7 @@ export function AroundYou(props: {
     const near = me ? people.filter(airborne).map((p) => ({ p, d: nm(me, p) })).filter((x) => x.d <= 80).sort((a, b) => a.d - b.d) : [];
     const toArr = arr ? people.filter((p) => p.arr === arr) : [];
     const fromDep = dep ? people.filter((p) => p.dep === dep && !airborne(p)) : [];
-    // The controller looking after your airspace: the nearest approach within 60 nm, else the nearest centre within 250 nm.
+    // The controller nearest you: an approach within 60 nm, else a centre within 250 nm (by distance; sector shapes vary).
     let ctl: { c: PlacedController; d: number } | null = null;
     if (me) {
       const by = (f: RegExp, max: number) => atc.filter((c) => f.test(c.facility)).map((c) => ({ c, d: nm(me, c) })).filter((x) => x.d <= max).sort((a, b) => a.d - b.d)[0] ?? null;
@@ -76,13 +77,13 @@ export function AroundYou(props: {
         <div className="ar-body">
           {v.ctl && (
             <div className="ar-ctl">
-              <span className="ar-k">Your airspace</span>
+              <span className="ar-k">{/approach/i.test(v.ctl.c.facility) ? "Nearest approach" : "Nearest centre"}</span>
               <span><b>{v.ctl.c.callsign.replace(/_/g, " ")}</b>{v.ctl.c.frequency ? <span className="data ar-freq"> {v.ctl.c.frequency}</span> : null}</span>
             </div>
           )}
           {(v.toArr.length > 0 || v.fromDep.length > 0) && (
             <div className="ar-together">
-              {v.fromDep.length > 0 && <span><b className="data">{v.fromDep.length}</b> {v.fromDep.length === 1 ? "pilot is" : "pilots are"} at {dep} with you</span>}
+              {v.fromDep.length > 0 && <span><b className="data">{v.fromDep.length}</b> {v.fromDep.length === 1 ? "pilot is" : "pilots are"} {meOnGround ? `at ${dep} with you` : `still at ${dep}`}</span>}
               {v.toArr.length > 0 && <span><b className="data">{v.toArr.length}</b> {v.toArr.length === 1 ? "other is" : "others are"} heading to {arr}</span>}
             </div>
           )}

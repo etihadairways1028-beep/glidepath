@@ -262,7 +262,7 @@ export function MapScreen() {
         )}
         {mode === "demo" && <div className="est" style={{ marginTop: 8 }}>Demo flight: synthetic data</div>}
       </div>
-      {!routeOpen && !sel && !atcSel && !wxSel && <AroundYou traffic={traffic} controllers={onlineAtc} atc={vatsim.data || ivao.data ? [...(vatsim.data?.atc ?? []), ...(ivao.data?.atc ?? [])] : []} me={aircraft} dep={L.flight?.departureIcao ?? L.plan?.origin.icao ?? null} arr={L.flight?.arrivalIcao ?? L.plan?.destination.icao ?? null} networks={netsOn}
+      {!routeOpen && !sel && !atcSel && !wxSel && <AroundYou traffic={traffic} controllers={onlineAtc} atc={vatsim.data || ivao.data ? [...(vatsim.data?.atc ?? []), ...(ivao.data?.atc ?? [])] : []} me={aircraft} meOnGround={!!f?.position.onGround} dep={L.flight?.departureIcao ?? L.plan?.origin.icao ?? null} arr={L.flight?.arrivalIcao ?? L.plan?.destination.icao ?? null} networks={netsOn}
         status={[vatsim, ivao, si].some((q) => q.data) ? "ok" : [vatsim, ivao, si].some((q) => q.loading) ? "loading" : "error"}
         error={[vatsim, ivao, si].map((q) => q.error).find(Boolean) ?? null}
         onPick={(p) => { setSel(p); setAtcSel(null); setWxSel(null); setFollow(false); userMoved.current = true; setFly({ lon: p.lon, lat: p.lat, zoom: 8, key: Date.now() }); }}
