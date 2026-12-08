@@ -15,9 +15,12 @@ jobs:
         run: |
           set +e
           mkdir -p p && cd p
-          for id in V5hAryReZzo HTjK6mkR7Kc M9cTv13zJ9Q KFaqjSVIKhA PkKEe-p1p_k gYrr1oxYYZI 8YjCk1SV_sw -URANxgBFBU ut4XbL9RsSI; do
-            curl -sSL -A "Mozilla/5.0" -o "$id.jpg" "https://unsplash.com/photos/$id/download?force=true&w=2400" || true
-            file -- "$id.jpg"
+          # Free under the Unsplash License: cockpit with iPad (Maël Balland), 747 panel (Theo Wilden),
+          # wing at sunset (Jake Nackos), airliner at sunset (Niels Baars).
+          for x in "cockpit-ipad photo-1563753159011-f1d8b8272c8c" "panel-747 photo-1723345498615-371ebed52f23" "wing-sunset photo-1682613374824-28c3cc6066a3" "airliner-sunset photo-1686953626953-3556f6c8136d"; do
+            set -- $x
+            curl -sSL -o "$1.jpg" "https://images.unsplash.com/$2?fm=jpg&q=82&w=2600&fit=max"
+            file -- "$1.jpg"
           done
           ls -la; exit 0
       - name: Push to the photos branch
