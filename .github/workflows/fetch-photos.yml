@@ -1,0 +1,23 @@
+# Downloads chosen free Unsplash photos (Unsplash License: free to use, no permission needed) to the photos branch.
+name: Fetch photos
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download
+        run: |
+          mkdir -p p && cd p
+          for id in V5hAryReZzo HTjK6mkR7Kc M9cTv13zJ9Q KFaqjSVIKhA PkKEe-p1p_k gYrr1oxYYZI 8YjCk1SV_sw -URANxgBFBU ut4XbL9RsSI; do
+            curl -sSL -A "Mozilla/5.0" -o "$id.jpg" "https://unsplash.com/photos/$id/download?force=true&w=2400" || true
+            file "$id.jpg"
+          done
+          ls -la
+      - name: Push to the photos branch
+        run: |
+          cd p && git init -q -b photos && git add -A
+          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -qm "Unsplash photos"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" photos
