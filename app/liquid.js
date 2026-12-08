@@ -96,6 +96,12 @@
   }
 
   const state = new WeakMap();
+  const attached = new Set();
+  // On the live map the lens is switched off: the map redraws every frame, and refracting it under
+  // the tab bar and pills every frame is the heaviest thing on that page. It comes back when you leave.
+  const onMap = () => !!document.querySelector(".page.full");
+  const rescan = () => attached.forEach((el) => { if (el.isConnected) { const st = state.get(el); if (st) st.sig = ""; schedule(el); } else attached.delete(el); });
+  addEventListener("hashchange", () => { setTimeout(rescan, 80); setTimeout(rescan, 700); });
   const ro = new ResizeObserver((entries) => {
     for (const e of entries) schedule(e.target);
   });
@@ -111,6 +117,10 @@
     if (!st || !el.isConnected) return;
     const w = Math.round(el.offsetWidth), h = Math.round(el.offsetHeight);
     if (w < 8 || h < 8) return;
+    if (onMap()) {
+      if (st.sig !== "map") { el.style.removeProperty("backdrop-filter"); el.style.removeProperty("-webkit-backdrop-filter"); st.sig = "map"; }
+      return;
+    }
     let r = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
     r = Math.min(r, w / 2, h / 2);
     const bezel = Math.max(6, Math.min(st.bezel, Math.min(w, h) * 0.34));
@@ -133,6 +143,7 @@
       sig: "",
     });
     ro.observe(el);
+    attached.add(el);
     schedule(el);
   }
 
