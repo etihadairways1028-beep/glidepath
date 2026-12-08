@@ -182,8 +182,9 @@ html:root[data-look="deck"] .cp-now .cp-n b { font-family: var(--data) !importan
 
 /* drum readouts: a changed digit rolls up into place (transform/opacity only) */
 .drum { display: inline-flex; white-space: pre; }
-.drum .drum-c { display: inline-block; animation: drumIn .32s cubic-bezier(.2,.8,.2,1); }
-@keyframes drumIn { from { transform: translateY(55%); opacity: 0; filter: blur(1px); } to { transform: none; opacity: 1; filter: none; } }
+.drum .drum-c { display: inline-block; animation: drumIn .14s ease-out; }
+/* starts mostly visible, so a value that changes every update never blinks out */
+@keyframes drumIn { from { transform: translateY(16%); opacity: .72; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .drum .drum-c { animation: none; } }
 /* remote switches in daylight: a readable "on" state */
 html:root[data-look="deck"][data-theme="light"] .rc-tog { background: rgba(255,255,255,.75) !important; color: #2a3445 !important; opacity: 1 !important; }

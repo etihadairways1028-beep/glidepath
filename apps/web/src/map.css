@@ -65,3 +65,13 @@ html:root[data-look="deck"] .map-tools .btn::before, html:root[data-look="deck"]
 html:root[data-look="deck"] .map-tools .btn svg { width: 20px !important; height: 20px !important; }
 html:root[data-look="deck"] .map-tools .btn > span { width: 20px !important; height: 20px !important; }
 html:root[data-look="deck"] .map-tools .btn.on::after { display: none !important; }
+/* phones: four readouts in a narrow strip */
+.map-hud .hud-v { overflow: hidden; }
+@media (max-width: 560px) {
+  .map-hud .hud-grid { gap: 4px; }
+  .map-hud .hud-v { padding: 6px 7px 7px; }
+  .map-hud .hud-v b { font-size: 15px; }
+  .map-hud .hud-v b small { display: none; }
+  .map-hud .hud-v b em { font-size: 12px; }
+  .map-hud .hud-route { font-size: 15px; }
+}
