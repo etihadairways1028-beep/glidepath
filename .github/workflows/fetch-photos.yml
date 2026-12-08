@@ -2,6 +2,9 @@
 name: Fetch photos
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/fetch-photos.yml"]
 permissions:
   contents: write
 jobs:
