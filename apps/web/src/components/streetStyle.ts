@@ -19,14 +19,15 @@ interface Palette {
   text: string; textSoft: string; halo: string; roadText: string; cityText: string;
 }
 
+// Day: the same chart in daylight. Pale blue-grey land, clear blue sea, soft greens, white roads.
 const LIGHT: Palette = {
-  land: "#F4F2EC", water: "#A9D3F5", waterLine: "#8FC2EE", waterText: "#3D7FB8",
-  park: "#CFE8C0", wood: "#C3E2B3", grass: "#D7EDCB", farmland: "#EFEEE3", sand: "#F2EBD3", ice: "#FFFFFF",
-  residential: "#EFECE5", industrial: "#ECE8EF", commercial: "#F3EAE4", hospital: "#F6E3E3", school: "#F3EDDA", airportArea: "#E9E6EE",
-  building: "#E5E1D9", buildingEdge: "#D8D2C6",
-  motorway: "#FBD583", motorwayCase: "#E2B25A", trunk: "#FDE3A7", trunkCase: "#E3C27F", road: "#FFFFFF", roadCase: "#D6D0C4", minor: "#FFFFFF", minorCase: "#E0DBD0", path: "#D2CCC0", rail: "#C9C3B8",
-  border: "#A79FB5", stateBorder: "#C9C2D3",
-  text: "#3A3A3C", textSoft: "#6E6E73", halo: "rgba(255,255,255,0.92)", roadText: "#5B5B60", cityText: "#1C1C1E",
+  land: "#EEF2F7", water: "#A8CBEE", waterLine: "#8DB8E6", waterText: "#3A73AD",
+  park: "#D8E9DE", wood: "#CFE3D6", grass: "#DCEDE2", farmland: "#E8EDF2", sand: "#EFEBDD", ice: "#FFFFFF",
+  residential: "#E7ECF3", industrial: "#E6E7F0", commercial: "#ECE9EF", hospital: "#F2E3E6", school: "#EDEADF", airportArea: "#E1E6F0",
+  building: "#DCE2EB", buildingEdge: "#C9D2DF",
+  motorway: "#F6D48E", motorwayCase: "#D9B36A", trunk: "#FBE4B4", trunkCase: "#D9C08E", road: "#FFFFFF", roadCase: "#CDD5E1", minor: "#FFFFFF", minorCase: "#D8DEE8", path: "#C8D0DC", rail: "#BEC6D3",
+  border: "#8F9BB8", stateBorder: "#BCC5D8",
+  text: "#33405A", textSoft: "#66738C", halo: "rgba(255,255,255,0.92)", roadText: "#56627A", cityText: "#1A2236",
 };
 
 // Night: a deep-blue EFB map. Navy land, ink-blue sea, steel-blue roads, pale blue labels,

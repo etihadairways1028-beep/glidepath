@@ -75,3 +75,26 @@ html:root[data-look="deck"] .map-tools .btn.on::after { display: none !important
   .map-hud .hud-v b em { font-size: 12px; }
   .map-hud .hud-route { font-size: 15px; }
 }
+
+/* ============ Speed: no live blur over the moving map ============
+   The map redraws all the time; anything with backdrop-filter over it gets re-blurred every frame.
+   On the map page the overlays are nearly solid instead: they look the same and cost almost nothing. */
+html:root[data-look="deck"] body:has(.page.full) :is(.map-hud, .map-hud .glass, .map-tools, .map-tools .btn, .tabbar, .gs-msg, .map-recentre, .v2-top .v2-pill, .v2-top .btn, .layers-pop, .lp-sheet, .map-sheet .glass, .map-search, .vp, .glass) {
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html:root[data-look="deck"]:not([data-theme="light"]) body:has(.page.full) :is(.map-hud .glass, .map-hud.glass, .gs-msg, .map-sheet .glass, .layers-pop, .lp-sheet, .vp) {
+  background: linear-gradient(180deg, rgba(24,31,50,.95), rgba(12,17,30,.96)) !important; }
+html:root[data-look="deck"]:not([data-theme="light"]) body:has(.page.full) .map-tools { background: linear-gradient(180deg, rgba(24,31,50,.94), rgba(12,17,30,.95)); }
+html:root[data-look="deck"]:not([data-theme="light"]) body:has(.page.full) .tabbar.glass { background: linear-gradient(180deg, rgba(24,31,50,.95), rgba(10,14,24,.96)) !important; }
+html:root[data-look="deck"][data-theme="light"] body:has(.page.full) :is(.map-hud .glass, .map-hud.glass, .gs-msg, .map-sheet .glass, .layers-pop, .lp-sheet, .vp, .map-tools, .tabbar.glass) {
+  background: rgba(255,255,255,.95) !important; }
+
+/* the logo corner: smaller and quieter over the map */
+html:root body:has(.page.full) .v2-top { transform: scale(.84); transform-origin: left bottom; opacity: .92; }
+/* everything still blurring over the map (logo pills, clock, tab bar, notes, airport labels on the map itself).
+   :not(#gp-x) lifts these above the looks' class-level rules. */
+html:root[data-look="deck"] body:has(.page.full) :is(.v2-pill, .side-clock, .tabbar, .notice, .apt-label, .lq-lens, .glass, .btn, .chip, .pill):not(#gp-x) {
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html:root[data-look="deck"]:not([data-theme="light"]) body:has(.page.full) :is(.v2-pill, .side-clock):not(#gp-x) { background: linear-gradient(180deg, rgba(24,31,50,.94), rgba(12,17,30,.95)) !important; }
+html:root[data-look="deck"]:not([data-theme="light"]) body:has(.page.full) .tabbar.glass:not(#gp-x) { background: linear-gradient(180deg, rgba(24,31,50,.95), rgba(10,14,24,.96)) !important; }
+html:root[data-look="deck"]:not([data-theme="light"]) body:has(.page.full) .apt-label:not(#gp-x) { background: rgba(10,15,28,.9) !important; }
+html:root[data-look="deck"][data-theme="light"] body:has(.page.full) :is(.v2-pill, .side-clock, .tabbar.glass):not(#gp-x) { background: rgba(255,255,255,.95) !important; }

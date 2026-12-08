@@ -352,9 +352,9 @@ export function MapView({ trail, plan, aircraft, airports = [], traffic = [], at
     m.addLayer({ id: "metars-label", type: "symbol", source: "metars", minzoom: 6.5, layout: { "text-field": ["get", "icao"], "text-font": ["Noto Sans Bold"], "text-size": 10.5, "text-offset": [0, 1.15], "text-anchor": "top" }, paint: { "text-color": light ? "#1C1C1E" : "#F2F2F7", "text-halo-color": light ? "rgba(255,255,255,.9)" : "rgba(0,0,0,.75)", "text-halo-width": 1.3 } });
     // Online centre sectors, drawn as their real airspace.
     m.addSource("firs", { type: "geojson", data: (data.current.firs ?? empty()) as ReturnType<typeof empty> });
-    m.addLayer({ id: "fir-fill", type: "fill", source: "firs", filter: ["==", ["get", "part"], "area"], paint: { "fill-color": ["get", "col"], "fill-opacity": 0.13 } });
-    m.addLayer({ id: "fir-line", type: "line", source: "firs", filter: ["==", ["get", "part"], "area"], paint: { "line-color": ["get", "col"], "line-width": 1.5, "line-opacity": 0.85 } });
-    m.addLayer({ id: "fir-label", type: "symbol", source: "firs", filter: ["==", ["get", "part"], "label"], layout: { "text-field": ["get", "id"], "text-font": ["Noto Sans Bold"], "text-size": 12.5, "text-letter-spacing": 0.06, "text-allow-overlap": false }, paint: { "text-color": "#ffffff", "text-halo-color": ["get", "col"], "text-halo-width": 3.2 } });
+    m.addLayer({ id: "fir-fill", type: "fill", source: "firs", filter: ["==", ["get", "part"], "area"], paint: { "fill-color": ["get", "col"], "fill-opacity": 0.05 } });
+    m.addLayer({ id: "fir-line", type: "line", source: "firs", filter: ["==", ["get", "part"], "area"], paint: { "line-color": ["get", "col"], "line-width": 1, "line-opacity": 0.45 } });
+    m.addLayer({ id: "fir-label", type: "symbol", source: "firs", filter: ["==", ["get", "part"], "label"], layout: { "text-field": ["get", "id"], "text-font": ["Noto Sans Bold"], "text-size": 11, "text-letter-spacing": 0.08, "text-allow-overlap": false }, paint: { "text-color": ["get", "col"], "text-halo-color": "rgba(6,12,26,.85)", "text-halo-width": 1.6 } });
     m.addSource("atc", { type: "geojson", data: data.current.atc as ReturnType<typeof empty> });
     m.addLayer({ id: "atc-halo", type: "circle", source: "atc", filter: ["==", ["get", "kind"], "app"], paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 2, ["match", ["get", "kind"], "ctr", 14, "app", 8, 4], 9, ["match", ["get", "kind"], "ctr", 46, "app", 34, 18]], "circle-color": ["get", "col"], "circle-opacity": 0.12, "circle-stroke-color": ["get", "col"], "circle-stroke-width": 1.2, "circle-stroke-opacity": 0.55 } });
     m.addLayer({ id: "atc", type: "circle", source: "atc", filter: ["!=", ["get", "kind"], "twr"], paint: { "circle-radius": 4, "circle-color": ["get", "col"], "circle-stroke-color": "#fff", "circle-stroke-width": 1.4 } });
@@ -404,6 +404,8 @@ export function MapView({ trail, plan, aircraft, airports = [], traffic = [], at
     const m = new maplibregl.Map({
       container: el.current, style: styleFor(wanted), center: aircraft ? [aircraft.lon, aircraft.lat] : center ?? [0, 30], zoom: aircraft ? 7 : startZoom ?? (center ? 14 : 1.6),
       attributionControl: { compact: true }, interactive, dragRotate: false, pitchWithRotate: false, fadeDuration: 150,
+      // 3x phone screens: draw at 2x. About half the pixels every frame, and no visible difference at map scale.
+      pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
     });
     map.current = m; if (location.search.includes("gpdebug")) (window as unknown as { __gpMap?: unknown }).__gpMap = m;
     let failures = 0;
