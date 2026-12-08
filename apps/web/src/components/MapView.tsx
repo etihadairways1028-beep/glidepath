@@ -141,6 +141,8 @@ export interface MapViewProps {
   aircraft?: { lat: number; lon: number; hdg: number; alt?: number | null } | null;
   airports?: Array<{ code: string; lat: number; lon: number; role: "dep" | "arr" }>;
   traffic?: NetworkPilot[];
+  /** Airports busy on the live networks right now (filed arrivals + departures). */
+  busy?: Array<{ icao: string; lat: number; lon: number; n: number }>;
   /** Air traffic controllers with a position, per network. */
   atc?: PlacedController[];
   /** Weather stations, coloured by flight category. */
@@ -210,7 +212,7 @@ function labelBox(light: boolean): ImageData {
   return g.getImageData(0, 0, W, H);
 }
 
-export function MapView({ trail, plan, aircraft, airports = [], traffic = [], atc = [], metars = [], radarTiles = null, centres = [], radarFrames = null, radarIndex = 0, radarOpacity = 0.7, onSelectAtc, onSelectMetar, onView, follow, center, zoom: startZoom, threeD = false, lite = false, stands = [], simLayout = null, taxiLine = null, chaseOffset = 0, agl = null, onGround = false, onSelectTraffic, onUserMove, interactive = true, history, selTrack, flyTo, holds = [], onSelectFix, nextFix = null, fitRoute = 0, runwayLines = [], fitBox = null }: MapViewProps) {
+export function MapView({ trail, plan, aircraft, airports = [], traffic = [], busy = [], atc = [], metars = [], radarTiles = null, centres = [], radarFrames = null, radarIndex = 0, radarOpacity = 0.7, onSelectAtc, onSelectMetar, onView, follow, center, zoom: startZoom, threeD = false, lite = false, stands = [], simLayout = null, taxiLine = null, chaseOffset = 0, agl = null, onGround = false, onSelectTraffic, onUserMove, interactive = true, history, selTrack, flyTo, holds = [], onSelectFix, nextFix = null, fitRoute = 0, runwayLines = [], fitBox = null }: MapViewProps) {
   // Your SID/STAR picks: the plan's line shows only while it's the one you're flying.
   const pick = useChoice(plan?.origin.icao ?? null, plan?.destination.icao ?? null);
   const showSid = !!plan?.sid && (pick.sid === undefined || pick.sid === plan.sid);
@@ -229,7 +231,7 @@ export function MapView({ trail, plan, aircraft, airports = [], traffic = [], at
   const { mapStyle } = useSettings();
   const [theme, setTheme] = useState(themeNow);
   const kindRef = useRef<Kind>("satellite");
-  const data = useRef<{ route: number[][]; trail: number[][]; traffic: unknown; stands: unknown; atc: unknown; metars: unknown; radar: string | null; fixes: unknown; firs?: unknown; history: number[][][]; trailGradient: unknown; procs?: unknown }>({ trailGradient: altGradient([]), history: [], route: [], trail: [], traffic: empty(), stands: empty(), atc: empty(), metars: empty(), radar: null, fixes: empty() });
+  const data = useRef<{ route: number[][]; trail: number[][]; traffic: unknown; stands: unknown; atc: unknown; metars: unknown; radar: string | null; fixes: unknown; firs?: unknown; history: number[][][]; trailGradient: unknown; procs?: unknown; busy?: unknown }>({ trailGradient: altGradient([]), history: [], route: [], trail: [], traffic: empty(), stands: empty(), atc: empty(), metars: empty(), radar: null, fixes: empty() });
   const autoTilted = useRef(false);
   const simLayoutRef = useRef(simLayout);
   simLayoutRef.current = simLayout;
@@ -364,7 +366,11 @@ export function MapView({ trail, plan, aircraft, airports = [], traffic = [], at
     m.addLayer({ id: "sel-flown-glow", type: "line", source: "sel-flown", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": light ? "rgba(255,255,255,.95)" : "rgba(0,0,0,.55)", "line-width": 7.5 } });
     m.addLayer({ id: "sel-flown", type: "line", source: "sel-flown", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#6C5CFF", "line-width": 4 } });
     m.addLayer({ id: "sel-at", type: "circle", source: "sel-at", paint: { "circle-radius": 17, "circle-color": "rgba(255,214,10,0.18)", "circle-stroke-color": "#FFD60A", "circle-stroke-width": 2 } });
-    m.addLayer({ id: "traffic-label", type: "symbol", source: "traffic", minzoom: 6.2, layout: { "text-field": ["get", "cs"], "text-font": ["Noto Sans Bold"], "text-size": 10.5, "text-offset": [0, 1.35], "text-anchor": "top", "text-optional": true }, paint: { "text-color": light ? "#1C1C1E" : "#EAF0FA", "text-halo-color": light ? "rgba(255,255,255,.95)" : "rgba(5,8,14,.85)", "text-halo-width": 1.4, "text-opacity": ["step", ["zoom"], ["case", ["get", "gnd"], 0, 1], 13.5, 1] } });
+    // Busy airports: a soft glow sized by how many real flights are filed in or out, and the count.
+    m.addSource("busy", { type: "geojson", data: (data.current.busy ?? empty()) as ReturnType<typeof empty> });
+    m.addLayer({ id: "busy-glow", type: "circle", source: "busy", maxzoom: 10, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 3, ["interpolate", ["linear"], ["get", "n"], 4, 6, 60, 18], 8, ["interpolate", ["linear"], ["get", "n"], 4, 16, 60, 46]], "circle-color": light ? "#0A84FF" : "#4FD8FF", "circle-opacity": light ? 0.13 : 0.16, "circle-blur": 0.9 } });
+    m.addLayer({ id: "busy-label", type: "symbol", source: "busy", minzoom: 4.2, maxzoom: 10, layout: { "text-field": ["concat", ["get", "icao"], "  ", ["to-string", ["get", "n"]]], "text-font": ["Noto Sans Bold"], "text-size": 10.5, "text-offset": [0, -1.6], "text-anchor": "bottom", "text-optional": true, "symbol-sort-key": ["-", 0, ["get", "n"]] }, paint: { "text-color": light ? "#0A5BB5" : "#9BE6FF", "text-halo-color": light ? "rgba(255,255,255,.9)" : "rgba(6,12,26,.85)", "text-halo-width": 1.4 } });
+    m.addLayer({ id: "traffic-label", type: "symbol", source: "traffic", minzoom: 6.2, layout: { "text-field": ["step", ["zoom"], ["get", "cs"], 7.5, ["format", ["get", "cs"], {}, "\n", {}, ["get", "fl"], { "font-scale": 0.9, "text-font": ["literal", ["Noto Sans Regular"]] }]], "text-font": ["Noto Sans Bold"], "text-size": 10.5, "text-offset": [0, 1.35], "text-anchor": "top", "text-optional": true }, paint: { "text-color": light ? "#1C1C1E" : "#EAF0FA", "text-halo-color": light ? "rgba(255,255,255,.95)" : "rgba(5,8,14,.85)", "text-halo-width": 1.4, "text-opacity": ["step", ["zoom"], ["case", ["get", "gnd"], 0, 1], 13.5, 1] } });
     // Aircraft on the ground pile up at big airports: hidden from afar, faint and small until you're close to the airport.
     m.addLayer({ id: "traffic", type: "symbol", source: "traffic", layout: { "icon-image": ["concat", "traffic-", ["get", "net"]], "icon-rotate": ["get", "hdg"], "icon-rotation-alignment": "map", "icon-allow-overlap": true, "icon-size": ["interpolate", ["linear"], ["zoom"], 2, ["case", ["get", "gnd"], 0.4, 0.55], 9, ["case", ["get", "gnd"], 0.6, 1], 14, 1] }, paint: { "icon-opacity": ["step", ["zoom"], ["case", ["get", "gnd"], 0, 0.95], 10.5, ["case", ["get", "gnd"], 0.55, 0.95], 13, 0.95] } });
     // Taxiway signs: black letters on a yellow board, like the real ones.
@@ -685,12 +691,21 @@ export function MapView({ trail, plan, aircraft, airports = [], traffic = [], at
     if (!m || !ready) return;
     const fc = {
       type: "FeatureCollection" as const,
-      features: traffic.map((p) => ({ type: "Feature" as const, properties: { hdg: p.hdg, net: p.network, cs: p.callsign, gnd: p.gsKt < 45 && p.altFt < 15000, raw: JSON.stringify(p) }, geometry: { type: "Point" as const, coordinates: [p.lon, p.lat] } })),
+      features: traffic.map((p) => ({ type: "Feature" as const, properties: { hdg: p.hdg, net: p.network, cs: p.callsign, fl: p.altFt >= 18000 ? `FL${String(Math.round(p.altFt / 100)).padStart(3, "0")}` : `${(Math.round(p.altFt / 100) * 100).toLocaleString()} ft`, gnd: p.gsKt < 45 && p.altFt < 15000, raw: JSON.stringify(p) }, geometry: { type: "Point" as const, coordinates: [p.lon, p.lat] } })),
     };
     data.current.traffic = fc;
     (m.getSource("traffic") as GeoJSONSource | undefined)?.setData(fc);
     drawTraffic3d();
   }, [ready, traffic, threeD]);
+
+  // Busy airports
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !ready) return;
+    const fc = { type: "FeatureCollection" as const, features: busy.map((b) => ({ type: "Feature" as const, properties: { icao: b.icao, n: b.n }, geometry: { type: "Point" as const, coordinates: [b.lon, b.lat] } })) };
+    data.current.busy = fc;
+    (m.getSource("busy") as GeoJSONSource | undefined)?.setData(fc);
+  }, [ready, busy]);
 
   // Ground traffic in 3D (3D view only, close in): real positions and headings, real size so they fit the stands.
   const drawTraffic3d = () => {

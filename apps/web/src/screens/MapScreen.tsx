@@ -13,6 +13,7 @@ import { courseDeg, deg3, holdEntry, magToTrue, trueToMag, type Hold } from "../
 import { usePublishedHolds, type PubHold } from "../components/FlightSetup";
 import { routeProgress } from "@glidepath/flight-engine";
 import { Drum, Icon } from "../components/ui";
+import { AroundYou } from "../components/AroundYou";
 import { fmt, PHASE_LABEL, useLive } from "../data/derive";
 import { getStands, NETWORK_LABEL, usePoll, type NetworkPilot, type Stand } from "../data/external";
 import { arc, nm, recordTraffic, seedTrack, trackKey, trackOf } from "../data/trafficTracks";
@@ -144,6 +145,18 @@ export function MapScreen() {
     const climbing = pts.length > 1 ? Math.sign(selLive.altFt - pts[Math.max(0, pts.length - 4)]![2]) : 0;
     return { track: { key: trackKey(selLive), flown, before, ahead, at: [selLive.lon, selLive.lat] as [number, number] }, dep, arr, toGo, total, etaMin, sinceMs, climbing };
   }, [selLive, db, vatsim.data, ivao.data, si.data, trackTick]);
+  // Busy airports right now: arrivals and departures filed on the live networks, placed from the airport list.
+  const busy = useMemo(() => {
+    if (!db || !traffic.length) return [] as Array<{ icao: string; lat: number; lon: number; n: number }>;
+    const n = new Map<string, number>();
+    for (const p of traffic) { if (p.network === "sim") continue; for (const c of [p.dep, p.arr]) if (c) n.set(c, (n.get(c) ?? 0) + 1); }
+    return [...n].filter(([, k]) => k >= 4).sort((a, b) => b[1] - a[1]).slice(0, 60)
+      .map(([icao, k]) => { const a = db.get(icao); return a ? { icao, lat: a.lat, lon: a.lon, n: k } : null; })
+      .filter((x): x is { icao: string; lat: number; lon: number; n: number } => !!x);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [db, vatsim.data, ivao.data, si.data, crew.data]);
+  const onlineAtc = (vatsim.data?.controllers.length ?? 0) + (ivao.data?.controllers.length ?? 0) + (si.data?.controllers.length ?? 0);
+  const netsOn = [s.showVatsim && "VATSIM", s.showIvao && "IVAO", s.showSayIntentions && "SayIntentions", s.showCrew && cloudAcct.active && "your crews"].filter(Boolean) as string[];
   const atc = s.showAtc ? [...(vatsim.data?.atc ?? []), ...(ivao.data?.atc ?? [])] : [];
   const centres = s.showAtc ? [...(vatsim.data?.controllers ?? []), ...(ivao.data?.controllers ?? [])] : [];
   const [atcSel, setAtcSel] = useState<PlacedController | null>(null);
@@ -189,7 +202,7 @@ export function MapScreen() {
 
   return (
     <div className="map-wrap">
-      <MapView simLayout={simLayout} taxiLine={taxiLine} trail={trail} plan={L.plan} aircraft={aircraft} airports={airports} traffic={traffic} atc={atc} centres={centres} metars={metars} radarTiles={s.showRadar ? radar.data ?? null : null} onSelectAtc={(c) => { setAtcSel(c); setSel(null); setWxSel(null); }} onSelectMetar={(w) => { setWxSel(w); setSel(null); setAtcSel(null); }} onView={(bbox, zoom) => setView({ bbox, zoom })} follow={follow} threeD={s.map3d} stands={stands} agl={f?.position.altAglFt ?? null} onGround={!!f?.position.onGround} onSelectTraffic={(p) => { setSel(p); if (p) { setAtcSel(null); setWxSel(null); } }} onUserMove={() => { userMoved.current = true; clearTimeout(backTimer.current); setFollow(false); }} selTrack={selInfo?.track ?? null} flyTo={fly} fitRoute={fitRoute} holds={[...holds, ...autoHolds]} nextFix={nextFix} runwayLines={routeOpen ? rwLines : []} fitBox={fitBox} onSelectFix={(i) => { setFixSel(i); setSel(null); setAtcSel(null); setWxSel(null); }} />
+      <MapView simLayout={simLayout} taxiLine={taxiLine} trail={trail} plan={L.plan} aircraft={aircraft} airports={airports} traffic={traffic} busy={busy} atc={atc} centres={centres} metars={metars} radarTiles={s.showRadar ? radar.data ?? null : null} onSelectAtc={(c) => { setAtcSel(c); setSel(null); setWxSel(null); }} onSelectMetar={(w) => { setWxSel(w); setSel(null); setAtcSel(null); }} onView={(bbox, zoom) => setView({ bbox, zoom })} follow={follow} threeD={s.map3d} stands={stands} agl={f?.position.altAglFt ?? null} onGround={!!f?.position.onGround} onSelectTraffic={(p) => { setSel(p); if (p) { setAtcSel(null); setWxSel(null); } }} onUserMove={() => { userMoved.current = true; clearTimeout(backTimer.current); setFollow(false); }} selTrack={selInfo?.track ?? null} flyTo={fly} fitRoute={fitRoute} holds={[...holds, ...autoHolds]} nextFix={nextFix} runwayLines={routeOpen ? rwLines : []} fitBox={fitBox} onSelectFix={(i) => { setFixSel(i); setSel(null); setAtcSel(null); setWxSel(null); }} />
       {!sel && !atcSel && !wxSel && fixSel === null && <div className="map-ap"><MiniApproach /></div>}
       {/* The flight panel steps aside while a traffic, ATC or weather card is open, so the two never overlap. */}
       <div className={`map-hud glass strong pad${selLive || atcSel || wxSel ? " behind" : ""}`} style={{ padding: "14px 16px" }}>
@@ -249,6 +262,11 @@ export function MapScreen() {
         )}
         {mode === "demo" && <div className="est" style={{ marginTop: 8 }}>Demo flight: synthetic data</div>}
       </div>
+      {!routeOpen && !sel && !atcSel && !wxSel && <AroundYou traffic={traffic} controllers={onlineAtc} atc={vatsim.data || ivao.data ? [...(vatsim.data?.atc ?? []), ...(ivao.data?.atc ?? [])] : []} me={aircraft} dep={L.flight?.departureIcao ?? L.plan?.origin.icao ?? null} arr={L.flight?.arrivalIcao ?? L.plan?.destination.icao ?? null} networks={netsOn}
+        status={[vatsim, ivao, si].some((q) => q.data) ? "ok" : [vatsim, ivao, si].some((q) => q.loading) ? "loading" : "error"}
+        error={[vatsim, ivao, si].map((q) => q.error).find(Boolean) ?? null}
+        onPick={(p) => { setSel(p); setAtcSel(null); setWxSel(null); setFollow(false); userMoved.current = true; setFly({ lon: p.lon, lat: p.lat, zoom: 8, key: Date.now() }); }}
+        onOpenLayers={() => { setLayers(true); setPanel(false); }} />}
       {aircraft && !follow && !s.map3d && <button className="map-recentre glass strong" onClick={() => { userMoved.current = false; setFollow(true); }}><span className="mr-dot" aria-hidden="true" />Re-centre on my aircraft</button>}
       <button className={`map-search glass strong${selLive && selInfo ? " shifted" : ""}`} onClick={() => { setPanel(true); setLayers(false); }} aria-label="Search callsign, airline or airport"><span className="i">{Icon.search()}</span>Search callsign, airline or airport<kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl"} F</kbd></button>
       <div className="map-tools">
