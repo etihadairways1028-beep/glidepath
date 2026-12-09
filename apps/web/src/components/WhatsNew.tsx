@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 import { Icon } from "./ui";
 
-export const APP_VERSION = "1.19.0";
+export const APP_VERSION = "1.19.1";
 /** What people call this release. The number above is the build that updates follow. */
 export const LAUNCH_NAME = "1.0";
 export const versionLabel = (v: string) => (v === "1.7.0" ? `${LAUNCH_NAME} · launch` : v);
@@ -15,6 +15,7 @@ const KEY = "glidepath.seenVersion";
 export type WnIcon = "map" | "flight" | "remote" | "book" | "gear" | "spark" | "download" | "search" | "tower" | "cloud" | "layers" | "target" | "headset";
 export interface WnItem { v: string; ic: WnIcon; t: string; d: string }
 export const WHATS_NEW: WnItem[] = [
+  { v: "1.19.1", ic: "flight", t: "A real 3D aircraft on the map", d: "In 3D view your aircraft is now a smooth airliner instead of a stack of blocks: a round fuselage and nose, swept wings with sharklets, engines, tailplanes and a blue fin, lit like daylight. It banks in turns and pitches as you climb and descend, from the sim's own attitude. It only downloads when you switch to 3D." },
   { v: "1.19.0", ic: "spark", t: "The Command Centre", d: "A new Glidepath look and, on a computer or iPad, the whole flight on one screen: your live flight, progress and fuel on the left with the weather where you're going and your recent flights; the live map in the middle in 2D or 3D with speed, heading and wind; and your EFB on the right with the SimBrief briefing, loadsheet and checklists. The menu is back down the left side on bigger screens. Your old looks are still in Settings, under Look." },
   { v: "1.18.0", ic: "tower", t: "You're not flying alone", d: "The map now shows who's out there with you, live from VATSIM, IVAO and SayIntentions: how many pilots and controllers are online, the controller covering your airspace and their frequency, who else is at your departure airport or heading to your destination, and the aircraft flying near you. Tap one to see it on the map. Busy airports glow, with the number of flights in and out, and zooming in shows each aircraft's altitude under its callsign." },
   { v: "1.17.1", ic: "map", t: "A faster, calmer map", d: "The panels over the live map no longer blur the moving map behind them, which was a big part of what made the map page heavy on iPad. Online ATC sectors are fainter so your route stands out. The day map is now a pale-blue chart to match the night one. On 3x phone screens the map draws at 2x, about half the work with no visible difference." },

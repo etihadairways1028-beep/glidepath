@@ -162,7 +162,7 @@ function MapPanel() {
   const [three, setThree] = useState(() => { try { return localStorage.getItem("glidepath.cc3d") === "1"; } catch { return false; } });
   const [follow, setFollow] = useState(true);
   const set3 = (v: boolean) => { setThree(v); try { localStorage.setItem("glidepath.cc3d", v ? "1" : "0"); } catch { /* private */ } };
-  const aircraft = f && f.attitude.headingTrueDeg !== null ? { lat: f.position.lat, lon: f.position.lon, hdg: f.attitude.headingTrueDeg, alt: f.position.altMslFt } : null;
+  const aircraft = f && f.attitude.headingTrueDeg !== null ? { lat: f.position.lat, lon: f.position.lon, hdg: f.attitude.headingTrueDeg, alt: f.position.altMslFt, pitch: f.attitude.pitchDeg, bank: f.attitude.bankDeg } : null;
   const wind = f?.environment.windKt != null && f.environment.windDirDeg != null ? `${String(Math.round(f.environment.windDirDeg)).padStart(3, "0")}° / ${Math.round(f.environment.windKt)} kt` : "—";
   const pct = Math.max(0, Math.min(1, L.progress ?? 0));
   // the strip's profile: a gentle arc from departure to arrival with your aircraft on it

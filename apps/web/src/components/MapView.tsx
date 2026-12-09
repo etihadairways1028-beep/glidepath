@@ -138,7 +138,7 @@ export function smoothTrack(pts: number[][], passes = 3): number[][] {
 export interface MapViewProps {
   trail: TrailPoint[];
   plan?: FlightPlan | null;
-  aircraft?: { lat: number; lon: number; hdg: number; alt?: number | null } | null;
+  aircraft?: { lat: number; lon: number; hdg: number; alt?: number | null; pitch?: number | null; bank?: number | null } | null;
   airports?: Array<{ code: string; lat: number; lon: number; role: "dep" | "arr" }>;
   traffic?: NetworkPilot[];
   /** Airports busy on the live networks right now (filed arrivals + departures). */
@@ -403,6 +403,7 @@ export function MapView({ trail, plan, aircraft, airports = [], traffic = [], bu
     m.addSource("ac3d-shadow", { type: "geojson", data: empty() as never });
     m.addLayer({ id: "ac3d-shadow", type: "fill", source: "ac3d-shadow", paint: { "fill-color": "#000", "fill-opacity": light ? 0.22 : 0.4 } });
     m.addLayer({ id: "ac3d", type: "fill-extrusion", source: "ac3d", paint: { "fill-extrusion-color": ["get", "color"], "fill-extrusion-base": ["get", "base"], "fill-extrusion-height": ["get", "top"], "fill-extrusion-opacity": 1, "fill-extrusion-vertical-gradient": true } });
+    if (meshRef.current && !m.getLayer("ac3d-mesh")) { try { m.addLayer(meshRef.current.layer); } catch { /* WebGL refused it: the extruded model stays */ } }
   };
 
   useEffect(() => {
@@ -833,21 +834,44 @@ export function MapView({ trail, plan, aircraft, airports = [], traffic = [], bu
   const last3d = useRef(0);
   const liftRef = useRef(0);
   liftRef.current = onGround ? 0 : 1;
+  // The real 3D airliner (three.js), loaded the first time 3D is switched on. Until it's ready,
+  // or if WebGL can't run it, the extruded model below stands in.
+  const meshRef = useRef<Awaited<ReturnType<typeof import("./plane3dMesh")["createPlaneLayer"]>> | null>(null);
+  const attRef = useRef({ pitch: 0, bank: 0 });
+  attRef.current = { pitch: aircraft?.pitch ?? 0, bank: aircraft?.bank ?? 0 };
   const draw3d = (lo: number, la: number, h: number, force = false) => {
     const m = map.current;
     if (!m || !m.getSource("ac3d")) return;
     const on = threeDRef.current;
     if (acMarker.current) acMarker.current.getElement().classList.toggle("ac-hidden", on);
     // 2D: clear the 3D model once, not 20 times a second (each update makes the whole map redraw).
-    if (!on) { if (shown3d.current || force) { (m.getSource("ac3d") as GeoJSONSource).setData(empty() as never); (m.getSource("ac3d-shadow") as GeoJSONSource).setData(empty() as never); shown3d.current = false; } return; }
+    if (!on) { if (shown3d.current || force) { (m.getSource("ac3d") as GeoJSONSource).setData(empty() as never); (m.getSource("ac3d-shadow") as GeoJSONSource).setData(empty() as never); meshRef.current?.set(null); shown3d.current = false; } return; }
     const now = performance.now();
     if (!force && now - last3d.current < 50) return;
     last3d.current = now; shown3d.current = true;
     const k = planeScale(m.getZoom());
     const p = on ? planeExtrusion(lo, la, h, k, liftRef.current * 9 * k) : null;
-    (m.getSource("ac3d") as GeoJSONSource).setData((p?.body ?? empty()) as never);
+    const mesh = meshRef.current && m.getLayer("ac3d-mesh") ? meshRef.current : null;
+    // With the real model up, the extrusion only provides the shadow.
+    (m.getSource("ac3d") as GeoJSONSource).setData((mesh ? empty() : p?.body ?? empty()) as never);
     (m.getSource("ac3d-shadow") as GeoJSONSource).setData((p?.shadow ?? empty()) as never);
+    mesh?.set({ lon: lo, lat: la, hdg: h, pitch: Math.max(-15, Math.min(20, attRef.current.pitch)), bank: Math.max(-35, Math.min(35, attRef.current.bank)), k, lift: liftRef.current * 9 * k });
   };
+
+  // Load the real 3D airliner the first time 3D is switched on.
+  useEffect(() => {
+    if (!threeD || meshRef.current) return;
+    let live = true;
+    void import("./plane3dMesh").then((mod) => {
+      if (!live || meshRef.current) return;
+      meshRef.current = mod.createPlaneLayer();
+      const m = map.current;
+      if (m && m.getLayer("ac3d") && !m.getLayer("ac3d-mesh")) { try { m.addLayer(meshRef.current.layer); } catch { /* keep the extruded model */ } }
+      const a = acAnim.current?.at(performance.now()); if (a) draw3d(a[0], a[1], a[2], true);
+    }).catch(() => undefined);
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [threeD]);
 
   // In 3D the model stands in for the flat icon, even when nothing is moving (a paused replay).
   useEffect(() => { if (acMarker.current) acMarker.current.getElement().classList.toggle("ac-hidden", threeD); }, [threeD, !!aircraft]);

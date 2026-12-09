@@ -93,7 +93,7 @@ export function Bento({ noMap = false }: { noMap?: boolean } = {}) {
   const trail = useApp((s) => s.trail);
   const f = L.frame;
   if (!f || L.completed) return null;
-  const aircraft = f.attitude.headingTrueDeg !== null ? { lat: f.position.lat, lon: f.position.lon, hdg: f.attitude.headingTrueDeg, alt: f.position.altMslFt } : null;
+  const aircraft = f.attitude.headingTrueDeg !== null ? { lat: f.position.lat, lon: f.position.lon, hdg: f.attitude.headingTrueDeg, alt: f.position.altMslFt, pitch: f.attitude.pitchDeg, bank: f.attitude.bankDeg } : null;
   const vs = f.speed.vsFpm ?? 0;
   const alt = f.position.altMslFt;
   const dest = L.flight?.arrivalIcao ?? L.plan?.destination.icao ?? null;
