@@ -28,21 +28,25 @@ a { color: var(--gp-blue-2); }
 .kicker, .eyebrow { font: 650 11.5px var(--gp-font) !important; letter-spacing: .14em !important; text-transform: uppercase; color: var(--gp-blue-2) !important; }
 .data { font-family: var(--gp-num) !important; }
 
-/* panels: solid navy with a hairline edge instead of liquid glass */
-.glass, .glass.strong, .tile, .card { background: linear-gradient(180deg, var(--gp-panel-2), var(--gp-panel)) !important; border: 1px solid var(--gp-line) !important;
-  box-shadow: var(--gp-shadow) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; border-radius: var(--gp-r-lg) !important; color: var(--gp-ink); }
-.glass::before, .glass::after { display: none !important; }
+/* panels: clear liquid glass (lens on Chrome and Edge via liquid.js) */
+.glass, .glass.strong, .tile, .card { background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.03)), rgba(8,16,34,.45) !important; border: 1px solid rgba(255,255,255,.2) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.5), inset 0 -1px 0 rgba(255,255,255,.08), inset 1px 0 0 rgba(255,255,255,.14), 0 24px 48px -26px rgba(0,0,0,.75) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(175%) brightness(1.05) !important; backdrop-filter: blur(10px) saturate(175%) brightness(1.05) !important; border-radius: var(--gp-r-lg) !important; color: var(--gp-ink); }
+:root[data-theme="light"] :is(.glass, .glass.strong, .tile, .card) { background: linear-gradient(180deg, rgba(255,255,255,.75), rgba(255,255,255,.5)) !important; border-color: rgba(255,255,255,.9) !important; box-shadow: inset 0 1px 0 #fff, 0 20px 40px -26px rgba(16,32,64,.3) !important; }
+/* soft blue light behind, so the glass has something to bend */
+body.g4::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(38vmax 30vmax at 12% 18%, rgba(47,140,255,.2), transparent 70%), radial-gradient(34vmax 28vmax at 88% 46%, rgba(91,120,255,.16), transparent 70%), radial-gradient(40vmax 30vmax at 30% 90%, rgba(40,190,255,.12), transparent 70%); }
 
 /* buttons */
-.btn { font-family: var(--gp-font) !important; border-radius: 12px !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; animation: none !important; }
+.btn { font-family: var(--gp-font) !important; border-radius: 12px !important; animation: none !important; }
 .btn.primary { background: linear-gradient(180deg, #4A9DFF, var(--gp-blue)) !important; color: #fff !important; border: 0 !important; box-shadow: 0 10px 26px -10px var(--gp-blue-glow), inset 0 1px 0 rgba(255,255,255,.25) !important; }
-.btn.glass, .btn.ghost, .btn:not(.primary) { background: var(--gp-raise) !important; color: var(--gp-ink) !important; border: 1px solid var(--gp-line-2) !important; box-shadow: none !important; }
+.btn.glass, .btn.ghost, .btn:not(.primary) { background: linear-gradient(180deg, rgba(255,255,255,.13), rgba(255,255,255,.04)) !important; color: var(--gp-ink) !important; border: 1px solid rgba(255,255,255,.28) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 10px 24px -14px rgba(0,0,0,.7) !important; -webkit-backdrop-filter: blur(3px) saturate(185%) brightness(1.06); backdrop-filter: blur(3px) saturate(185%) brightness(1.06); }
 
 /* nav */
-.nav { background: color-mix(in srgb, var(--gp-bg-0) 88%, transparent) !important; border: 1px solid var(--gp-line) !important; box-shadow: none !important; -webkit-backdrop-filter: blur(14px) !important; backdrop-filter: blur(14px) !important; border-radius: 16px !important; }
+.nav { background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.04)) !important; border: 1px solid rgba(255,255,255,.24) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 18px 40px -20px rgba(0,0,0,.7) !important; -webkit-backdrop-filter: blur(6px) saturate(185%) brightness(1.06) !important; backdrop-filter: blur(6px) saturate(185%) brightness(1.06) !important; border-radius: 18px !important; }
 .nav .links a { color: var(--gp-ink-2) !important; }
 .nav .links a:hover { color: var(--gp-ink) !important; }
-.menu-sheet { background: var(--gp-panel) !important; border: 1px solid var(--gp-line-2) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.menu-sheet { background: linear-gradient(180deg, rgba(255,255,255,.1), rgba(255,255,255,.03)), rgba(8,16,34,.7) !important; border: 1px solid rgba(255,255,255,.22) !important; -webkit-backdrop-filter: blur(18px) saturate(170%) !important; backdrop-filter: blur(18px) saturate(170%) !important; }
 
 /* forms (support) */
 input, textarea, select { font-family: var(--gp-font) !important; background: var(--gp-bg-1) !important; color: var(--gp-ink) !important; border: 1px solid var(--gp-line-2) !important; border-radius: 11px !important; }
