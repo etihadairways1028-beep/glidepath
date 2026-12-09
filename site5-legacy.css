@@ -63,3 +63,12 @@ details > summary { font-family: var(--gp-font) !important; }
 :root[data-theme="light"] :is(.glass, .tile, .card, main) :is(p, li, span:not(.btn):not(.chip), small, label, dd, dt, summary, td, th) { color: var(--gp-ink-2); }
 :root[data-theme="light"] :is(.glass, .tile, .card, main) :is(h1, h2, h3, h4, b, strong) { color: var(--gp-ink); }
 :root[data-theme="light"] .btn.primary, :root[data-theme="light"] .btn.primary * { color: #fff !important; }
+
+/* Light theme: text that went pale on pale */
+html[data-theme="light"] body .box { color: #2A3954 !important; background: #fff !important; border: 1px solid rgba(20,60,130,.12) !important; }
+html[data-theme="light"] body .box b { color: #0B1529 !important; }
+html[data-theme="light"] body .mail-hero, html[data-theme="light"] body .mail-hero * { color: #fff !important; }
+html[data-theme="light"] body .mail-hero { background: linear-gradient(135deg, #2F6BFF, #1F4FD8) !important; }
+html[data-theme="light"] body .fm-card { background: rgba(6,14,32,.82) !important; }
+html[data-theme="light"] body .fm-card, html[data-theme="light"] body .fm-card * { color: #fff !important; }
+html[data-theme="light"] body .fm-card .fm-live { color: #7FE3A6 !important; }

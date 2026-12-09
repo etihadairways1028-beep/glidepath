@@ -325,3 +325,10 @@ dialog::backdrop { background: rgba(2,6,14,.72); -webkit-backdrop-filter: blur(6
 .now-busy li span { text-align: right; color: var(--gp-ink-2); font-variant-numeric: tabular-nums; }
 @keyframes barIn { from { transform: scaleX(0); } }
 @media (max-width: 900px) { .now-grid { grid-template-columns: repeat(2, 1fr); } }
+
+/* Light theme hero: copy was fading into bright clouds */
+[data-theme="light"] .hero-shade { background: radial-gradient(60% 55% at 50% 38%, rgba(4,12,30,.55), rgba(4,12,30,.18) 70%, transparent), linear-gradient(180deg, rgba(4,9,19,.5) 0%, rgba(4,9,19,.3) 50%, var(--gp-bg-0) 96%); }
+[data-theme="light"] .hero-copy :is(h1, .lede, .hero-tag, .hero-meta) { text-shadow: 0 2px 18px rgba(2,8,22,.55); }
+[data-theme="light"] .hero h1 .accent, [data-theme="light"] .hero h1 em, [data-theme="light"] .hero h1 span { filter: brightness(1.15); }
+[data-theme="light"] .hero-copy .hero-meta { color: rgba(255,255,255,.86); }
+[data-theme="light"] .hero-copy .hero-meta a { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
