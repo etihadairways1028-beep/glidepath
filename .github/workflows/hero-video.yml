@@ -1,0 +1,25 @@
+# Records the website's hero loop from the live app (runs when hero-video.mjs or its trigger changes).
+name: Hero video
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/scripts/hero-video.mjs", ".github/hero-video.txt"]
+permissions:
+  contents: write
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+      - run: mkdir -p /tmp/pp && cd /tmp/pp && npm init -y >/dev/null && npm i puppeteer-core@23
+      - run: cp .github/scripts/hero-video.mjs /tmp/pp/ && cd /tmp/pp && node hero-video.mjs
+        env: { CHROME: /usr/bin/google-chrome }
+      - name: Push the video to the hero-video branch
+        run: |
+          cd /tmp/pp/shots && rm -f hero-raw.webm && git init -q -b hero-video && git add -A
+          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -qm "Hero video"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" hero-video
