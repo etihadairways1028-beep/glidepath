@@ -1,4 +1,4 @@
-/* Day and night: follows your device until you pick one, then remembers it. */
+/* Day and night: night by default (like the app); pick day and it remembers. */
 (function () {
   "use strict";
   var root = document.documentElement;
@@ -11,9 +11,4 @@
     set(t);
     try { localStorage.setItem("gp-theme", t); } catch (_) { /* private mode */ }
   });
-  try {
-    matchMedia("(prefers-color-scheme: light)").addEventListener("change", function (q) {
-      if (!localStorage.getItem("gp-theme")) set(q.matches ? "light" : "dark");
-    });
-  } catch (_) { /* old browsers */ }
 })();
