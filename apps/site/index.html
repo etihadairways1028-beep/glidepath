@@ -72,7 +72,7 @@
         <p class="gp-eyebrow hero-eyebrow"><span class="pulse" aria-hidden="true"></span>For Microsoft Flight Simulator 2020 and 2024</p>
         <h1 id="hero-title">Your whole flight,<br><span class="grad">on one screen.</span></h1>
         <p class="hero-tag" aria-label="Plan, fly, track, explore"><span>Plan</span><i></i><span>Fly</span><i></i><span>Track</span><i></i><span>Explore</span></p>
-        <p class="lede">Glidepath turns your iPad, phone or second monitor into a professional flight deck companion: the live 3D map, your SimBrief briefing and loadsheet, weather, checklists, a First Officer you can talk to, and a logbook that fills itself in.</p>
+        <p class="lede">The live map, your briefing and a First Officer you can talk to, on the screen next to your sim.</p>
         <div class="cta">
           <a class="btn gp-btn primary big" data-download href="#download"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7.1H3zm0 13 7.5 1.1v-7H3zm8.4 1.2L21 21v-8.4h-9.6zm0-15.4v7.2H21V3z"/></svg>Download for Windows</a>
           <a class="btn gp-btn big" href="app/?demo=1">Try it in your browser</a>
@@ -83,9 +83,12 @@
         <figure class="showcase" aria-label="The Glidepath Command Centre during a demo flight">
           <div class="frame">
             <div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>Glidepath · Command Centre</span></div>
-            <img src="assets/shots/v5/desk-home3d.webp" alt="Glidepath's Command Centre: the live flight with progress and fuel, the weather at the destination and recent flights on the left, the live map in the middle, and the SimBrief briefing on the right." width="1600" height="1000" fetchpriority="high">
+            <div class="frame-media">
+              <img src="assets/shots/v5/hero-first.webp" alt="Glidepath's Command Centre: the live flight with progress and fuel, the weather at the destination and recent flights on the left, the live map in the middle, and the SimBrief briefing on the right." width="1600" height="1000" fetchpriority="high">
+              <video class="frame-film" muted loop playsinline preload="none" aria-hidden="true" data-src-webm="assets/video/hero-loop.webm" data-src-mp4="assets/video/hero-loop.mp4"></video>
+            </div>
           </div>
-          <figcaption>The Command Centre on a laptop or iPad, during the built-in demo flight.</figcaption>
+          <figcaption>Recorded from the real app during the built-in demo flight.</figcaption>
         </figure>
       </div>
     </section>
@@ -94,10 +97,6 @@
     <section class="live-strip" aria-label="Online right now">
       <div class="wrap live-in">
         <p class="works"><span>Works with</span> MSFS 2020 <i></i> MSFS 2024 <i></i> SimBrief <i></i> VATSIM <i></i> IVAO <i></i> SayIntentions <i></i> Fenix <i></i> PMDG <i></i> FSLabs <i></i> GSX&nbsp;Pro</p>
-        <div class="netlive" id="netlive" aria-live="polite">
-          <span class="nl-item"><span class="gp-live">VATSIM</span> <b id="nl-vp">…</b> pilots · <b id="nl-vc">…</b> controllers</span>
-          <span class="nl-item"><span class="gp-live">IVAO</span> <b id="nl-ip">…</b> pilots · <b id="nl-ic">…</b> controllers</span>
-        </div>
       </div>
     </section>
 
@@ -110,45 +109,78 @@
           <p>Every screen comes from your simulator, your SimBrief plan, the live networks or your own logbook. Nothing on it is decoration.</p>
         </header>
 
-        <article class="chapter reveal">
-          <div class="ch-copy">
+        <div class="story">
+          <div class="story-steps">
+          <article class="story-step" data-i="0">
+            <div class="ch-copy">
             <p class="ch-n"><b>01</b> Plan</p>
             <h3>The paperwork is already open</h3>
             <p>Generate a flight on SimBrief and it shows up in Glidepath on its own: the full OFP, an airline-style loadsheet from your SimBrief weights, and every fuel figure. Write on it with Apple Pencil, highlight the fuel and circle the alternate.</p>
             <ul class="ticks"><li>SimBrief OFP, loadsheet and fuel receipt</li><li>SIDs, STARs and approaches on the map</li><li>Takeoff and landing performance</li></ul>
           </div>
-          <div class="ch-media"><img src="assets/shots/v5/desk-home.webp" alt="The Command Centre with the SimBrief briefing open in the EFB" width="1600" height="1000" loading="lazy"></div>
-        </article>
-
-        <article class="chapter flip reveal">
-          <div class="ch-copy">
+            <div class="story-m"><img loading="lazy" src="assets/shots/v5/desk-home.webp" alt="The Command Centre with the SimBrief briefing open in the EFB" width="1600" height="1000"></div>
+          </article>
+          <article class="story-step" data-i="1">
+            <div class="ch-copy">
             <p class="ch-n"><b>02</b> Fly</p>
             <h3>The flight, as it happens</h3>
             <p>Your aircraft in 3D over real terrain on a deep-blue chart, with altitude, speed, distance to go and the fuel you'll land with. Switch on VATSIM or IVAO and the real pilots and controllers online appear around you, with the controller nearest you and their frequency.</p>
             <ul class="ticks"><li>2D chart and 3D chase view</li><li>Live traffic, ATC sectors and busy airports</li><li>Rain radar, METAR, TAF and winds aloft</li></ul>
           </div>
-          <div class="ch-media"><img src="assets/shots/v5/desk-map3d.webp" alt="The Glidepath live map in 3D: the aircraft over the route with the flight panel and who's online around you" width="1600" height="1000" loading="lazy"></div>
-        </article>
-
-        <article class="chapter reveal">
-          <div class="ch-copy">
+            <div class="story-m"><img loading="lazy" src="assets/shots/v5/desk-map3d.webp" alt="The Glidepath live map in 3D: the aircraft over the route with the flight panel and who's online around you" width="1600" height="1000"></div>
+          </article>
+          <article class="story-step" data-i="2">
+            <div class="ch-copy">
             <p class="ch-n"><b>03</b> Track</p>
             <h3>A grade for every touchdown</h3>
             <p>Your climb, cruise and descent as a 3D profile, top of descent called out in time, and the moment the wheels touch you get the sink rate, the G-force and a score out of 100, worked out from what the sim recorded.</p>
             <ul class="ticks"><li>Vertical profile with TOC and TOD</li><li>Landing grade and debrief</li><li>Timings against your schedule</li></ul>
           </div>
-          <div class="ch-media"><img src="assets/shots/v5/desk-flight.webp" alt="The Glidepath flight screen with the 3D vertical profile" width="1600" height="1000" loading="lazy"></div>
-        </article>
-
-        <article class="chapter flip reveal">
-          <div class="ch-copy">
+            <div class="story-m"><img loading="lazy" src="assets/shots/v5/desk-flight.webp" alt="The Glidepath flight screen with the 3D vertical profile" width="1600" height="1000"></div>
+          </article>
+          <article class="story-step" data-i="3">
+            <div class="ch-copy">
             <p class="ch-n"><b>04</b> Explore</p>
             <h3>Logged without typing anything</h3>
             <p>Off-block, take-off, landing and on-block times are written down as they happen. Every flight stays in your logbook with its map, its landing and a replay, ready to export as CSV, and your career, badges and the weekly landing challenge grow with it.</p>
             <ul class="ticks"><li>Automatic logbook with replays</li><li>Career, badges and a weekly challenge</li><li>CSV export and a shareable pilot card</li></ul>
           </div>
-          <div class="ch-media"><img src="assets/shots/v5/desk-logbook.webp" alt="The Glidepath logbook with hours flown, landings and records" width="1600" height="1000" loading="lazy"></div>
-        </article>
+            <div class="story-m"><img loading="lazy" src="assets/shots/v5/desk-logbook.webp" alt="The Glidepath logbook with hours flown, landings and records" width="1600" height="1000"></div>
+          </article>
+          </div>
+          <div class="story-stage" aria-hidden="true">
+            <div class="story-frame">
+            <img class="on" data-i="0" src="assets/shots/v5/desk-home.webp" alt="The Command Centre with the SimBrief briefing open in the EFB" width="1600" height="1000">
+            <img class="" data-i="1" src="assets/shots/v5/desk-map3d.webp" alt="The Glidepath live map in 3D: the aircraft over the route with the flight panel and who's online around you" width="1600" height="1000">
+            <img class="" data-i="2" src="assets/shots/v5/desk-flight.webp" alt="The Glidepath flight screen with the 3D vertical profile" width="1600" height="1000">
+            <img class="" data-i="3" src="assets/shots/v5/desk-logbook.webp" alt="The Glidepath logbook with hours flown, landings and records" width="1600" height="1000">
+            </div>
+            <div class="story-dots"><i class="on"></i><i></i><i></i><i></i></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- RIGHT NOW: live from VATSIM and IVAO (hidden if the networks don't answer) -->
+    <section id="now" class="now" aria-labelledby="now-title" hidden>
+      <div class="wrap">
+        <header class="sec-head reveal">
+          <p class="gp-eyebrow"><span class="pulse" aria-hidden="true"></span> Live right now</p>
+          <h2 id="now-title">You're never flying alone</h2>
+          <p>These are the real pilots and controllers online at this moment. Glidepath shows the ones around you on your map.</p>
+        </header>
+        <div class="now-grid reveal">
+          <div class="now-stat" data-net="vatsim"><span class="gp-label">Pilots on VATSIM</span><b id="now-vp">…</b></div>
+          <div class="now-stat" data-net="vatsim"><span class="gp-label">Controllers on VATSIM</span><b id="now-vc">…</b></div>
+          <div class="now-stat" data-net="ivao"><span class="gp-label">Pilots on IVAO</span><b id="now-ip">…</b></div>
+          <div class="now-stat" data-net="ivao"><span class="gp-label">Controllers on IVAO</span><b id="now-ic">…</b></div>
+        </div>
+        <div class="now-busy reveal" id="now-busy" hidden>
+          <h3>Busiest airports on VATSIM</h3>
+          <ol id="now-list"></ol>
+          <p class="fine">Flights filed in or out, updated every minute.</p>
+        </div>
       </div>
     </section>
 
@@ -160,14 +192,14 @@
           <h2 id="features-title">Professional tools, without the price</h2>
         </header>
         <div class="fgrid reveal">
-          <article><span class="fi"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg></span><h3>Live aircraft tracking</h3><p>Position, altitude, speeds, fuel and phase, a few times a second, straight from SimConnect.</p></article>
-          <article><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m9 4-6 3v13l6-3 6 3 6-3V4l-6 3z"/><path d="M9 4v13M15 7v13"/></svg></span><h3>3D moving map</h3><p>A night chart in deep blue, a pale-blue day chart, satellite, and a 3D chase camera over terrain.</p></article>
-          <article><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg></span><h3>SimBrief OFP and loadsheet</h3><p>Your plan, route, weights and fuel, the moment you generate it. Annotate it with Apple Pencil.</p></article>
-          <article><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><h3>Charts and performance</h3><p>Airport and approach charts, takeoff and landing numbers, and the landing helper on final.</p></article>
-          <article><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="m8 9 2 2 4-4M8 16h8"/></svg></span><h3>Checklists</h3><p>Airbus and Boeing style lists that tick themselves when the sim shows the item is done.</p></article>
-          <article><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 1.5A3.3 3.3 0 0 0 7 18z"/></svg></span><h3>Real-time weather</h3><p>METAR and TAF from aviationweather.gov, rain radar and winds aloft, refreshed while you fly.</p></article>
-          <article><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/></svg></span><h3>Logbook and debrief</h3><p>Every flight saved with its track, landing and replay, on every device with a free account.</p></article>
-          <article><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/></svg></span><h3>VATSIM and IVAO traffic</h3><p>The real pilots and controllers online around you, busy airports and who's flying where you are.</p></article>
+          <article><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15.5v-1.8l-8-5V4.5a1.5 1.5 0 0 0-3 0v4.2l-8 5v1.8l8-2.4v4.3l-2.2 1.6V21l3.7-1 3.7 1v-2l-2.2-1.6v-4.3z"/></svg></span><h3>Live aircraft tracking</h3><p>Position, altitude, speeds, fuel and phase, a few times a second, straight from SimConnect.</p></article>
+          <article><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 4-5 2v14l5-2 6 2 5-2V4l-5 2zM9 4v14M15 6v14"/></svg></span><h3>3D moving map</h3><p>A night chart in deep blue, a pale-blue day chart, satellite, and a 3D chase camera over terrain.</p></article>
+          <article><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg></span><h3>SimBrief OFP and loadsheet</h3><p>Your plan, route, weights and fuel, the moment you generate it. Annotate it with Apple Pencil.</p></article>
+          <article><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><h3>Charts and performance</h3><p>Airport and approach charts, takeoff and landing numbers, and the landing helper on final.</p></article>
+          <article><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="m8 9 2 2 4-4M8 16h8"/></svg></span><h3>Checklists</h3><p>Airbus and Boeing style lists that tick themselves when the sim shows the item is done.</p></article>
+          <article><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 1.5A3.3 3.3 0 0 0 7 18z"/></svg></span><h3>Real-time weather</h3><p>METAR and TAF from aviationweather.gov, rain radar and winds aloft, refreshed while you fly.</p></article>
+          <article><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6"/></svg></span><h3>Logbook and debrief</h3><p>Every flight saved with its track, landing and replay, on every device with a free account.</p></article>
+          <article><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/></svg></span><h3>VATSIM and IVAO traffic</h3><p>The real pilots and controllers online around you, busy airports and who's flying where you are.</p></article>
         </div>
         <p class="more-link reveal"><a href="features.html">See every feature <span aria-hidden="true">→</span></a></p>
       </div>

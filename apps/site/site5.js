@@ -47,3 +47,68 @@
   };
   if (document.readyState === "loading") addEventListener("DOMContentLoaded", go); else go();
 })();
+
+/* Moving hero: load the recorded loop only when the frame is on screen (and not with Reduce Motion). */
+(function () {
+  "use strict";
+  var v = document.querySelector(".frame-film");
+  if (!v || matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
+  var loaded = false;
+  new IntersectionObserver(function (e) {
+    if (e[0].isIntersecting) {
+      if (!loaded) {
+        loaded = true;
+        [["webm", "video/webm"], ["mp4", "video/mp4"]].forEach(function (k) { var s = document.createElement("source"); s.src = v.dataset["src" + k[0][0].toUpperCase() + k[0].slice(1)]; s.type = k[1]; v.appendChild(s); });
+        v.addEventListener("playing", function () { v.classList.add("on"); }, { once: true });
+        v.load();
+      }
+      v.play().catch(function () {});
+    } else v.pause();
+  }, { threshold: 0.2 }).observe(v);
+})();
+
+/* Scroll story: the pinned frame shows the chapter you're reading. */
+(function () {
+  "use strict";
+  var steps = document.querySelectorAll(".story-step"), imgs = document.querySelectorAll(".story-frame img"), dots = document.querySelectorAll(".story-dots i");
+  if (!steps.length || !("IntersectionObserver" in window)) { steps.forEach(function (s) { s.classList.add("on"); }); return; }
+  var show = function (i) {
+    steps.forEach(function (s) { s.classList.toggle("on", s.dataset.i === String(i)); });
+    imgs.forEach(function (m) { m.classList.toggle("on", m.dataset.i === String(i)); });
+    dots.forEach(function (d, k) { d.classList.toggle("on", k === +i); });
+  };
+  var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) show(e.target.dataset.i); }); }, { rootMargin: "-45% 0px -45% 0px" });
+  steps.forEach(function (s) { io.observe(s); });
+  show(0);
+})();
+
+/* Right now: real numbers from VATSIM and IVAO. The section stays hidden unless a network answers. */
+(function () {
+  "use strict";
+  var sec = document.getElementById("now");
+  if (!sec) return;
+  var set = function (id, v) { var n = document.getElementById(id); if (n) n.textContent = Number(v).toLocaleString("en-US"); };
+  var load = function () {
+    fetch("https://data.vatsim.net/v3/vatsim-data.json", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (v) {
+      var pilots = v.pilots || [];
+      set("now-vp", pilots.length);
+      set("now-vc", (v.controllers || []).filter(function (c) { return c.facility > 0; }).length);
+      var n = {};
+      pilots.forEach(function (p) { var fp = p.flight_plan; if (!fp) return; [fp.departure, fp.arrival].forEach(function (a) { if (a) n[a] = (n[a] || 0) + 1; }); });
+      var top = Object.keys(n).map(function (k) { return [k, n[k]]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 5);
+      var list = document.getElementById("now-list");
+      if (list && top.length) {
+        list.innerHTML = "";
+        top.forEach(function (t) { var li = document.createElement("li"); var max = top[0][1]; li.innerHTML = "<b></b><i></i><span></span>"; li.querySelector("b").textContent = t[0]; li.querySelector("i").style.width = (t[1] / max * 100).toFixed(1) + "%"; li.querySelector("span").textContent = t[1]; list.appendChild(li); });
+        document.getElementById("now-busy").hidden = false;
+      }
+      sec.hidden = false;
+    }).catch(function () { document.querySelectorAll('.now-stat[data-net="vatsim"]').forEach(function (e) { if (e.querySelector("b").textContent === "…") e.hidden = true; }); });
+    fetch("https://api.ivao.aero/v2/tracker/whazzup", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (i) {
+      set("now-ip", ((i.clients && i.clients.pilots) || []).length);
+      set("now-ic", ((i.clients && i.clients.atcs) || []).length);
+      sec.hidden = false;
+    }).catch(function () { document.querySelectorAll('.now-stat[data-net="ivao"]').forEach(function (e) { if (e.querySelector("b").textContent === "…") e.hidden = true; }); });
+  };
+  load(); setInterval(load, 60000);
+})();
