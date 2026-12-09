@@ -1,0 +1,80 @@
+/* ============ Liquid glass on the website ============
+   Clear glass (the approved look): almost no tint, a bright rim, a specular highlight,
+   and on Chrome and Edge a real lens that bends what's behind (liquid.js).
+   Soft blue light sits fixed behind the page so the glass always has something to bend. */
+
+/* light behind the glass */
+body.g5::before { content: ""; position: fixed; inset: 0; z-index: -2; pointer-events: none;
+  background:
+    radial-gradient(38vmax 30vmax at 12% 18%, rgba(47,140,255,.22), transparent 70%),
+    radial-gradient(34vmax 28vmax at 88% 42%, rgba(91,120,255,.18), transparent 70%),
+    radial-gradient(40vmax 30vmax at 30% 88%, rgba(40,190,255,.13), transparent 70%),
+    var(--gp-bg-0); }
+body.g5::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .5;
+  background-image: linear-gradient(rgba(120,170,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(120,170,255,.05) 1px, transparent 1px); background-size: 72px 72px; }
+:root[data-theme="light"] body.g5::before { background:
+    radial-gradient(38vmax 30vmax at 12% 18%, rgba(47,140,255,.16), transparent 70%),
+    radial-gradient(34vmax 28vmax at 88% 42%, rgba(140,120,255,.12), transparent 70%),
+    radial-gradient(40vmax 30vmax at 30% 88%, rgba(40,190,255,.12), transparent 70%), var(--gp-bg-0); }
+body.g5 { background: transparent; }
+body.g5 :is(.features, .fo) { background: transparent; }
+
+/* the glass itself */
+.g5 :is(.nav, .gp-btn:not(.primary), .theme-btn, .menu-btn, .hero-eyebrow, .cvr, .ogrid article, .cgrid article, .steps li, .price-card, .doc-links a, .fgrid, .dl, .free-in, .menu-sheet, .sheet, .faq-list details[open], .netlive .nl-item) {
+  position: relative;
+  background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.035)) !important;
+  border: 1px solid rgba(255,255,255,.22) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.55),
+    inset 0 -1px 0 rgba(255,255,255,.10),
+    inset 1px 0 0 rgba(255,255,255,.16),
+    inset -1px 0 0 rgba(255,255,255,.08),
+    0 24px 48px -26px rgba(0,0,0,.75) !important;
+  -webkit-backdrop-filter: blur(4px) saturate(185%) brightness(1.06);
+  backdrop-filter: blur(4px) saturate(185%) brightness(1.06);
+  isolation: isolate; }
+/* a specular highlight across the top of each piece of glass */
+.g5 :is(.nav, .gp-btn:not(.primary), .theme-btn, .hero-eyebrow, .cvr, .ogrid article, .cgrid article, .steps li, .price-card, .doc-links a, .dl, .free-in, .sheet)::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1;
+  background: radial-gradient(120% 60% at 30% -10%, rgba(255,255,255,.22), transparent 55%), radial-gradient(80% 50% at 100% 110%, rgba(140,200,255,.10), transparent 60%); }
+/* the big cards keep a touch more body so long text stays easy to read */
+.g5 :is(.dl, .free-in, .fgrid, .cvr) { background: linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.025)), rgba(8,16,34,.55) !important; -webkit-backdrop-filter: blur(14px) saturate(170%); backdrop-filter: blur(14px) saturate(170%); }
+.g5 .fgrid article { background: transparent; }
+.g5 .fgrid article:hover { background: rgba(255,255,255,.05); }
+.g5 .dl-notes { border-left-color: rgba(255,255,255,.14); }
+
+/* the nav: a floating glass bar */
+.g5 .nav { width: min(1240px, calc(100% - 32px)); padding: 8px 10px 8px 16px; border-radius: 18px; }
+.g5 .nav-wrap.solid { background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.g5 .links a:hover { background: rgba(255,255,255,.08); }
+
+/* primary buttons: blue liquid glass */
+.g5 .gp-btn.primary { position: relative; isolation: isolate;
+  background: linear-gradient(180deg, rgba(110,180,255,.92), rgba(47,140,255,.88) 55%, rgba(24,110,240,.9)) !important;
+  border: 1px solid rgba(190,225,255,.55) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.7), inset 0 -1px 0 rgba(0,40,120,.35), 0 12px 30px -10px var(--gp-blue-glow), 0 0 0 1px rgba(47,140,255,.25) !important; }
+.g5 .gp-btn.primary::before { content: ""; position: absolute; inset: 1px 1px 50% 1px; border-radius: inherit; border-bottom-left-radius: 40% 30%; border-bottom-right-radius: 40% 30%; pointer-events: none; z-index: -1;
+  background: linear-gradient(180deg, rgba(255,255,255,.45), rgba(255,255,255,0)); }
+
+/* text that sits on glass over light backgrounds stays crisp */
+.g5 :is(.gp-btn:not(.primary), .theme-btn) { color: var(--gp-ink) !important; }
+
+/* daylight glass */
+:root[data-theme="light"] .g5 :is(.nav, .gp-btn:not(.primary), .theme-btn, .menu-btn, .hero-eyebrow, .cvr, .ogrid article, .cgrid article, .steps li, .price-card, .doc-links a, .fgrid, .dl, .free-in, .menu-sheet, .sheet, .faq-list details[open], .netlive .nl-item) {
+  background: linear-gradient(180deg, rgba(255,255,255,.72), rgba(255,255,255,.42)) !important;
+  border-color: rgba(255,255,255,.9) !important;
+  box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(255,255,255,.5), 0 20px 40px -26px rgba(16,32,64,.35) !important; }
+:root[data-theme="light"] .g5 :is(.dl, .free-in, .fgrid, .cvr) { background: linear-gradient(180deg, rgba(255,255,255,.82), rgba(255,255,255,.62)) !important; }
+/* the hero sits on dark footage in both themes */
+:root[data-theme="light"] .g5 .hero-eyebrow { background: rgba(255,255,255,.16) !important; border-color: rgba(255,255,255,.4) !important; color: #fff; }
+
+@media (prefers-reduced-transparency: reduce) {
+  .g5 :is(.nav, .gp-btn:not(.primary), .theme-btn, .menu-btn, .hero-eyebrow, .cvr, .ogrid article, .cgrid article, .steps li, .price-card, .doc-links a, .fgrid, .dl, .free-in, .menu-sheet, .sheet) { background: var(--gp-panel) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* hover: the glass leans toward the pointer and a glare follows it */
+.g5 .lg-tilt { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .5s var(--gp-ease); }
+.g5 .lg-tilt:hover { transition: transform .12s linear; }
+.g5 .lg-tilt::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .3s;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,.16), transparent 60%); }
+.g5 .lg-tilt:hover::after { opacity: 1; }
