@@ -255,3 +255,24 @@ html:root[data-look="command"][data-theme="light"] .tabbar .tab.tab.on { color: 
   html:root[data-look="command"] .map-recentre { bottom: 28px; }
   html:root[data-look="command"] .map-hud ~ .vp, html:root[data-look="command"] .vp { bottom: 28px !important; }
 }
+
+/* night dim: a dark layer over everything (cheap: no filter, nothing redrawn) */
+.night-dim-layer { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; background: #02050C; transition: opacity .4s ease; }
+.v2-pill.v2-night.on:not(.red) { color: var(--gp-blue-3, #9CCBFF) !important; }
+
+/* ================= motion polish (transform and opacity only, honours Reduce Motion) ================= */
+@media (prefers-reduced-motion: no-preference) {
+  html:root[data-look="command"] nav.glass.side .nav-a { transition: background-color .25s ease, color .2s ease, box-shadow .25s ease, transform .2s ease !important; }
+  html:root[data-look="command"] nav.glass.side .nav-a:active { transform: scale(.97); }
+  html:root[data-look="command"] .gp-tabs :is(button, a) { transition: color .2s ease, border-color .25s ease; }
+  html:root[data-look="command"] .gp-seg :is(button, a) { transition: background-color .25s ease, color .2s ease, box-shadow .25s ease; }
+  /* the live map's panels arrive from their own edges */
+  html:root[data-look="command"] .page-enter .map-hud { animation: gpFromLeft .5s var(--gp-ease) both; }
+  html:root[data-look="command"] .page-enter .map-tools { animation: gpFromRight .5s var(--gp-ease) .05s both; }
+  html:root[data-look="command"] .page-enter .around { animation: gpFromRight .5s var(--gp-ease) .1s both; }
+  /* sheets, pop-ups and the layers menu scale in */
+  html:root[data-look="command"] :is(.layers-pop, .lp-sheet, .map-sheet > .glass, .wn-sheet, dialog[open]) { animation: gpPop .32s var(--gp-ease) both; }
+  @keyframes gpFromLeft { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
+  @keyframes gpFromRight { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
+  @keyframes gpPop { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
+}

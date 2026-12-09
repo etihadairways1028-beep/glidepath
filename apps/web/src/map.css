@@ -154,3 +154,11 @@ html:root[data-look="command"] .map-hud .hud-prog i { background: linear-gradien
 html:root[data-look="command"] .map-hud .hud-prog b { box-shadow: 0 0 0 3px rgba(47,140,255,.35), 0 0 12px var(--gp-blue-glow); }
 html:root[data-look="command"] .around .ar-k { color: var(--gp-ink-3); }
 html:root[data-look="command"] .map-recentre .mr-dot { background: var(--gp-blue-2); box-shadow: 0 0 0 4px rgba(47,140,255,.22), 0 0 14px var(--gp-blue-glow); }
+
+/* ============ Focus: a calmer map ============ */
+.map-focus .trail-key { opacity: 0; pointer-events: none; transition: opacity .3s; }
+.map-focus .map-hud :is(.hud-prog-t, .hud-note, .muted) { display: none; }
+.map-focus .map-hud .hud-prog-w { margin-top: 10px; }
+body:has(.map-focus) .v2-top .v2-brand { display: none !important; }
+.map-focus .around:not(.open) { width: auto; }
+@media (min-width: 701px) { .map-focus .around:not(.open) { min-width: 0; } }

@@ -184,8 +184,10 @@ export function SettingsScreen() {
               <input className="lg-range" type="range" min={0} max={100} step={5} value={s.glassLevel ?? 95} disabled={s.reduceTransparency} aria-label="Liquid Glass strength" onChange={(e) => settingsStore.set({ glassLevel: Number(e.target.value) })} />
               <div className="between faint" style={{ fontSize: 12 }}><span>Frosted</span><span>Crystal clear</span></div>
             </div>
+            <label className="between" style={{ padding: "8px 0" }}><span>Sounds (soft taps, chimes at top of descent and touchdown)</span><input className="switch" type="checkbox" checked={!!s.uiSounds} onChange={(e) => { settingsStore.set({ uiSounds: e.target.checked }); if (e.target.checked) void import("../components/UiSounds").then((m) => m.chimeTod()); }} /></label>
+            <label className="between" style={{ padding: "8px 0" }}><span>Night dim (darker screen, no red)</span><input className="switch" type="checkbox" checked={!!s.nightDimOnly && !s.nightRed} onChange={(e) => settingsStore.set({ nightDimOnly: e.target.checked, nightRed: e.target.checked ? false : s.nightRed })} /></label>
             <label className="between" style={{ padding: "8px 0" }}><span>Night cockpit (red, dim screen)</span><input className="switch" type="checkbox" checked={!!s.nightRed} onChange={(e) => settingsStore.set({ nightRed: e.target.checked })} /></label>
-            {s.nightRed && <div style={{ padding: "4px 0 8px" }}>
+            {(s.nightRed || s.nightDimOnly) && <div style={{ padding: "4px 0 8px" }}>
               <div className="between"><span>Night cockpit dimming</span><b className="data">{s.nightDim ?? 35}%</b></div>
               <input className="lg-range" type="range" min={0} max={75} step={5} value={s.nightDim ?? 35} aria-label="Night cockpit dimming" onChange={(e) => settingsStore.set({ nightDim: Number(e.target.value) })} />
             </div>}

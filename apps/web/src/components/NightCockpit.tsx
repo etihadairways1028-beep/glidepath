@@ -16,6 +16,7 @@ export function nightMatrix(k: number): string {
 export function NightCockpit() {
   const s = useSettings();
   const on = !!s.nightRed;
+  const dimOnly = !on && !!s.nightDimOnly;
   const k = 1 - Math.min(0.75, Math.max(0, (s.nightDim ?? 35) / 100));
   useEffect(() => {
     const root = document.documentElement;
@@ -23,6 +24,10 @@ export function NightCockpit() {
     root.style.setProperty("filter", "url(#gp-night-red)"); root.classList.add("night-red");
     return () => { root.style.removeProperty("filter"); root.classList.remove("night-red"); };
   }, [on]);
+  useEffect(() => { document.documentElement.classList.toggle("night-dim", dimOnly); }, [dimOnly]);
+  // Night dim: a dark layer over everything, blended by the graphics card. No filter, so nothing
+  // has to be redrawn: cheap over the live map, and no red tint.
+  if (dimOnly) return <div className="night-dim-layer" aria-hidden="true" style={{ opacity: Math.min(0.75, Math.max(0.05, (s.nightDim ?? 35) / 100)) }} />;
   if (!on) return null;
   return (
     <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true" focusable="false">
@@ -39,10 +44,14 @@ export function AirshowSwitch() {
 }
 
 export function NightToggle() {
-  const on = !!useSettings().nightRed;
+  const st = useSettings();
+  // One tap steps through: off → night dim → red night cockpit → off.
+  const mode = st.nightRed ? "red" : st.nightDimOnly ? "dim" : "off";
+  const next = mode === "off" ? { nightDimOnly: true, nightRed: false } : mode === "dim" ? { nightDimOnly: false, nightRed: true } : { nightDimOnly: false, nightRed: false };
+  const label = mode === "off" ? "Night mode: dim the screen" : mode === "dim" ? "Night dim on. Tap for the red night cockpit" : "Red night cockpit on. Tap to turn night mode off";
   return (
-    <button className={`v2-pill v2-night${on ? " on" : ""}`} aria-pressed={on} aria-label={on ? "Turn night cockpit off" : "Night cockpit: red, dim screen"} title={on ? "Night cockpit on" : "Night cockpit"} onClick={() => settingsStore.set({ nightRed: !on })}>
-      <svg viewBox="0 0 24 24" width="20" height="20" fill={on ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg>
+    <button className={`v2-pill v2-night${mode !== "off" ? " on" : ""}${mode === "red" ? " red" : ""}`} aria-pressed={mode !== "off"} aria-label={label} title={label} onClick={() => settingsStore.set(next)}>
+      <svg viewBox="0 0 24 24" width="20" height="20" fill={mode !== "off" ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg>
     </button>
   );
 }

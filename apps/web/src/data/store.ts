@@ -62,6 +62,12 @@ export interface Settings {
   nightRed?: boolean;
   /** How much darker night cockpit makes the screen, 0 to 75 (%). */
   nightDim?: number;
+  /** Night dim without the red tint (a dark layer over the screen). */
+  nightDimOnly?: boolean;
+  /** Live map: a calmer map that brings extras in only when they matter (default on). */
+  mapFocus?: boolean;
+  /** Small sounds when you tap, and chimes at top of descent and touchdown. */
+  uiSounds?: boolean;
   /** The airshow flyovers over the cloud background (on unless switched off). */
   airshow?: boolean;
   fuelUnit: "kg" | "lb";

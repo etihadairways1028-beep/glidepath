@@ -100,3 +100,38 @@
 .cc-efb .gp-check.now { background: var(--gp-blue-soft); color: var(--gp-ink); box-shadow: inset 2px 0 0 var(--gp-blue); }
 .cc-efb .gp-check small { color: var(--gp-ink-3); }
 .cc-efb .gp-tabs button, .cc-efb .gp-tabs a { padding: 12px 9px 11px; font-size: 12.5px; }
+
+/* ---------- the layout follows the flight ---------- */
+@media (min-width: 1381px) {
+  .cc { transition: grid-template-columns .6s var(--gp-ease); }
+  .cc[data-stage="gate"], .cc[data-stage="arrive"], .cc[data-stage="done"] { grid-template-columns: minmax(290px, 320px) minmax(0, 1fr) minmax(340px, 400px); }
+  .cc[data-stage="cruise"], .cc[data-stage="depart"] { grid-template-columns: minmax(280px, 310px) minmax(0, 1fr) minmax(300px, 340px); }
+}
+.cc-stage { font: 650 11px var(--gp-font); letter-spacing: .08em; text-transform: uppercase; color: var(--gp-blue-3); padding: 4px 9px; border-radius: 999px; background: var(--gp-blue-soft); }
+.cc-now { display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--gp-blue-2); vertical-align: middle; box-shadow: 0 0 6px var(--gp-blue-glow); }
+.cc-arr-h { display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px; }
+.cc-arr-h b { font-size: 26px; font-weight: 750; letter-spacing: -.02em; }
+.cc-arr-h span { color: var(--gp-ink-2); font-size: 13px; }
+.cc-arr-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+.cc-arr-grid .gp-stat { padding: 10px 6px; }
+.cc-arr-grid .gp-stat b { font-size: 15px; }
+.cc-warn { color: var(--gp-amber) !important; }
+.cc-btns { display: flex; gap: 8px; margin-top: 14px; }
+.cc-btns .gp-btn { flex: 1; padding: 10px 12px; font-size: 13px; }
+.cc-land { text-align: left; }
+.cc-land-grade { display: flex; align-items: baseline; gap: 12px; }
+.cc-land-grade b { font: 800 56px/1 var(--gp-num); letter-spacing: -.04em; background: linear-gradient(180deg, #fff, var(--gp-blue-3)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.cc-land-grade span { color: var(--gp-ink-2); font-weight: 650; }
+.cc-land-v { margin: 8px 0 12px; color: var(--gp-ink-2); font-size: 13.5px; line-height: 1.5; }
+
+/* ---------- motion: panels rise in, pages crossfade (transform and opacity only) ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .cc .gp-panel { animation: ccIn .55s var(--gp-ease) both; }
+  .cc .cc-left .gp-panel:nth-child(2) { animation-delay: .06s; }
+  .cc .cc-left .gp-panel:nth-child(3) { animation-delay: .12s; }
+  .cc > .cc-map { animation-delay: .08s; }
+  .cc > .cc-efb { animation-delay: .14s; }
+  .cc-efb-body { animation: ccFade .35s var(--gp-ease) both; }
+  @keyframes ccIn { from { opacity: 0; transform: translateY(14px) scale(.99); } to { opacity: 1; transform: none; } }
+  @keyframes ccFade { from { opacity: 0; transform: translateX(8px); } to { opacity: 1; transform: none; } }
+}

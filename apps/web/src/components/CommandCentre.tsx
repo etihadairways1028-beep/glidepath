@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { MapView } from "./MapView";
 import { SimbriefImport } from "./RouteOverview";
+import { Icon } from "./ui";
 import { useLive, fmt } from "../data/derive";
 import { useApp } from "../data/store";
 import { getMetar, usePoll } from "../data/external";
@@ -19,30 +20,43 @@ const tonnes = (kg: number | null | undefined) => (kg == null ? "—" : `${(kg /
 const zulu = (ms: number | null | undefined) => (ms ? `${new Date(ms).toISOString().slice(11, 16)}Z` : "—");
 
 const I = {
-  plane: <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" /></svg>,
-  alt: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m3 20 7-12 4 6 3-4 4 10z" /></svg>,
-  gauge: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 18a9 9 0 1 1 16 0" /><path d="m12 13 4-4" /><circle cx="12" cy="13" r="1.4" fill="currentColor" /></svg>,
-  fuel: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16" /><path d="M3 21h13M15 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3" /><path d="M7 7h5v4H7z" /></svg>,
-  info: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.5" /></svg>,
-  chev: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>,
-  map: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="m9 4-6 3v13l6-3 6 3 6-3V4l-6 3z" /><path d="M9 4v13M15 7v13" /></svg>,
-  expand: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>,
-  book: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z" /><path d="M4 21V5" /></svg>,
+  plane: Icon.flight(),
+  alt: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m3 20 7-12 4 6 3-4 4 10z" /></svg>,
+  gauge: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M4 18a9 9 0 1 1 16 0" /><path d="m12 13 4-4" /><circle cx="12" cy="13" r="1.4" fill="currentColor" /></svg>,
+  fuel: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16" /><path d="M3 21h13M15 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3" /><path d="M7 7h5v4H7z" /></svg>,
+  info: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.5" /></svg>,
+  chev: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>,
+  map: Icon.map(),
+  expand: Icon.expand(),
+  book: Icon.book(),
   sun: <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="9" fill="#FFC43D" /><g stroke="#FFC43D" strokeWidth="3" strokeLinecap="round">{[0, 45, 90, 135, 180, 225, 270, 315].map((a) => <line key={a} x1="24" y1="6" x2="24" y2="10" transform={`rotate(${a} 24 24)`} />)}</g></svg>,
   cloud: <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 36h21a8 8 0 0 0 0-16 11 11 0 0 0-21 2 7 7 0 0 0 0 14z" fill="#C9D6EA" /></svg>,
   partly: <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="18" cy="17" r="8" fill="#FFC43D" /><path d="M16 38h20a7 7 0 0 0 0-14 10 10 0 0 0-19 2 6 6 0 0 0-1 12z" fill="#DCE5F2" /></svg>,
   rain: <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M13 30h22a7 7 0 0 0 0-14 10 10 0 0 0-20 2 6 6 0 0 0-2 12z" fill="#AFC0D8" /><g stroke="#5BAEFF" strokeWidth="2.6" strokeLinecap="round"><line x1="17" y1="34" x2="15" y2="40" /><line x1="25" y1="34" x2="23" y2="40" /><line x1="33" y1="34" x2="31" y2="40" /></g></svg>,
 };
 
+/** Where the flight is, in the words the Command Centre arranges itself by. */
+export type Stage = "gate" | "depart" | "cruise" | "arrive" | "done";
+export function stageOf(phase: string, completed: boolean): Stage {
+  if (completed || phase === "TAXI_IN" || phase === "COMPLETED" || phase === "PARKED") return "done";
+  if (phase === "TAKEOFF" || phase === "CLIMB") return "depart";
+  if (phase === "CRUISE") return "cruise";
+  if (phase === "DESCENT" || phase === "APPROACH" || phase === "LANDING") return "arrive";
+  return "gate";
+}
+
 export function CommandCentre() {
   const L = useLive();
   const mode = useApp((s) => s.mode);
   if (mode === "none") return null;
   return (
-    <section className="cc" aria-label="Command Centre">
+    <section className="cc" data-stage={stageOf(L.phase, L.completed)} aria-label="Command Centre">
       <div className="cc-col cc-left">
         <LiveFlightPanel />
-        <WeatherPanel icao={L.plan?.destination.icao ?? L.flight?.arrivalIcao ?? null} name={short(L.plan?.destination.name ?? L.flight?.arrivalName)} />
+        {/* At the gate: the weather where you are. After that: where you're going. */}
+        {stageOf(L.phase, L.completed) === "gate"
+          ? <WeatherPanel icao={L.plan?.origin.icao ?? L.flight?.departureIcao ?? null} name={short(L.plan?.origin.name ?? L.flight?.departureName)} />
+          : <WeatherPanel icao={L.plan?.destination.icao ?? L.flight?.arrivalIcao ?? null} name={short(L.plan?.destination.name ?? L.flight?.arrivalName)} />}
         <RecentFlights />
       </div>
       <MapPanel />
@@ -91,7 +105,9 @@ function LiveFlightPanel() {
           <div className="gp-stat"><span className="gp-ic">{I.gauge}</span><span className="gp-label">Ground speed</span><b>{f?.speed.gsKt == null ? "—" : `${fmt(f.speed.gsKt)} kt`}</b></div>
           <div className="gp-stat"><span className="gp-ic">{I.fuel}</span><span className="gp-label">Fuel on board</span><b>{tonnes(f?.fuel.totalKg)}</b></div>
         </div>
-        {tod !== null ? (
+        {stageOf(L.phase, L.completed) === "gate" && plan?.scheduledOff ? (
+          <a className="gp-alert" href="#/briefing"><span className="gp-ic">{I.info}</span><span style={{ flex: 1 }}><b>Take-off planned {zulu(plan.scheduledOff * 1000)}</b><small>{plan.origin.runway ? `Runway ${plan.origin.runway}` : "Runway from the plan"}{plan.sid ? ` · ${plan.sid}` : ""}</small></span><span className="gp-ic">{I.chev}</span></a>
+        ) : tod !== null ? (
           <a className="gp-alert" href="#/flight"><span className="gp-ic">{I.info}</span><span style={{ flex: 1 }}><b>Top of descent in {tod} min</b><small>{L.tod?.targetLabel ? `Descend to ${L.tod.targetLabel}` : "Prepare for descent"}</small></span><span className="gp-ic">{I.chev}</span></a>
         ) : L.etaLanding ? (
           <a className="gp-alert" href="#/flight"><span className="gp-ic">{I.info}</span><span style={{ flex: 1 }}><b>Landing about {zulu(L.etaLanding)}</b><small>{L.toGoNm != null ? `${fmt(L.toGoNm)} nm to go` : "On the way"}{L.fuelAtDestinationKg != null ? ` · ${tonnes(L.fuelAtDestinationKg)} at ${arr}` : ""}</small></span><span className="gp-ic">{I.chev}</span></a>
@@ -197,28 +213,86 @@ function MapPanel() {
   );
 }
 
-/* ---------------- right: the EFB ---------------- */
-type Tab = "briefing" | "loadsheet" | "checklist";
+/* ---------------- right: the EFB (follows the flight) ---------------- */
+type Tab = "briefing" | "loadsheet" | "checklist" | "arrival" | "landing";
+const AUTO_TAB: Record<Stage, Tab> = { gate: "briefing", depart: "checklist", cruise: "arrival", arrive: "arrival", done: "landing" };
+const TAB_LABEL: Record<Tab, string> = { briefing: "Briefing", loadsheet: "Loadsheet", checklist: "Checklist", arrival: "Arrival", landing: "Landing" };
 function EfbPanel() {
   const L = useLive();
-  const [tab, setTab] = useState<Tab>(() => { try { return (localStorage.getItem("glidepath.ccTab") as Tab) || "briefing"; } catch { return "briefing"; } });
-  const pick = (t: Tab) => { setTab(t); try { localStorage.setItem("glidepath.ccTab", t); } catch { /* private */ } };
+  const stage = stageOf(L.phase, L.completed);
+  const landed = !!L.flight?.landings.length;
+  // Your own pick wins for the rest of this stage; the next stage brings its own page forward.
+  const [picks, setPicks] = useState<Partial<Record<Stage, Tab>>>(() => { try { return JSON.parse(sessionStorage.getItem("glidepath.ccTabs") ?? "{}"); } catch { return {}; } });
+  const pick = (t: Tab) => setPicks((p) => { const n = { ...p, [stage]: t }; try { sessionStorage.setItem("glidepath.ccTabs", JSON.stringify(n)); } catch { /* private */ } return n; });
+  let tab: Tab = picks[stage] ?? AUTO_TAB[stage];
+  if (tab === "landing" && !landed) tab = "arrival";
+  const tabs: Tab[] = ["briefing", "loadsheet", "checklist", "arrival", ...(landed ? ["landing" as Tab] : [])];
   return (
     <div className="gp-panel cc-efb">
-      <div className="gp-panel-h"><span className="cc-h-ic">{I.book}</span><span>EFB</span><span className="cc-dot" aria-hidden="true" /><span className="gp-grow" /><a className="cc-icon-btn" href="#/briefing" aria-label="Open the briefing" title="Open the full briefing">{I.expand}</a></div>
+      <div className="gp-panel-h"><span className="cc-h-ic">{I.book}</span><span>EFB</span><span className="cc-dot" aria-hidden="true" /><span className="gp-grow" /><span className="cc-stage">{STAGE_LABEL[stage]}</span><a className="cc-icon-btn" href="#/briefing" aria-label="Open the briefing" title="Open the full briefing">{I.expand}</a></div>
       <nav className="gp-tabs" aria-label="EFB">
-        <button className={tab === "briefing" ? "on" : ""} onClick={() => pick("briefing")}>Briefing</button>
-        <button className={tab === "loadsheet" ? "on" : ""} onClick={() => pick("loadsheet")}>Loadsheet</button>
-        <button className={tab === "checklist" ? "on" : ""} onClick={() => pick("checklist")}>Checklist</button>
+        {tabs.map((t) => <button key={t} className={tab === t ? "on" : ""} onClick={() => pick(t)}>{TAB_LABEL[t]}{t === AUTO_TAB[stage] && <i className="cc-now" aria-label="(now)" />}</button>)}
         <a href="#/charts">Charts</a>
         <a href="#/performance">Performance</a>
-        <a href="#/weather">Weather</a>
       </nav>
-      <div className="cc-efb-body">
-        {tab === "checklist" ? <ChecklistTab /> : !L.plan ? (
-          <div className="cc-pad"><p className="cc-empty">No flight plan yet. Bring in your SimBrief OFP and the briefing and loadsheet fill in here.</p><SimbriefImport /></div>
-        ) : tab === "briefing" ? <BriefingTab /> : <LoadsheetTab />}
+      <div className="cc-efb-body" key={tab}>
+        {tab === "checklist" ? <ChecklistTab /> : tab === "landing" ? <LandingTab /> : !L.plan ? (
+          <div className="cc-pad"><p className="cc-empty">No flight plan yet. Bring in your SimBrief OFP and the briefing, loadsheet and arrival fill in here.</p><SimbriefImport /></div>
+        ) : tab === "briefing" ? <BriefingTab /> : tab === "loadsheet" ? <LoadsheetTab /> : <ArrivalTab />}
       </div>
+    </div>
+  );
+}
+const STAGE_LABEL: Record<Stage, string> = { gate: "At the gate", depart: "Departure", cruise: "Cruise", arrive: "Arrival", done: "Arrived" };
+
+function ArrivalTab() {
+  const L = useLive();
+  const plan = L.plan;
+  const icao = plan?.destination.icao ?? L.flight?.arrivalIcao ?? null;
+  const q = usePoll(icao ? () => getMetar([icao]) : null, 10 * 60_000, [icao]);
+  const m = q.data?.[0] ?? null;
+  if (!plan) return null;
+  const minFuel = (plan.fuelReserveKg ?? 0) + (plan.fuelAltnKg ?? 0);
+  const atDest = L.fuelAtDestinationKg;
+  const tod = L.tod && !L.tod.pastTod && L.tod.minutesToTod !== null ? Math.max(1, Math.round(L.tod.minutesToTod)) : null;
+  return (
+    <div className="cc-pad">
+      <div className="cc-arr-h"><b className="gp-num">{plan.destination.icao}</b><span>{short(plan.destination.name) ?? ""}</span></div>
+      <div className="cc-arr-grid">
+        <div className="gp-stat"><span className="gp-label">Runway</span><b>{plan.destination.runway ?? "—"}</b></div>
+        <div className="gp-stat"><span className="gp-label">Landing</span><b>{zulu(L.etaLanding)}</b></div>
+        <div className="gp-stat"><span className="gp-label">{tod !== null ? "Start down" : "To go"}</span><b>{tod !== null ? `${tod} min` : L.toGoNm != null ? `${fmt(L.toGoNm)} nm` : "—"}</b></div>
+      </div>
+      <div className="gp-kv"><span>Arrival</span><b>{plan.star ?? "—"}</b></div>
+      <div className="gp-kv"><span>Field elevation</span><b>{plan.destination.elevationFt != null ? `${fmt(plan.destination.elevationFt)} ft` : "—"}</b></div>
+      <div className="gp-kv"><span>Fuel on landing</span><b className={atDest != null && minFuel > 0 && atDest < minFuel ? "cc-warn" : ""}>{tonnes(atDest)}</b></div>
+      <div className="gp-kv"><span>Reserve + alternate</span><b>{minFuel ? tonnes(minFuel) : "—"}</b></div>
+      <div className="gp-kv"><span>Alternate</span><b>{plan.alternate ?? "—"}</b></div>
+      <div className="cc-ofp-sec">Weather at {plan.destination.icao}</div>
+      {m ? (<>
+        <div className="gp-kv"><span>Wind</span><b>{m.windKt == null ? "—" : m.windDir === "VRB" ? `VRB/${m.windKt} kt` : `${String(m.windDir ?? 0).padStart(3, "0")}°/${m.windKt} kt${m.gustKt ? ` G${m.gustKt}` : ""}`}</b></div>
+        <div className="gp-kv"><span>QNH</span><b>{m.qnhHpa != null ? `${m.qnhHpa} hPa` : "—"}</b></div>
+        <p className="cc-raw gp-num">{m.raw}</p>
+      </>) : <p className="cc-empty">{q.loading ? "Getting the latest report…" : "No report right now."}</p>}
+      <div className="cc-btns"><a className="gp-btn" href="#/approach">Landing helper</a><a className="gp-btn" href="#/charts">Charts</a></div>
+    </div>
+  );
+}
+
+function LandingTab() {
+  const L = useLive();
+  const l = L.flight?.landings[L.flight.landings.length - 1];
+  if (!l) return null;
+  return (
+    <div className="cc-pad cc-land">
+      <div className="cc-land-grade"><b>{l.grade}</b><span className="gp-num">{Math.round(l.score)} / 100</span></div>
+      <p className="cc-land-v">{l.verdict}</p>
+      <div className="gp-kv"><span>Touchdown</span><b>{l.touchdownVsFpm != null ? `${Math.round(Math.abs(l.touchdownVsFpm))} fpm` : "—"}</b></div>
+      <div className="gp-kv"><span>G-force</span><b>{l.peakG != null ? `${l.peakG.toFixed(2)} g` : "—"}</b></div>
+      <div className="gp-kv"><span>Speed</span><b>{l.iasKt != null ? `${Math.round(l.iasKt)} kt` : "—"}</b></div>
+      <div className="gp-kv"><span>Runway</span><b>{l.runway ? `${l.runway.ident} · ${fmt(l.runway.distanceFromThresholdFt)} ft in` : "—"}</b></div>
+      <div className="gp-kv"><span>Bounces</span><b>{l.bounces}</b></div>
+      {L.flight && <a className="gp-btn primary cc-ofp-btn" href={`#/review/${L.flight.id}`}>Open the debrief</a>}
     </div>
   );
 }

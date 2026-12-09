@@ -200,8 +200,9 @@ export function MapScreen() {
     ...(L.plan ? [{ code: L.plan.origin.icao, lat: L.plan.origin.lat, lon: L.plan.origin.lon, role: "dep" as const }, { code: L.plan.destination.icao, lat: L.plan.destination.lat, lon: L.plan.destination.lon, role: "arr" as const }] : []),
   ];
 
+  const focus = s.mapFocus !== false;
   return (
-    <div className="map-wrap">
+    <div className={`map-wrap${focus ? " map-focus" : ""}`}>
       <MapView simLayout={simLayout} taxiLine={taxiLine} trail={trail} plan={L.plan} aircraft={aircraft} airports={airports} traffic={traffic} busy={busy} atc={atc} centres={centres} metars={metars} radarTiles={s.showRadar ? radar.data ?? null : null} onSelectAtc={(c) => { setAtcSel(c); setSel(null); setWxSel(null); }} onSelectMetar={(w) => { setWxSel(w); setSel(null); setAtcSel(null); }} onView={(bbox, zoom) => setView({ bbox, zoom })} follow={follow} threeD={s.map3d} stands={stands} agl={f?.position.altAglFt ?? null} onGround={!!f?.position.onGround} onSelectTraffic={(p) => { setSel(p); if (p) { setAtcSel(null); setWxSel(null); } }} onUserMove={() => { userMoved.current = true; clearTimeout(backTimer.current); setFollow(false); }} selTrack={selInfo?.track ?? null} flyTo={fly} fitRoute={fitRoute} holds={[...holds, ...autoHolds]} nextFix={nextFix} runwayLines={routeOpen ? rwLines : []} fitBox={fitBox} onSelectFix={(i) => { setFixSel(i); setSel(null); setAtcSel(null); setWxSel(null); }} />
       {!sel && !atcSel && !wxSel && fixSel === null && <div className="map-ap"><MiniApproach /></div>}
       {/* The flight panel steps aside while a traffic, ATC or weather card is open, so the two never overlap. */}
@@ -262,7 +263,7 @@ export function MapScreen() {
         )}
         {mode === "demo" && <div className="est" style={{ marginTop: 8 }}>Demo flight: synthetic data</div>}
       </div>
-      {!routeOpen && !sel && !atcSel && !wxSel && <AroundYou traffic={traffic} controllers={onlineAtc} atc={vatsim.data || ivao.data ? [...(vatsim.data?.atc ?? []), ...(ivao.data?.atc ?? [])] : []} me={aircraft} meOnGround={!!f?.position.onGround} dep={L.flight?.departureIcao ?? L.plan?.origin.icao ?? null} arr={L.flight?.arrivalIcao ?? L.plan?.destination.icao ?? null} networks={netsOn}
+      {!routeOpen && !sel && !atcSel && !wxSel && <AroundYou focus={focus} traffic={traffic} controllers={onlineAtc} atc={vatsim.data || ivao.data ? [...(vatsim.data?.atc ?? []), ...(ivao.data?.atc ?? [])] : []} me={aircraft} meOnGround={!!f?.position.onGround} dep={L.flight?.departureIcao ?? L.plan?.origin.icao ?? null} arr={L.flight?.arrivalIcao ?? L.plan?.destination.icao ?? null} networks={netsOn}
         status={[vatsim, ivao, si].some((q) => q.data) ? "ok" : [vatsim, ivao, si].some((q) => q.loading) ? "loading" : "error"}
         error={[vatsim, ivao, si].map((q) => q.error).find(Boolean) ?? null}
         onPick={(p) => { setSel(p); setAtcSel(null); setWxSel(null); setFollow(false); userMoved.current = true; setFly({ lon: p.lon, lat: p.lat, zoom: 8, key: Date.now() }); }}
@@ -274,6 +275,7 @@ export function MapScreen() {
         {L.plan && <button className={`btn glass${vpOpen ? " on" : ""}`} aria-pressed={vpOpen} aria-label="Vertical profile" title="Vertical profile: climb, cruise and descent with the ground below" onClick={() => setVpOpen(!vpOpen)}><span style={{ width: 22, height: 22 }}>{Icon.chart()}</span></button>}
         <div className="map-zoom glass"><button className="btn glass" aria-label="Zoom in" onClick={() => window.dispatchEvent(new CustomEvent("glidepath-zoom", { detail: 1 }))}>+</button><button className="btn glass" aria-label="Zoom out" onClick={() => window.dispatchEvent(new CustomEvent("glidepath-zoom", { detail: -1 }))}>−</button></div>
         <button className={`btn glass${follow ? " on" : ""}`} aria-pressed={follow} aria-label="Follow my aircraft" title="Follow my aircraft" onClick={() => setFollow(!follow)}><span style={{ width: 22, height: 22 }}>{Icon.target()}</span></button>
+        <button className={`btn glass map-focus-btn${focus ? " on" : ""}`} aria-pressed={focus} aria-label={focus ? "Focus on: a calmer map. Tap to show everything" : "Focus: a calmer map"} title={focus ? "Focus on: extras appear when they matter" : "Focus: a calmer map"} onClick={() => settingsStore.set({ mapFocus: !focus })}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3" /><circle cx="12" cy="12" r="3" /></svg></button>
         <button className={`btn glass map3d${s.map3d ? " on" : ""}`} aria-pressed={s.map3d} aria-label="3D chase view" title="3D chase view" onClick={() => { settingsStore.set({ map3d: !s.map3d }); if (!s.map3d) setFollow(true); }}>3D</button>
         <button className={`btn glass${panel ? " on" : ""}`} aria-expanded={panel} aria-label="Search and online now" title="Search callsigns and airports, busiest airports, favourites" onClick={() => { setPanel(!panel); setLayers(false); }}><span style={{ width: 22, height: 22 }}>{Icon.search()}</span></button>
         {panel && <div className="layers-backdrop" onClick={() => setPanel(false)} aria-hidden="true" />}

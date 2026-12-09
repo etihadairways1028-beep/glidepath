@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { PlacedController } from "../data/networks";
 import { NETWORK_LABEL, type NetworkPilot } from "../data/external";
 
@@ -17,6 +17,7 @@ export const altLabel = (ft: number) => (ft >= 18000 ? `FL${String(Math.round(ft
 const airborne = (p: NetworkPilot) => p.gsKt >= 45 || p.altFt >= 15000;
 
 export function AroundYou(props: {
+  focus?: boolean;
   traffic: NetworkPilot[];
   controllers: number;
   atc: PlacedController[];
@@ -29,9 +30,15 @@ export function AroundYou(props: {
   onPick: (p: NetworkPilot) => void;
   onOpenLayers: () => void;
 }) {
-  const { traffic, controllers, atc, me, meOnGround, dep, arr, networks, status, error, onPick, onOpenLayers } = props;
+  const { focus, traffic, controllers, atc, me, meOnGround, dep, arr, networks, status, error, onPick, onOpenLayers } = props;
   const [open, setOpen] = useState(() => { try { return localStorage.getItem("glidepath.aroundOpen") !== "0"; } catch { return true; } });
-  const toggle = () => setOpen((o) => { try { localStorage.setItem("glidepath.aroundOpen", o ? "0" : "1"); } catch { /* private mode */ } return !o; });
+  const [userOpened, setUserOpened] = useState(false);
+  const [userClosed, setUserClosed] = useState(false);
+  const toggle = () => {
+    if (props.focus) { if (shownRef.current) { setUserClosed(true); setUserOpened(false); } else { setUserOpened(true); setUserClosed(false); } return; }
+    setOpen((o) => { try { localStorage.setItem("glidepath.aroundOpen", o ? "0" : "1"); } catch { /* private mode */ } return !o; });
+  };
+  const shownRef = useRef(false);
 
   const v = useMemo(() => {
     const people = traffic.filter((p) => p.network !== "sim");
@@ -47,6 +54,10 @@ export function AroundYou(props: {
     return { people, near, toArr, fromDep, ctl };
   }, [traffic, atc, me, dep, arr]);
 
+  // Focus: folded to the count line, unless someone is flying close to you (then it opens by itself).
+  const close = v.near.length > 0 && v.near[0]!.d <= 20;
+  const shown = focus ? userOpened || (close && !userClosed) : open;
+  shownRef.current = shown;
   if (!networks.length) {
     return (
       <div className="around glass strong">
@@ -61,19 +72,19 @@ export function AroundYou(props: {
     return (
       <div className="around glass strong">
         <div className="ar-head"><span className={`ar-dot${status === "error" ? " off" : ""}`} aria-hidden="true" /><b>{status === "loading" ? `Finding who's online on ${networks.join(", ")}…` : "Can't see who's online right now"}</b></div>
-        {status === "error" && <p className="ar-note">{error ?? "The live networks didn't answer."} It tries again by itself.</p>}
+        {status === "error" && !focus && <p className="ar-note">{error ?? "The live networks didn't answer."} It tries again by itself.</p>}
       </div>
     );
   }
   const total = v.people.length;
   return (
-    <div className={`around glass strong${open ? " open" : ""}`}>
-      <button className="ar-head" onClick={toggle} aria-expanded={open}>
+    <div className={`around glass strong${shown ? " open" : ""}`}>
+      <button className="ar-head" onClick={toggle} aria-expanded={shown}>
         <span className="ar-dot" aria-hidden="true" />
         <b><span className="data">{total.toLocaleString()}</span> pilots <span className="ar-sep">·</span> <span className="data">{controllers.toLocaleString()}</span> ATC online</b>
-        <span className="ar-chev" aria-hidden="true">{open ? "−" : "+"}</span>
+        <span className="ar-chev" aria-hidden="true">{shown ? "−" : "+"}</span>
       </button>
-      {open && (
+      {shown && (
         <div className="ar-body">
           {v.ctl && (
             <div className="ar-ctl">

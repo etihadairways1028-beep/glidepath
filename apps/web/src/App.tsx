@@ -1,3 +1,4 @@
+import { UiSounds } from "./components/UiSounds";
 import { Avatar } from "./components/Avatar";
 import { Overlay } from "./screens/Overlay";
 import { flushSync } from "react-dom";
@@ -425,6 +426,7 @@ export function App() {
           <FirstOfficer />
           <ApproachVoice />
           <CabinChimes />
+          <UiSounds />
           <NightCockpit />
           <AirshowSwitch />
           <FlightCompletePrompt />
