@@ -114,7 +114,7 @@ html:root[data-look="command"][data-theme="light"] :is(input:not([type="checkbox
 html:root[data-look="command"][data-theme="light"] :is(.chip, .pill) { background: rgba(255,255,255,.6) !important; box-shadow: inset 0 0 0 1px rgba(20,30,50,.08) !important; }
 
 /* switches keep their on/off colours; live readouts in avionics type */
-html:root[data-look="command"] .lc-stats span { font-family: "Inter", system-ui, sans-serif !important; text-transform: uppercase; letter-spacing: .09em; font-size: 10.5px !important; color: var(--dk-amber) !important; font-weight: 700; }
+html:root[data-look="command"] .lc-stats > div > span { font-family: "Inter", system-ui, sans-serif !important; text-transform: uppercase; letter-spacing: .09em; font-size: 10.5px !important; color: var(--dk-amber) !important; font-weight: 700; }
 html:root[data-look="command"] .lc-stats b { font-family: var(--data) !important; color: var(--dk-green) !important; font-weight: 700; letter-spacing: 0 !important; font-variant-numeric: tabular-nums; }
 html:root[data-look="command"] .lc-stats { margin-top: 10px; }
 
@@ -209,7 +209,7 @@ html:root[data-look="command"][data-theme="light"] { --dk-glass: linear-gradient
 
 /* titles and labels */
 html:root[data-look="command"] :is(h1.title, .home-head h1, main > h1, .page h1) { font-weight: 750 !important; letter-spacing: -.03em !important; }
-html:root[data-look="command"] :is(.k, .bt-k, .nav-sec, .lc-id, .eyebrow, .tile .k, .kv .k, .lc-stats span, .cp-now .cp-n em) { letter-spacing: .06em !important; font-weight: 650 !important; }
+html:root[data-look="command"] :is(.k, .bt-k, .nav-sec, .lc-id, .eyebrow, .tile .k, .kv .k, .lc-stats > div > span, .cp-now .cp-n em) { letter-spacing: .06em !important; font-weight: 650 !important; }
 html:root[data-look="command"] main .glass > .between > .h2::before, html:root[data-look="command"] main .glass > h2.h2::before { background: var(--gp-blue); box-shadow: 0 0 10px var(--gp-blue-glow); }
 html:root[data-look="command"] .lc-mid :is(b, strong, .data) { color: var(--gp-blue-3) !important; }
 
@@ -276,3 +276,14 @@ html:root[data-look="command"][data-theme="light"] .tabbar .tab.tab.on { color: 
   @keyframes gpFromRight { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
   @keyframes gpPop { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
 }
+
+/* ---- Audit fixes (v1.20.1) ---- */
+/* Gold rank title is unreadable on white: deeper gold in light theme */
+html:root[data-theme="light"] .career-rank .rank-title { background: linear-gradient(180deg, #C8901A, #8A5A00); -webkit-background-clip: text; background-clip: text; }
+/* Active map tools: icons were blue-on-blue in light theme */
+html:root body .map-tools > .btn.btn.btn.on, html:root body .map-tools > .btn.btn.btn.on svg { color: #fff !important; }
+/* Offline-map note: one readable solid pill in both themes */
+html:root body .map-note .notice.notice { background: rgba(8,16,34,.94) !important; color: rgba(255,255,255,.92) !important; border: 1px solid rgba(120,170,255,.28) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+html:root body .map-note .notice .linklike { color: #8CC2FF !important; font-weight: 700; text-decoration: underline; }
+/* Weather radar: the note sat on top of the radar bar */
+html:root body .wx-radar .map-note { bottom: 72px !important; }

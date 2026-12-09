@@ -184,7 +184,7 @@ html:root .page.full { padding-bottom: 0 !important; }
 html:root .live-card .lc-route .code { font: 900 clamp(44px, 5vw, 68px)/1 var(--v2-display) !important; letter-spacing: -.045em !important; }
 html:root .live-card .lc-mid .main-v { font-family: var(--v2-display) !important; font-weight: 900 !important; letter-spacing: -.03em; }
 html:root .live-card .lc-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 16px; padding-top: 18px; border-top: 2px dashed rgba(255, 255, 255, .22); }
-html:root .live-card .lc-stats span { display: block; font: 800 11.5px/1 var(--v2-display); letter-spacing: .1em; text-transform: uppercase; color: var(--ds-ink-3); }
+html:root .live-card .lc-stats > div > span { display: block; font: 800 11.5px/1 var(--v2-display); letter-spacing: .1em; text-transform: uppercase; color: var(--ds-ink-3); }
 html:root .live-card .lc-stats b { display: block; margin-top: 6px; font: 900 clamp(20px, 2.2vw, 28px)/1 var(--v2-display); letter-spacing: -.03em; color: var(--ds-ink); }
 html:root .live-card .lc-foot > .data { display: none; }
 @media (max-width: 600px) { html:root .live-card .lc-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
