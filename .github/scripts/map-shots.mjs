@@ -7,7 +7,7 @@ const out = "/tmp/pp/shots"; mkdirSync(out, { recursive: true });
 const sleep = (t) => new Promise((r) => setTimeout(r, t));
 const b = await puppeteer.launch({ executablePath: process.env.CHROME, headless: "new", args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 const errs = [];
-const pg = await b.newPage(); await pg.setViewport({ width: 1600, height: 1000 });
+const pg = await b.newPage(); await pg.setViewport({ width: 1600, height: 1000, deviceScaleFactor: 2 });
 pg.on("pageerror", (e) => errs.push(`PAGEERROR ${e.stack || e.message}`));
 pg.on("console", (m) => { if (m.type() === "error" || m.type() === "warning") errs.push(`${m.type()} ${m.text()}`); });
 await pg.evaluateOnNewDocument(() => {
