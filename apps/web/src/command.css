@@ -1,0 +1,257 @@
+/* ============================================================
+   GLIDEPATH (default look): professional aviation software.
+   Night navy, hairline panels, one blue accent, Inter throughout (tokens in brand.css).
+   Built on the Flight deck rules so every screen is covered; Flight deck and the
+   other looks stay available in Settings.
+   ============================================================ */
+@font-face { font-family: "Inter"; src: url("./assets/inter-var.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+
+:root[data-look="command"] {
+  --data: var(--gp-num);
+  --dk-navy: var(--gp-bg-0);
+  --dk-green: #EAF1FB;     /* readouts: white, like the reference panels */
+  --dk-cyan: var(--gp-blue-2);
+  --dk-amber: var(--gp-ink-3); /* labels: quiet grey-blue */
+  --dk-magenta: var(--gp-magenta);
+  --dk-ink: var(--gp-ink);
+  --dk-ink-2: var(--gp-ink-2);
+  --dk-ink-3: var(--gp-ink-3);
+  --dk-glass: linear-gradient(180deg, rgba(16,28,52,.92), rgba(11,21,41,.92));
+  --dk-glass-2: linear-gradient(180deg, rgba(18,32,58,.95), rgba(12,22,42,.95));
+  --dk-rim: inset 0 1px 0 rgba(255,255,255,.05), inset 0 0 0 1px var(--gp-line), 0 24px 48px -28px rgba(0,0,0,.9);
+  --dk-line: var(--gp-line);
+  --ink: var(--dk-ink); --muted: var(--dk-ink-2); --faint: var(--dk-ink-3);
+  --ds-ink: var(--dk-ink); --ds-ink-2: var(--dk-ink-2); --ds-ink-3: var(--dk-ink-3);
+  --ds-card: var(--dk-glass); --ds-card-2: var(--dk-glass-2); --ds-shadow: var(--dk-rim); --ds-line: var(--dk-line);
+  --accent: var(--gp-blue);
+  --a-font: var(--gp-font);
+}
+
+/* ---------- the sky: static photo-softened dusk, no moving layers ---------- */
+html:root[data-look="command"] body { background: var(--dk-navy) !important; }
+html:root[data-look="command"]:is([data-wall="flight"], :not([data-wall])) .sky {
+  background:
+    radial-gradient(60% 40% at 72% 38%, rgba(255,150,60,.16), transparent 70%),
+    linear-gradient(180deg, rgba(11,15,26,.55) 0%, rgba(11,15,26,.28) 32%, rgba(11,15,26,.78) 72%, rgba(11,15,26,.95) 100%),
+    url("./assets/deck-sky.webp") center 38% / cover no-repeat, var(--dk-navy) !important;
+  animation: none !important; }
+@media (max-aspect-ratio: 4/5) { html:root[data-look="command"]:is([data-wall="flight"], :not([data-wall])) .sky { background-image:
+    linear-gradient(180deg, rgba(11,15,26,.5) 0%, rgba(11,15,26,.3) 35%, rgba(11,15,26,.9) 100%), url("./assets/deck-sky-p.webp") !important; } }
+html:root[data-look="command"]:is([data-wall="flight"], :not([data-wall])) .sky > * { display: none !important; }
+
+/* ---------- glass: clear, dark, lit edge; one consistent surface ---------- */
+html:root[data-look="command"] .glass,
+html:root[data-look="command"] .tile,
+html:root[data-look="command"] .page > .grid > .tile,
+html:root[data-look="command"] .stack > .grid > .tile {
+  background: var(--dk-glass) !important; color: var(--dk-ink);
+  border: 0 !important; box-shadow: var(--dk-rim) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(160%) !important; backdrop-filter: blur(14px) saturate(160%) !important; }
+html:root[data-look="command"] .glass.strong { background: var(--dk-glass-2) !important; }
+html:root[data-look="command"] .glass .glass, html:root[data-look="command"] .glass .tile {
+  background: rgba(255,255,255,.04) !important; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html:root[data-look="command"] .glass::after { opacity: .35 !important; }
+
+/* ---------- type: airline-clean headings, avionics data ---------- */
+html:root[data-look="command"] :is(h1.title, .home-head h1, main > h1, .page h1) {
+  background: none !important; -webkit-text-fill-color: var(--dk-ink) !important; color: var(--dk-ink) !important;
+  letter-spacing: -.035em; text-shadow: none !important; }
+html:root[data-look="command"] :is(.k, .bt-k, .nav-sec, .lc-id, .lc-top .muted, .eyebrow, .tile .k, .kv .k) {
+  font-family: "Inter", system-ui, sans-serif !important; text-transform: uppercase; letter-spacing: .09em;
+  font-size: 11px !important; color: var(--dk-amber) !important; font-weight: 700; }
+html:root[data-look="command"] :is(.data, .tile .v, .kv .v, .lc-stats .v, .bt-v, .main-v) {
+  font-family: var(--data) !important; font-variant-numeric: tabular-nums; letter-spacing: 0 !important; }
+html:root[data-look="command"] :is(.lc-stats .v, .bt-v, .tile .v:not(.na)) { color: var(--dk-green) !important; }
+html:root[data-look="command"] :is(.lc-apt .code, .lc-apt b, .code) { font-family: "Inter", system-ui, sans-serif !important; font-weight: 700; letter-spacing: .01em !important; color: #fff !important; }
+html:root[data-look="command"] .lc-mid :is(b, strong, .data) { color: var(--dk-cyan) !important; }
+html:root[data-look="command"] .lc-phase { font-family: "Inter", sans-serif; letter-spacing: .08em; text-transform: uppercase; }
+html:root[data-look="command"] :is(.muted, .lc-below, p.muted) { color: var(--dk-ink-2) !important; }
+html:root[data-look="command"] .faint { color: var(--dk-ink-3) !important; }
+
+/* ---------- top bar ---------- */
+html:root[data-look="command"] .v2-top .v2-pill { background: rgba(14,19,32,.62) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.14), inset 0 0 0 1px rgba(255,255,255,.08) !important; color: var(--dk-ink) !important; }
+html:root[data-look="command"] .v2-top .data { color: var(--dk-green) !important; }
+
+/* ---------- tab bar: a dark instrument strip, amber active ---------- */
+html:root[data-look="command"] body .tabbar.glass {
+  background: linear-gradient(180deg, rgba(22,28,44,.82), rgba(10,14,24,.88)) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), inset 0 0 0 1px rgba(255,255,255,.07), 0 18px 40px -16px rgba(0,0,0,.9) !important; }
+html:root[data-look="command"] .tabbar :is(a, button) { color: var(--dk-ink-2) !important; }
+html:root[data-look="command"] .tabbar :is(a, button).on, html:root[data-look="command"] .tabbar .tab.tab.on {
+  background: linear-gradient(180deg, rgba(255,181,71,.22), rgba(255,181,71,.10)) !important; color: var(--dk-amber) !important;
+  box-shadow: inset 0 0 0 1px rgba(255,181,71,.45), 0 0 18px -4px rgba(255,181,71,.45) !important; }
+html:root[data-look="command"] nav.glass.side .nav-a.on { background: rgba(255,181,71,.14) !important; color: var(--dk-amber) !important; box-shadow: inset 0 0 0 1px rgba(255,181,71,.4) !important; }
+
+/* ---------- controls ---------- */
+html:root[data-look="command"] .btn { background: rgba(255,255,255,.08) !important; color: var(--dk-ink) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.14), inset 0 0 0 1px rgba(255,255,255,.1) !important; }
+html:root[data-look="command"] .btn:hover { background: rgba(255,255,255,.14) !important; }
+html:root[data-look="command"] .btn.primary { background: linear-gradient(180deg, #fff, #dfe6f2) !important; color: #0B0F1A !important; box-shadow: 0 8px 22px -10px rgba(255,255,255,.35) !important; }
+html:root[data-look="command"] :is(.chip, .pill) { background: rgba(255,255,255,.07) !important; color: var(--dk-ink-2) !important; box-shadow: inset 0 0 0 1px rgba(255,255,255,.1) !important; }
+html:root[data-look="command"] .chip.accent { color: var(--dk-cyan) !important; box-shadow: inset 0 0 0 1px rgba(79,216,255,.4) !important; background: rgba(79,216,255,.1) !important; }
+html:root[data-look="command"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea, .input) { background: rgba(0,0,0,.28) !important; color: var(--dk-ink) !important; border: 1px solid rgba(255,255,255,.12) !important; }
+html:root[data-look="command"] :is(input, select, textarea, .input):focus { border-color: var(--dk-cyan) !important; box-shadow: 0 0 0 3px rgba(79,216,255,.18) !important; outline: none; }
+
+/* ---------- light theme: the same deck in daylight ---------- */
+html:root[data-look="command"][data-theme="light"] {
+  --dk-ink: var(--gp-ink); --dk-ink-2: var(--gp-ink-2); --dk-ink-3: var(--gp-ink-3);
+  --dk-green: var(--gp-ink); --dk-cyan: var(--gp-blue); --dk-amber: var(--gp-ink-3);
+  --dk-glass: linear-gradient(180deg, rgba(255,255,255,.80), rgba(255,255,255,.62));
+  --dk-glass-2: linear-gradient(180deg, rgba(255,255,255,.9), rgba(255,255,255,.72));
+  --dk-rim: inset 0 1px 0 #fff, inset 0 0 0 1px rgba(255,255,255,.9), 0 22px 44px -30px rgba(60,40,20,.38);
+  --dk-line: rgba(20,30,50,.08); }
+html:root[data-look="command"][data-theme="light"] body { background: #F2EEE9 !important; }
+html:root[data-look="command"][data-theme="light"]:is([data-wall="flight"], :not([data-wall])) .sky {
+  background: linear-gradient(180deg, rgba(248,247,245,.42) 0%, rgba(248,247,245,.28) 40%, rgba(248,247,245,.7) 100%),
+    url("./assets/deck-sky.webp") center 38% / cover no-repeat, #F2EEE9 !important; }
+html:root[data-look="command"][data-theme="light"] .glass .glass, html:root[data-look="command"][data-theme="light"] .glass .tile { background: rgba(255,255,255,.55) !important; box-shadow: inset 0 0 0 1px rgba(20,30,50,.06) !important; }
+html:root[data-look="command"][data-theme="light"] :is(.lc-apt .code, .lc-apt b, .code) { color: #0D1320 !important; }
+html:root[data-look="command"][data-theme="light"] .v2-top .v2-pill { background: rgba(255,255,255,.72) !important; box-shadow: inset 0 1px 0 #fff, 0 6px 18px -10px rgba(40,30,20,.3) !important; }
+html:root[data-look="command"][data-theme="light"] .tabbar.glass { background: rgba(255,255,255,.82) !important; box-shadow: inset 0 1px 0 #fff, 0 16px 36px -18px rgba(40,30,20,.4) !important; }
+html:root[data-look="command"][data-theme="light"] .btn { background: rgba(255,255,255,.7) !important; box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px rgba(20,30,50,.08) !important; }
+html:root[data-look="command"][data-theme="light"] .btn.primary { background: #0D1320 !important; color: #fff !important; }
+html:root[data-look="command"][data-theme="light"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea, .input) { background: rgba(255,255,255,.8) !important; border-color: rgba(20,30,50,.12) !important; }
+html:root[data-look="command"][data-theme="light"] :is(.chip, .pill) { background: rgba(255,255,255,.6) !important; box-shadow: inset 0 0 0 1px rgba(20,30,50,.08) !important; }
+
+/* switches keep their on/off colours; live readouts in avionics type */
+html:root[data-look="command"] .lc-stats span { font-family: "Inter", system-ui, sans-serif !important; text-transform: uppercase; letter-spacing: .09em; font-size: 10.5px !important; color: var(--dk-amber) !important; font-weight: 700; }
+html:root[data-look="command"] .lc-stats b { font-family: var(--data) !important; color: var(--dk-green) !important; font-weight: 700; letter-spacing: 0 !important; font-variant-numeric: tabular-nums; }
+html:root[data-look="command"] .lc-stats { margin-top: 10px; }
+
+/* the live flight card: dark glass at night, bright frosted glass by day */
+html:root[data-look="command"][data-theme="light"] main .live-card.glass.strong,
+html:root[data-look="command"][data-theme="light"] .live-card.glass.strong.merged {
+  background: radial-gradient(120% 80% at 50% 0%, rgba(255,200,140,.25), transparent 60%), linear-gradient(180deg, rgba(255,255,255,.9), rgba(255,255,255,.7)) !important;
+  box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px rgba(255,255,255,.9), 0 26px 50px -30px rgba(60,40,20,.42) !important; }
+html:root[data-look="command"] .lc-rp { margin-bottom: 14px; }
+/* the route panel grows to fit its top-of-climb / descent line (it used to spill under the readouts) */
+html:root .live-card :is(.lc-rp, .lc-rp > .rp) { height: auto !important; max-height: none !important; }
+
+/* ================= polish pass ================= */
+/* cleaner glass: less colour pulled through, more navy, so cards over the sunset don't go brown */
+html:root[data-look="command"]:not([data-theme="light"]) :is(.glass, .tile) {
+  -webkit-backdrop-filter: blur(16px) saturate(115%) !important; backdrop-filter: blur(16px) saturate(115%) !important; }
+html:root[data-look="command"]:not([data-theme="light"]) {
+  --dk-glass: linear-gradient(180deg, rgba(255,255,255,.075), rgba(255,255,255,.02)), rgba(13,18,32,.66);
+  --dk-glass-2: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.03)), rgba(15,21,37,.74); }
+
+/* notices: a slim note with a coloured edge instead of a heavy orange slab */
+html:root[data-look="command"] main .notice {
+  background: linear-gradient(90deg, rgba(255,181,71,.12), rgba(255,181,71,.03) 40%, rgba(13,18,32,.5)) !important;
+  border: 0 !important; box-shadow: inset 3px 0 0 var(--dk-amber), inset 0 0 0 1px rgba(255,181,71,.18) !important;
+  color: var(--dk-ink) !important; -webkit-backdrop-filter: blur(10px) !important; backdrop-filter: blur(10px) !important; }
+html:root[data-look="command"] main .notice.info {
+  background: linear-gradient(90deg, rgba(79,216,255,.11), rgba(79,216,255,.03) 40%, rgba(13,18,32,.5)) !important;
+  box-shadow: inset 3px 0 0 var(--dk-cyan), inset 0 0 0 1px rgba(79,216,255,.16) !important; }
+html:root[data-look="command"] main .notice a { color: var(--dk-cyan) !important; }
+html:root[data-look="command"][data-theme="light"] main .notice { background: linear-gradient(90deg, rgba(255,181,71,.18), rgba(255,255,255,.7) 45%) !important; color: #3a2a10 !important; }
+html:root[data-look="command"][data-theme="light"] main .notice.info { background: linear-gradient(90deg, rgba(0,116,199,.12), rgba(255,255,255,.7) 45%) !important; color: #0d2a4a !important; }
+
+/* card headings: crisp, with a small amber tick, like a display page title */
+html:root[data-look="command"] main .glass > .between > .h2,
+html:root[data-look="command"] main .glass > h2.h2 { display: inline-flex; align-items: center; gap: 8px; letter-spacing: -.01em; }
+html:root[data-look="command"] main .glass > .between > .h2::before,
+html:root[data-look="command"] main .glass > h2.h2::before { content: ""; width: 3px; height: .95em; border-radius: 2px; background: var(--dk-amber); box-shadow: 0 0 8px rgba(255,181,71,.6); }
+
+/* segmented controls: dark track, lit selection */
+html:root[data-look="command"] .seg { background: rgba(0,0,0,.28) !important; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08) !important; }
+html:root[data-look="command"] .seg button.on { background: linear-gradient(180deg, rgba(255,255,255,.2), rgba(255,255,255,.1)) !important; color: #fff !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 2px 8px -2px rgba(0,0,0,.6) !important; }
+html:root[data-look="command"][data-theme="light"] .seg { background: rgba(20,30,50,.06) !important; }
+html:root[data-look="command"][data-theme="light"] .seg button.on { background: #fff !important; color: #0D1320 !important; box-shadow: 0 2px 8px -3px rgba(20,30,50,.35) !important; }
+
+/* press feel: things you tap sink a little (transform only, no repaint) */
+html:root[data-look="command"] :is(.btn, .tab, .wall-sw, .quick-a, .set-tile, .efb-app, .seg button):active { transform: scale(.965); transition: transform .08s ease; }
+
+/* keyboard focus: a cyan ring like a selected field on an MCDU */
+html:root[data-look="command"] :is(a, button, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid var(--dk-cyan) !important; outline-offset: 2px; border-radius: 10px; }
+
+/* scrollbars and text selection */
+html:root[data-look="command"] { scrollbar-color: rgba(255,255,255,.22) transparent; }
+html:root[data-look="command"] ::-webkit-scrollbar { width: 10px; height: 10px; }
+html:root[data-look="command"] ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.18); border-radius: 10px; border: 3px solid transparent; background-clip: padding-box; }
+html:root[data-look="command"] ::selection { background: rgba(79,216,255,.35); color: #fff; }
+html:root[data-look="command"][data-theme="light"] ::selection { background: rgba(0,116,199,.25); color: #0D1320; }
+/* copilot "right now" tiles: same navy glass, avionics values */
+html:root[data-look="command"]:not([data-theme="light"]) .cp-now .cp-n { background: var(--dk-glass) !important; box-shadow: var(--dk-rim) !important; }
+html:root[data-look="command"] .cp-now .cp-n em { font-family: "Inter", sans-serif; font-style: normal; text-transform: uppercase; letter-spacing: .09em; font-size: 10.5px; color: var(--dk-amber) !important; }
+html:root[data-look="command"] .cp-now .cp-n b { font-family: var(--data) !important; }
+
+/* drum readouts: a changed digit rolls up into place (transform/opacity only) */
+.drum { display: inline-flex; white-space: pre; }
+.drum .drum-c { display: inline-block; animation: drumIn .14s ease-out; }
+/* starts mostly visible, so a value that changes every update never blinks out */
+@keyframes drumIn { from { transform: translateY(16%); opacity: .72; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .drum .drum-c { animation: none; } }
+/* remote switches in daylight: a readable "on" state */
+html:root[data-look="command"][data-theme="light"] .rc-tog { background: rgba(255,255,255,.75) !important; color: #2a3445 !important; opacity: 1 !important; }
+html:root[data-look="command"][data-theme="light"] .rc-tog.on { background: linear-gradient(180deg, #E3FBEA, #CFF5DB) !important; color: #06622F !important; box-shadow: inset 0 0 0 1px rgba(10,143,74,.45), 0 4px 12px -6px rgba(10,143,74,.5) !important; }
+
+/* ================= Glidepath look: its own parts ================= */
+html:root[data-look="command"] body { font-family: var(--gp-font); background: var(--gp-bg-0) !important; -webkit-font-smoothing: antialiased; }
+html:root[data-look="command"] :is(button, input, select, textarea) { font-family: inherit; }
+
+/* the sky: deep navy, two soft pools of blue light and a faint horizon. Static. */
+html:root[data-look="command"]:is([data-wall="flight"], :not([data-wall])) .sky {
+  background:
+    radial-gradient(70% 45% at 78% -6%, rgba(47,140,255,.22), transparent 70%),
+    radial-gradient(55% 40% at 8% 104%, rgba(72,120,255,.16), transparent 70%),
+    radial-gradient(120% 60% at 50% 118%, rgba(20,60,140,.35), transparent 70%),
+    linear-gradient(180deg, #050B18 0%, #061126 55%, #071733 100%) !important; }
+html:root[data-look="command"][data-theme="light"]:is([data-wall="flight"], :not([data-wall])) .sky {
+  background:
+    radial-gradient(70% 45% at 78% -6%, rgba(22,115,240,.12), transparent 70%),
+    linear-gradient(180deg, #F4F8FD 0%, #EAF1FA 100%) !important; }
+html:root[data-look="command"][data-theme="light"] body { background: var(--gp-bg-0) !important; }
+
+/* panels: solid navy, hairline edge, no live blur (cheaper and crisper) */
+html:root[data-look="command"] :is(.glass, .tile) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; border-radius: var(--gp-r-lg) !important; }
+html:root[data-look="command"][data-theme="light"] { --dk-glass: linear-gradient(180deg, #FFFFFF, #FBFCFE); --dk-glass-2: #FFFFFF; --dk-rim: var(--gp-shadow), inset 0 0 0 1px var(--gp-line); }
+
+/* titles and labels */
+html:root[data-look="command"] :is(h1.title, .home-head h1, main > h1, .page h1) { font-weight: 750 !important; letter-spacing: -.03em !important; }
+html:root[data-look="command"] :is(.k, .bt-k, .nav-sec, .lc-id, .eyebrow, .tile .k, .kv .k, .lc-stats span, .cp-now .cp-n em) { letter-spacing: .06em !important; font-weight: 650 !important; }
+html:root[data-look="command"] main .glass > .between > .h2::before, html:root[data-look="command"] main .glass > h2.h2::before { background: var(--gp-blue); box-shadow: 0 0 10px var(--gp-blue-glow); }
+html:root[data-look="command"] .lc-mid :is(b, strong, .data) { color: var(--gp-blue-3) !important; }
+
+/* notes: blue for information, real amber only for cautions */
+html:root[data-look="command"] main .notice { background: linear-gradient(90deg, rgba(255,181,71,.12), rgba(255,181,71,.03) 45%, transparent) !important; box-shadow: inset 3px 0 0 var(--gp-amber), inset 0 0 0 1px rgba(255,181,71,.2) !important; }
+html:root[data-look="command"] main .notice.info { background: linear-gradient(90deg, var(--gp-blue-soft), transparent 55%) !important; box-shadow: inset 3px 0 0 var(--gp-blue), inset 0 0 0 1px rgba(47,140,255,.24) !important; }
+
+/* controls */
+html:root[data-look="command"] .btn.primary { background: linear-gradient(180deg, #4A9DFF, var(--gp-blue)) !important; color: #fff !important; box-shadow: 0 10px 26px -10px var(--gp-blue-glow), inset 0 1px 0 rgba(255,255,255,.25) !important; }
+html:root[data-look="command"] .seg button.on { background: var(--gp-blue) !important; color: #fff !important; box-shadow: 0 6px 16px -6px var(--gp-blue-glow) !important; }
+html:root[data-look="command"] .chip.accent { color: var(--gp-blue-3) !important; background: var(--gp-blue-soft) !important; box-shadow: inset 0 0 0 1px rgba(47,140,255,.35) !important; }
+
+/* tab bar (phones): navy strip, blue active */
+html:root[data-look="command"] body .tabbar.glass { background: linear-gradient(180deg, rgba(14,26,48,.97), rgba(8,16,32,.98)) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.06), inset 0 0 0 1px var(--gp-line), 0 18px 40px -16px rgba(0,0,0,.9) !important; }
+html:root[data-look="command"] .tabbar :is(a, button).on, html:root[data-look="command"] .tabbar .tab.tab.on {
+  background: var(--gp-blue-soft) !important; color: var(--gp-blue-3) !important; box-shadow: inset 0 0 0 1px rgba(47,140,255,.45), 0 0 18px -6px var(--gp-blue-glow) !important; }
+html:root[data-look="command"][data-theme="light"] body .tabbar.glass { background: rgba(255,255,255,.97) !important; box-shadow: var(--gp-shadow), inset 0 0 0 1px var(--gp-line) !important; }
+html:root[data-look="command"][data-theme="light"] .tabbar .tab.tab.on { color: var(--gp-blue) !important; }
+
+/* ---------- desktop and iPad: the left rail, like professional EFB software ---------- */
+@media (min-width: 1100px) {
+  html:root[data-look="command"] body div.shell.shell:not(.glance) { grid-template-columns: 204px minmax(0, 1fr) !important; }
+  html:root[data-look="command"] nav.glass.side { display: flex !important; position: sticky; top: 0; height: calc(100dvh - 28px); margin: 14px 0 14px 14px; padding: 18px 12px 14px; overflow-y: auto; scrollbar-width: none;
+    background: linear-gradient(180deg, rgba(12,24,46,.96), rgba(7,15,30,.97)) !important; border: 1px solid var(--gp-line) !important; box-shadow: var(--gp-shadow) !important; border-radius: 20px !important; }
+  html:root[data-look="command"] nav.glass.side .brand { display: flex; align-items: center; gap: 10px; padding: 4px 10px 14px; font: 750 17px var(--gp-font); letter-spacing: -.02em; color: var(--gp-ink); text-decoration: none; }
+  html:root[data-look="command"] nav.glass.side .brand svg { width: 28px; height: 28px; }
+  html:root[data-look="command"] nav.glass.side .nav-sec { padding: 14px 12px 6px; font-size: 10.5px !important; color: var(--gp-ink-3) !important; }
+  html:root[data-look="command"] nav.glass.side .nav-a { display: flex; align-items: center; gap: 12px; padding: 9px 12px !important; border-radius: 10px !important; color: var(--gp-ink-2) !important; font: 600 13.5px var(--gp-font) !important; text-decoration: none; }
+  html:root[data-look="command"] nav.glass.side .nav-a svg { width: 18px; height: 18px; }
+  html:root[data-look="command"] nav.glass.side .nav-a:hover:not(.on) { background: rgba(255,255,255,.04) !important; color: var(--gp-ink) !important; }
+  html:root[data-look="command"] nav.glass.side .nav-a.on { background: linear-gradient(90deg, rgba(47,140,255,.22), rgba(47,140,255,.08)) !important; color: #fff !important; box-shadow: inset 2px 0 0 var(--gp-blue), inset 0 0 0 1px rgba(47,140,255,.28) !important; }
+  html:root[data-look="command"] nav.glass.side .nav-a.on svg { color: var(--gp-blue-2); }
+  html:root[data-look="command"] nav.glass.side .side-foot { margin-top: auto; padding: 12px 10px 2px; font-size: 11.5px; color: var(--gp-ink-3); }
+  html:root[data-look="command"] nav.glass.side .side-clock { display: none; }
+  html:root[data-look="command"][data-theme="light"] nav.glass.side { background: #FFFFFF !important; }
+  html:root[data-look="command"][data-theme="light"] nav.glass.side .nav-a.on { color: var(--gp-ink) !important; }
+  /* the rail replaces the bottom tab bar and the logo pill */
+  html:root[data-look="command"] body .tabbar { display: none !important; }
+  html:root[data-look="command"] .v2-top { left: 234px !important; }
+  html:root[data-look="command"] .v2-top .v2-brand { display: none !important; }
+  html:root[data-look="command"] .page { padding-bottom: 32px !important; }
+  html:root[data-look="command"] body:has(.page.full) .v2-top { left: 234px !important; bottom: 16px !important; }
+  html:root[data-look="command"] .map-recentre { bottom: 28px; }
+  html:root[data-look="command"] .map-hud ~ .vp, html:root[data-look="command"] .vp { bottom: 28px !important; }
+}

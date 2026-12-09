@@ -34,37 +34,37 @@
 
 /* ============ Flight deck look ============ */
 /* the tool rail: one glass column, buttons sit inside it */
-html:root[data-look="deck"] .map-tools { gap: 2px; padding: 6px; border-radius: 30px;
+html:root:is([data-look="deck"], [data-look="command"]) .map-tools { gap: 2px; padding: 6px; border-radius: 30px;
   background: linear-gradient(180deg, rgba(22,28,44,.78), rgba(10,14,24,.84));
   box-shadow: inset 0 1px 0 rgba(255,255,255,.16), inset 0 0 0 1px rgba(255,255,255,.07), 0 18px 40px -18px rgba(0,0,0,.9);
   -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
-html:root[data-look="deck"] body .map-tools > .btn.btn.btn, html:root[data-look="deck"] body .map-tools .map-zoom .btn.btn.btn {
+html:root:is([data-look="deck"], [data-look="command"]) body .map-tools > .btn.btn.btn, html:root:is([data-look="deck"], [data-look="command"]) body .map-tools .map-zoom .btn.btn.btn {
   width: 42px !important; height: 42px !important; background: transparent !important; box-shadow: none !important; border: 0 !important;
   color: rgba(226,233,245,.86) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-html:root[data-look="deck"] body .map-tools > .btn.btn.btn:hover, html:root[data-look="deck"] body .map-tools .map-zoom .btn.btn.btn:hover { background: rgba(255,255,255,.09) !important; }
-html:root[data-look="deck"] .map-tools .map-zoom { background: rgba(255,255,255,.05) !important; box-shadow: none !important; border-radius: 24px !important; margin: 4px 0; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-html:root[data-look="deck"] body .map-tools .btn.btn.btn.on, html:root[data-look="deck"] body .map-tools .btn.glass.on {
+html:root:is([data-look="deck"], [data-look="command"]) body .map-tools > .btn.btn.btn:hover, html:root:is([data-look="deck"], [data-look="command"]) body .map-tools .map-zoom .btn.btn.btn:hover { background: rgba(255,255,255,.09) !important; }
+html:root:is([data-look="deck"], [data-look="command"]) .map-tools .map-zoom { background: rgba(255,255,255,.05) !important; box-shadow: none !important; border-radius: 24px !important; margin: 4px 0; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html:root:is([data-look="deck"], [data-look="command"]) body .map-tools .btn.btn.btn.on, html:root:is([data-look="deck"], [data-look="command"]) body .map-tools .btn.glass.on {
   background: radial-gradient(circle at 50% 40%, rgba(255,181,71,.32), rgba(255,181,71,.12)) !important; color: #FFB547 !important;
   box-shadow: inset 0 0 0 1px rgba(255,181,71,.55), 0 0 16px -2px rgba(255,181,71,.55) !important; }
-html:root[data-look="deck"] .map-tools .map3d { font-family: "B612", var(--data) !important; }
-html:root[data-look="deck"][data-theme="light"] .map-tools { background: rgba(255,255,255,.84); box-shadow: inset 0 1px 0 #fff, 0 16px 36px -18px rgba(40,30,20,.45); }
-html:root[data-look="deck"][data-theme="light"] body .map-tools > .btn.btn.btn, html:root[data-look="deck"][data-theme="light"] body .map-tools .map-zoom .btn.btn.btn { color: #1d2636 !important; }
-html:root[data-look="deck"][data-theme="light"] .map-tools .map-zoom { background: rgba(20,30,50,.05) !important; }
-html:root[data-look="deck"][data-theme="light"] body .map-tools .btn.btn.btn.on { color: #9A5300 !important; background: rgba(255,181,71,.25) !important; }
+html:root:is([data-look="deck"], [data-look="command"]) .map-tools .map3d { font-family: "B612", var(--data) !important; }
+html:root:is([data-look="deck"], [data-look="command"])[data-theme="light"] .map-tools { background: rgba(255,255,255,.84); box-shadow: inset 0 1px 0 #fff, 0 16px 36px -18px rgba(40,30,20,.45); }
+html:root:is([data-look="deck"], [data-look="command"])[data-theme="light"] body .map-tools > .btn.btn.btn, html:root:is([data-look="deck"], [data-look="command"])[data-theme="light"] body .map-tools .map-zoom .btn.btn.btn { color: #1d2636 !important; }
+html:root:is([data-look="deck"], [data-look="command"])[data-theme="light"] .map-tools .map-zoom { background: rgba(20,30,50,.05) !important; }
+html:root:is([data-look="deck"], [data-look="command"])[data-theme="light"] body .map-tools .btn.btn.btn.on { color: #9A5300 !important; background: rgba(255,181,71,.25) !important; }
 
 /* flight strip in the deck colours */
-html:root[data-look="deck"] .map-hud .hud-v > span { color: var(--dk-amber); opacity: 1; font-family: "B612", var(--data); }
-html:root[data-look="deck"] .map-hud .hud-v b { color: var(--dk-green); }
-html:root[data-look="deck"] .map-hud .hud-route { font-family: "B612", var(--data); }
-html:root[data-look="deck"] .map-hud .hud-next { background: linear-gradient(90deg, rgba(255,92,214,.18), rgba(255,92,214,.05)) !important; box-shadow: inset 2px 0 0 #FF5CD6 !important; }
-html:root[data-look="deck"] .map-hud .hud-next b { color: #FF8BE3 !important; font-family: "B612", var(--data); }
-html:root[data-look="deck"] .map-recentre { background: linear-gradient(180deg, rgba(22,28,44,.86), rgba(10,14,24,.9)) !important; color: #F3F6FB; box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 16px 34px -14px rgba(0,0,0,.9) !important; }
-html:root[data-look="deck"][data-theme="light"] .map-recentre { background: rgba(255,255,255,.9) !important; color: #0D1320; }
-html:root[data-look="deck"][data-theme="light"] .map-hud .hud-next b { color: #B0189A !important; }
-html:root[data-look="deck"] .map-tools .btn::before, html:root[data-look="deck"] .map-tools .btn::after { display: none !important; }
-html:root[data-look="deck"] .map-tools .btn svg { width: 20px !important; height: 20px !important; }
-html:root[data-look="deck"] .map-tools .btn > span { width: 20px !important; height: 20px !important; }
-html:root[data-look="deck"] .map-tools .btn.on::after { display: none !important; }
+html:root:is([data-look="deck"], [data-look="command"]) .map-hud .hud-v > span { color: var(--dk-amber); opacity: 1; font-family: "B612", var(--data); }
+html:root:is([data-look="deck"], [data-look="command"]) .map-hud .hud-v b { color: var(--dk-green); }
+html:root:is([data-look="deck"], [data-look="command"]) .map-hud .hud-route { font-family: "B612", var(--data); }
+html:root:is([data-look="deck"], [data-look="command"]) .map-hud .hud-next { background: linear-gradient(90deg, rgba(255,92,214,.18), rgba(255,92,214,.05)) !important; box-shadow: inset 2px 0 0 #FF5CD6 !important; }
+html:root:is([data-look="deck"], [data-look="command"]) .map-hud .hud-next b { color: #FF8BE3 !important; font-family: "B612", var(--data); }
+html:root:is([data-look="deck"], [data-look="command"]) .map-recentre { background: linear-gradient(180deg, rgba(22,28,44,.86), rgba(10,14,24,.9)) !important; color: #F3F6FB; box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 16px 34px -14px rgba(0,0,0,.9) !important; }
+html:root:is([data-look="deck"], [data-look="command"])[data-theme="light"] .map-recentre { background: rgba(255,255,255,.9) !important; color: #0D1320; }
+html:root:is([data-look="deck"], [data-look="command"])[data-theme="light"] .map-hud .hud-next b { color: #B0189A !important; }
+html:root:is([data-look="deck"], [data-look="command"]) .map-tools .btn::before, html:root:is([data-look="deck"], [data-look="command"]) .map-tools .btn::after { display: none !important; }
+html:root:is([data-look="deck"], [data-look="command"]) .map-tools .btn svg { width: 20px !important; height: 20px !important; }
+html:root:is([data-look="deck"], [data-look="command"]) .map-tools .btn > span { width: 20px !important; height: 20px !important; }
+html:root:is([data-look="deck"], [data-look="command"]) .map-tools .btn.on::after { display: none !important; }
 /* phones: four readouts in a narrow strip */
 .map-hud .hud-v { overflow: hidden; }
 @media (max-width: 560px) {
@@ -79,25 +79,25 @@ html:root[data-look="deck"] .map-tools .btn.on::after { display: none !important
 /* ============ Speed: no live blur over the moving map ============
    The map redraws all the time; anything with backdrop-filter over it gets re-blurred every frame.
    On the map page the overlays are nearly solid instead: they look the same and cost almost nothing. */
-html:root[data-look="deck"] body:has(.page.full) :is(.map-hud, .map-hud .glass, .map-tools, .map-tools .btn, .tabbar, .gs-msg, .map-recentre, .v2-top .v2-pill, .v2-top .btn, .layers-pop, .lp-sheet, .map-sheet .glass, .map-search, .vp, .glass) {
+html:root:is([data-look="deck"], [data-look="command"]) body:has(.page.full) :is(.map-hud, .map-hud .glass, .map-tools, .map-tools .btn, .tabbar, .gs-msg, .map-recentre, .v2-top .v2-pill, .v2-top .btn, .layers-pop, .lp-sheet, .map-sheet .glass, .map-search, .vp, .glass) {
   -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-html:root[data-look="deck"]:not([data-theme="light"]) body:has(.page.full) :is(.map-hud .glass, .map-hud.glass, .gs-msg, .map-sheet .glass, .layers-pop, .lp-sheet, .vp) {
+html:root:is([data-look="deck"], [data-look="command"]):not([data-theme="light"]) body:has(.page.full) :is(.map-hud .glass, .map-hud.glass, .gs-msg, .map-sheet .glass, .layers-pop, .lp-sheet, .vp) {
   background: linear-gradient(180deg, rgba(24,31,50,.95), rgba(12,17,30,.96)) !important; }
-html:root[data-look="deck"]:not([data-theme="light"]) body:has(.page.full) .map-tools { background: linear-gradient(180deg, rgba(24,31,50,.94), rgba(12,17,30,.95)); }
-html:root[data-look="deck"]:not([data-theme="light"]) body:has(.page.full) .tabbar.glass { background: linear-gradient(180deg, rgba(24,31,50,.95), rgba(10,14,24,.96)) !important; }
-html:root[data-look="deck"][data-theme="light"] body:has(.page.full) :is(.map-hud .glass, .map-hud.glass, .gs-msg, .map-sheet .glass, .layers-pop, .lp-sheet, .vp, .map-tools, .tabbar.glass) {
+html:root:is([data-look="deck"], [data-look="command"]):not([data-theme="light"]) body:has(.page.full) .map-tools { background: linear-gradient(180deg, rgba(24,31,50,.94), rgba(12,17,30,.95)); }
+html:root:is([data-look="deck"], [data-look="command"]):not([data-theme="light"]) body:has(.page.full) .tabbar.glass { background: linear-gradient(180deg, rgba(24,31,50,.95), rgba(10,14,24,.96)) !important; }
+html:root:is([data-look="deck"], [data-look="command"])[data-theme="light"] body:has(.page.full) :is(.map-hud .glass, .map-hud.glass, .gs-msg, .map-sheet .glass, .layers-pop, .lp-sheet, .vp, .map-tools, .tabbar.glass) {
   background: rgba(255,255,255,.95) !important; }
 
 /* the logo corner: smaller and quieter over the map */
 html:root body:has(.page.full) .v2-top { transform: scale(.84); transform-origin: left bottom; opacity: .92; }
 /* everything still blurring over the map (logo pills, clock, tab bar, notes, airport labels on the map itself).
    :not(#gp-x) lifts these above the looks' class-level rules. */
-html:root[data-look="deck"] body:has(.page.full) :is(.v2-pill, .side-clock, .tabbar, .notice, .apt-label, .lq-lens, .glass, .btn, .chip, .pill):not(#gp-x) {
+html:root:is([data-look="deck"], [data-look="command"]) body:has(.page.full) :is(.v2-pill, .side-clock, .tabbar, .notice, .apt-label, .lq-lens, .glass, .btn, .chip, .pill):not(#gp-x) {
   -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-html:root[data-look="deck"]:not([data-theme="light"]) body:has(.page.full) :is(.v2-pill, .side-clock):not(#gp-x) { background: linear-gradient(180deg, rgba(24,31,50,.94), rgba(12,17,30,.95)) !important; }
-html:root[data-look="deck"]:not([data-theme="light"]) body:has(.page.full) .tabbar.glass:not(#gp-x) { background: linear-gradient(180deg, rgba(24,31,50,.95), rgba(10,14,24,.96)) !important; }
-html:root[data-look="deck"]:not([data-theme="light"]) body:has(.page.full) .apt-label:not(#gp-x) { background: rgba(10,15,28,.9) !important; }
-html:root[data-look="deck"][data-theme="light"] body:has(.page.full) :is(.v2-pill, .side-clock, .tabbar.glass):not(#gp-x) { background: rgba(255,255,255,.95) !important; }
+html:root:is([data-look="deck"], [data-look="command"]):not([data-theme="light"]) body:has(.page.full) :is(.v2-pill, .side-clock):not(#gp-x) { background: linear-gradient(180deg, rgba(24,31,50,.94), rgba(12,17,30,.95)) !important; }
+html:root:is([data-look="deck"], [data-look="command"]):not([data-theme="light"]) body:has(.page.full) .tabbar.glass:not(#gp-x) { background: linear-gradient(180deg, rgba(24,31,50,.95), rgba(10,14,24,.96)) !important; }
+html:root:is([data-look="deck"], [data-look="command"]):not([data-theme="light"]) body:has(.page.full) .apt-label:not(#gp-x) { background: rgba(10,15,28,.9) !important; }
+html:root:is([data-look="deck"], [data-look="command"])[data-theme="light"] body:has(.page.full) :is(.v2-pill, .side-clock, .tabbar.glass):not(#gp-x) { background: rgba(255,255,255,.95) !important; }
 
 /* ============ Around you: the live networks around your flight ============ */
 .around { position: absolute; z-index: 5; top: calc(16px + env(safe-area-inset-top)); right: 84px; width: 340px; border-radius: 20px; padding: 0; overflow: hidden; }
@@ -132,8 +132,8 @@ html:root[data-look="deck"][data-theme="light"] body:has(.page.full) :is(.v2-pil
 :root[data-theme="light"] .around .ar-together b { color: #0074C7; }
 :root[data-theme="light"] .around .ar-row { background: rgba(20,30,50,.04); }
 :root[data-theme="light"] .around .ar-chev { background: rgba(20,30,50,.07); }
-html:root[data-look="deck"] .around .ar-k { color: var(--dk-amber); opacity: 1; font-family: "B612", var(--data); }
-html:root[data-look="deck"] .around .ar-cs { font-family: "B612", var(--data); }
+html:root:is([data-look="deck"], [data-look="command"]) .around .ar-k { color: var(--dk-amber); opacity: 1; font-family: "B612", var(--data); }
+html:root:is([data-look="deck"], [data-look="command"]) .around .ar-cs { font-family: "B612", var(--data); }
 @media (max-width: 900px) { .around { width: 300px; } }
 @media (max-width: 700px) {
   .around { top: auto; right: 84px; left: 12px; width: auto; bottom: calc(150px + env(safe-area-inset-bottom)); max-height: 46vh; overflow: auto; }
@@ -142,3 +142,15 @@ html:root[data-look="deck"] .around .ar-cs { font-family: "B612", var(--data); }
 html body .around.around { position: absolute !important; }
 @media (min-width: 701px) { html body .around.around { top: calc(16px + env(safe-area-inset-top)) !important; right: 84px !important; left: auto !important; bottom: auto !important; } }
 @media (max-width: 700px) { html body .around.around { top: auto !important; left: 12px !important; right: 84px !important; bottom: calc(150px + env(safe-area-inset-bottom)) !important; } }
+
+/* Glidepath look: blue instead of amber on the map */
+html:root[data-look="command"] body .map-tools .btn.btn.btn.on, html:root[data-look="command"] body .map-tools .btn.glass.on {
+  background: radial-gradient(circle at 50% 40%, rgba(47,140,255,.4), rgba(47,140,255,.16)) !important; color: #fff !important;
+  box-shadow: inset 0 0 0 1px rgba(91,174,255,.6), 0 0 16px -2px var(--gp-blue-glow) !important; }
+html:root[data-look="command"][data-theme="light"] body .map-tools .btn.btn.btn.on { background: var(--gp-blue) !important; color: #fff !important; }
+html:root[data-look="command"] .map-hud .hud-v b { color: var(--gp-ink); }
+html:root[data-look="command"] .map-hud .hud-v > span { color: var(--gp-ink-3); }
+html:root[data-look="command"] .map-hud .hud-prog i { background: linear-gradient(90deg, var(--gp-blue), var(--gp-blue-2)); box-shadow: 0 0 10px var(--gp-blue-glow); }
+html:root[data-look="command"] .map-hud .hud-prog b { box-shadow: 0 0 0 3px rgba(47,140,255,.35), 0 0 12px var(--gp-blue-glow); }
+html:root[data-look="command"] .around .ar-k { color: var(--gp-ink-3); }
+html:root[data-look="command"] .map-recentre .mr-dot { background: var(--gp-blue-2); box-shadow: 0 0 0 4px rgba(47,140,255,.22), 0 0 14px var(--gp-blue-glow); }

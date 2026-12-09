@@ -7,6 +7,7 @@ import { Bento } from "../components/Bento";
 import { ThisWeek } from "../components/Missions";
 import { RouteOverview, RouteProfile, SimbriefImport } from "../components/RouteOverview";
 import { MapView } from "../components/MapView";
+import { CommandCentre } from "../components/CommandCentre";
 import { YourPcs } from "./Account";
 import { InstallCard } from "../components/InstallCard";
 import { CockpitReady } from "../components/CockpitReady";
@@ -33,6 +34,8 @@ export function Home() {
 
   return (
     <div className="stack">
+      {/* Desktop and iPad: the whole flight on one screen (hidden on phones, where the cards below do the job). */}
+      <CommandCentre />
       <FlightHeading />
       {mode === "none" && <YourPcs />}
       {mode === "none" && <Onboarding />}
