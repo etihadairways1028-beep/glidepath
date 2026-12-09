@@ -5,7 +5,8 @@ const SITE = process.env.SITE || "https://glidepath-ad9.pages.dev";
 const out = "/tmp/pp/shots"; mkdirSync(out, { recursive: true });
 const sleep = (t) => new Promise((r) => setTimeout(r, t));
 const b = await puppeteer.launch({ executablePath: process.env.CHROME, headless: "new", args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
-const close = (pg) => pg.evaluate(() => { document.querySelectorAll("dialog[open]").forEach((d) => d.close()); document.querySelectorAll(".wn-sheet, .wn-back, .wn, .gs-stack").forEach((e) => e.remove()); });
+// Hide pop-ups with CSS only: removing nodes React owns would break the app (that's what crashed an earlier run).
+const close = (pg) => pg.evaluate(() => { document.querySelectorAll("dialog[open]").forEach((d) => d.close()); if (!document.getElementById("shot-css")) { const st = document.createElement("style"); st.id = "shot-css"; st.textContent = ".gs-stack, .wn-sheet, .wn-back { display: none !important; }"; document.head.appendChild(st); } });
 const shot = async (pg, name, q = 86) => { await close(pg); await sleep(400); await pg.screenshot({ path: `${out}/${name}.jpg`, type: "jpeg", quality: q }); console.log("shot", name); };
 async function run(name, vp, ua, steps) {
   const pg = await b.newPage(); await pg.setViewport(vp);

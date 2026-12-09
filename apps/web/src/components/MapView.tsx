@@ -851,7 +851,7 @@ export function MapView({ trail, plan, aircraft, airports = [], traffic = [], bu
     last3d.current = now; shown3d.current = true;
     const k = planeScale(m.getZoom());
     const p = on ? planeExtrusion(lo, la, h, k, liftRef.current * 9 * k) : null;
-    const mesh = meshRef.current && m.getLayer("ac3d-mesh") ? meshRef.current : null;
+    const mesh = meshRef.current && !meshRef.current.broken && m.getLayer("ac3d-mesh") ? meshRef.current : null;
     // With the real model up, the extrusion only provides the shadow.
     (m.getSource("ac3d") as GeoJSONSource).setData((mesh ? empty() : p?.body ?? empty()) as never);
     (m.getSource("ac3d-shadow") as GeoJSONSource).setData((p?.shadow ?? empty()) as never);
@@ -865,6 +865,8 @@ export function MapView({ trail, plan, aircraft, airports = [], traffic = [], bu
     void import("./plane3dMesh").then((mod) => {
       if (!live || meshRef.current) return;
       meshRef.current = mod.createPlaneLayer();
+      // If the model ever fails, go back to the extruded one on the next frame.
+      meshRef.current.onBroken(() => { const mm = map.current; try { if (mm?.getLayer("ac3d-mesh")) mm.removeLayer("ac3d-mesh"); } catch { /* ignore */ } const a = acAnim.current?.at(performance.now()); if (a) draw3d(a[0], a[1], a[2], true); });
       const m = map.current;
       if (m && m.getLayer("ac3d") && !m.getLayer("ac3d-mesh")) { try { m.addLayer(meshRef.current.layer); } catch { /* keep the extruded model */ } }
       const a = acAnim.current?.at(performance.now()); if (a) draw3d(a[0], a[1], a[2], true);

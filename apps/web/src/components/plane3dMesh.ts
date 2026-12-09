@@ -96,8 +96,10 @@ export function buildAirliner(): Group {
 }
 
 /** The custom layer, plus a setter the map calls as the aircraft moves. */
-export function createPlaneLayer(id = "ac3d-mesh"): { layer: CustomLayerInterface; set: (s: PlaneState | null) => void } {
+export function createPlaneLayer(id = "ac3d-mesh"): { layer: CustomLayerInterface; set: (s: PlaneState | null) => void; readonly broken: boolean; onBroken: (fn: () => void) => void } {
   let state: PlaneState | null = null;
+  let broken = false;
+  let onBroken: (() => void) | null = null;
   let map: MlMap | null = null;
   let renderer: WebGLRenderer | null = null;
   const scene = new Scene();
@@ -114,11 +116,22 @@ export function createPlaneLayer(id = "ac3d-mesh"): { layer: CustomLayerInterfac
     id, type: "custom", renderingMode: "3d",
     onAdd(m, gl) {
       map = m;
-      renderer = new WebGLRenderer({ canvas: m.getCanvas(), context: gl as WebGL2RenderingContext, antialias: true });
-      renderer.autoClear = false;
+      try {
+        renderer = new WebGLRenderer({ canvas: m.getCanvas(), context: gl as WebGL2RenderingContext, antialias: true });
+        renderer.autoClear = false;
+      } catch (e) { broken = true; renderer = null; console.warn("Glidepath: 3D aircraft unavailable", e); }
     },
     onRemove() { renderer?.dispose(); renderer = null; map = null; },
     render(_gl, args) {
+      if (!state || !map || !renderer || broken) return;
+      try { draw(args); } catch (e) {
+        // Never let the model take the map (or the app) down: switch it off and fall back to the extruded one.
+        broken = true; console.warn("Glidepath: 3D aircraft switched off", e);
+        setTimeout(() => { try { onBroken?.(); } catch { /* ignore */ } }, 0);
+      }
+    },
+  };
+  function draw(args: unknown) {
       if (!state || !map || !renderer) return;
       const ground = (map.getTerrain() && map.queryTerrainElevation([state.lon, state.lat])) || 0;
       const t = (map as unknown as { transform: { getMatrixForModel(l: [number, number], a: number): ArrayLike<number> } }).transform;
@@ -133,11 +146,13 @@ export function createPlaneLayer(id = "ac3d-mesh"): { layer: CustomLayerInterfac
       camera.projectionMatrix = mp.multiply(mm);
       renderer.resetState();
       renderer.render(scene, camera);
-    },
-  };
+      renderer.resetState();
+  }
   return {
     layer,
     set(s) { state = s; map?.triggerRepaint(); },
+    get broken() { return broken; },
+    onBroken(fn: () => void) { onBroken = fn; },
   };
 }
 
