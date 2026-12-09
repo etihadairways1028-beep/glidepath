@@ -1,0 +1,11 @@
+error Failed to load resource: the server responded with a status of 404 ()
+
+--- after home: root children 3
+
+--- after cc3d: root children 4
+
+--- after map2d: root children 3
+
+--- after map3d: root children 3
+
+window errors:
