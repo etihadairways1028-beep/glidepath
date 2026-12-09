@@ -1,0 +1,61 @@
+/* Bridge for the inner pages (features, support, privacy, 404): their own markup and scripts,
+   dressed in the Glidepath design system (brand.css). Loaded after the older stylesheets. */
+@font-face { font-family: "Inter"; src: url(assets/fonts/inter-var.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+
+:root {
+  --ink: var(--gp-ink); --mist: var(--gp-ink-2); --faint: var(--gp-ink-3);
+  --blue: var(--gp-blue); --sky: var(--gp-blue-2);
+  --text: var(--gp-font); --display: var(--gp-font); --data: var(--gp-num);
+  --r-xl: 22px; --r-lg: 18px; --r-md: 14px;
+  --lift: var(--gp-shadow);
+}
+html, html:has(body.g4) { background: var(--gp-bg-0) !important; }
+body, body.g4 { font-family: var(--gp-font) !important; color: var(--gp-ink) !important; background: var(--gp-bg-0) !important; -webkit-font-smoothing: antialiased; }
+:root[data-theme="light"] body, :root[data-theme="light"] body.g4 { color: var(--gp-ink) !important; background: var(--gp-bg-0) !important; }
+
+/* the page background: deep navy with two soft pools of blue light (no photo, nothing moving) */
+html:has(body.g4)::before, body > .sky {
+  background:
+    radial-gradient(70% 45% at 80% -8%, rgba(47,140,255,.18), transparent 70%),
+    radial-gradient(55% 40% at 6% 100%, rgba(72,120,255,.12), transparent 70%),
+    linear-gradient(180deg, #050B18 0%, #061126 60%, #071733 100%) !important;
+  animation: none !important; transform: none !important; opacity: 1 !important; filter: none !important; }
+:root[data-theme="light"] :is(html:has(body.g4)::before, body > .sky) { background: linear-gradient(180deg, #F4F8FD, #EAF1FA) !important; }
+body > .sky > * { display: none !important; }
+
+h1, h2, h3, h4 { font-family: var(--gp-font) !important; letter-spacing: -.03em !important; }
+a { color: var(--gp-blue-2); }
+.kicker, .eyebrow { font: 650 11.5px var(--gp-font) !important; letter-spacing: .14em !important; text-transform: uppercase; color: var(--gp-blue-2) !important; }
+.data { font-family: var(--gp-num) !important; }
+
+/* panels: solid navy with a hairline edge instead of liquid glass */
+.glass, .glass.strong, .tile, .card { background: linear-gradient(180deg, var(--gp-panel-2), var(--gp-panel)) !important; border: 1px solid var(--gp-line) !important;
+  box-shadow: var(--gp-shadow) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; border-radius: var(--gp-r-lg) !important; color: var(--gp-ink); }
+.glass::before, .glass::after { display: none !important; }
+
+/* buttons */
+.btn { font-family: var(--gp-font) !important; border-radius: 12px !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; animation: none !important; }
+.btn.primary { background: linear-gradient(180deg, #4A9DFF, var(--gp-blue)) !important; color: #fff !important; border: 0 !important; box-shadow: 0 10px 26px -10px var(--gp-blue-glow), inset 0 1px 0 rgba(255,255,255,.25) !important; }
+.btn.glass, .btn.ghost, .btn:not(.primary) { background: var(--gp-raise) !important; color: var(--gp-ink) !important; border: 1px solid var(--gp-line-2) !important; box-shadow: none !important; }
+
+/* nav */
+.nav { background: color-mix(in srgb, var(--gp-bg-0) 88%, transparent) !important; border: 1px solid var(--gp-line) !important; box-shadow: none !important; -webkit-backdrop-filter: blur(14px) !important; backdrop-filter: blur(14px) !important; border-radius: 16px !important; }
+.nav .links a { color: var(--gp-ink-2) !important; }
+.nav .links a:hover { color: var(--gp-ink) !important; }
+.menu-sheet { background: var(--gp-panel) !important; border: 1px solid var(--gp-line-2) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* forms (support) */
+input, textarea, select { font-family: var(--gp-font) !important; background: var(--gp-bg-1) !important; color: var(--gp-ink) !important; border: 1px solid var(--gp-line-2) !important; border-radius: 11px !important; }
+input:focus, textarea:focus, select:focus { outline: none !important; border-color: var(--gp-blue) !important; box-shadow: 0 0 0 3px var(--gp-blue-soft) !important; }
+
+/* FAQ and details */
+details > summary { font-family: var(--gp-font) !important; }
+
+/* footer */
+.foot { border-top: 1px solid var(--gp-line) !important; background: var(--gp-bg-1) !important; color: var(--gp-ink-3) !important; }
+.foot a { color: var(--gp-ink-2) !important; }
+
+/* daylight: the older pages hard-code pale text for a dark sky; give it real ink */
+:root[data-theme="light"] :is(.glass, .tile, .card, main) :is(p, li, span:not(.btn):not(.chip), small, label, dd, dt, summary, td, th) { color: var(--gp-ink-2); }
+:root[data-theme="light"] :is(.glass, .tile, .card, main) :is(h1, h2, h3, h4, b, strong) { color: var(--gp-ink); }
+:root[data-theme="light"] .btn.primary, :root[data-theme="light"] .btn.primary * { color: #fff !important; }

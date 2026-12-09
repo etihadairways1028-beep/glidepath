@@ -17,7 +17,8 @@
   <link rel="stylesheet" href="v2.css">
   <link rel="stylesheet" href="site2.css">
   <link rel="stylesheet" href="site4.css">
-  <link rel="stylesheet" href="irl.css">
+  <link rel="stylesheet" href="brand.css">
+  <link rel="stylesheet" href="site5-legacy.css">
   <style>
     .legal { max-width: 760px; margin: 0 auto; padding: 130px 24px 80px; color: rgba(225,232,248,.82); font-size: 16.5px; line-height: 1.7; }
     .legal h1 { font-size: clamp(36px, 5vw, 52px); letter-spacing: -.035em; line-height: 1.05; color: #fff; margin: 0 0 10px; }
@@ -28,7 +29,7 @@
     .legal a { color: #7DB8FF; }
     .legal .box { padding: 18px 20px; border-radius: 18px; background: rgba(255,255,255,.05); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.14); margin: 18px 0; }
   </style>
-  <script>(function(){try{var t=localStorage.getItem("gp-theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme="dark";}})();</script>
+  <script>(function(){try{var t=localStorage.getItem("gp-theme");if(t!=="light"&&t!=="dark")t="dark";document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme="dark";}})();</script>
   <script defer src="theme.js"></script>
 </head>
 <body class="g4 sub4 narrow">
@@ -96,10 +97,6 @@
     // Same repo link as the main page.
     fetch("config.js").then(function (r) { return r.text(); }).then(function (t) { var m = /repo:\s*"([^"]+)"/.exec(t); if (m) document.querySelectorAll("[data-repo-link]").forEach(function (a) { a.href = "https://github.com/" + m[1]; }); }).catch(function () {});
   </script>
-  <script src="liquid.js" defer></script>
-  <script src="press.js" defer></script>
   <script src="hoverpop.js" defer></script>
-  <script src="hover.js" defer></script>
-  <script src="cursor.js" defer></script>
 </body>
 </html>
