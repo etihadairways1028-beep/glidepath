@@ -5,7 +5,7 @@ const SITE = process.env.SITE || "https://glidepath-ad9.pages.dev";
 const out = "/tmp/pp/shots"; mkdirSync(out, { recursive: true });
 const sleep = (t) => new Promise((r) => setTimeout(r, t));
 const b = await puppeteer.launch({ executablePath: process.env.CHROME, headless: "new", args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
-const close = (pg) => pg.evaluate(() => { document.querySelectorAll("dialog[open]").forEach((d) => d.close()); document.querySelectorAll(".wn-sheet, .wn-back, .wn").forEach((e) => e.remove()); });
+const close = (pg) => pg.evaluate(() => { document.querySelectorAll("dialog[open]").forEach((d) => d.close()); document.querySelectorAll(".wn-sheet, .wn-back, .wn, .gs-stack").forEach((e) => e.remove()); });
 const shot = async (pg, name, q = 86) => { await close(pg); await sleep(400); await pg.screenshot({ path: `${out}/${name}.jpg`, type: "jpeg", quality: q }); console.log("shot", name); };
 async function run(name, vp, ua, steps) {
   const pg = await b.newPage(); await pg.setViewport(vp);
@@ -24,7 +24,7 @@ async function run(name, vp, ua, steps) {
 const PHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
 await run("desk", { width: 1600, height: 1000, deviceScaleFactor: 2 }, null, [
   ["#/home", "home"], ["#/home", "home3d", "document.querySelector('.cc-map .gp-seg button')?.click()"],
-  ["#/map", "map"], ["#/flight", "flight"], ["#/copilot", "copilot"], ["#/checklists", "checklists"], ["#/weather", "weather"]]);
+  ["#/map", "map"], ["#/map", "map3d", "document.querySelector('.map3d')?.click()"], ["#/flight", "flight"], ["#/copilot", "copilot"], ["#/checklists", "checklists"], ["#/weather", "weather"], ["#/logbook", "logbook"], ["#/remote", "remote"]]);
 await run("ipad", { width: 1366, height: 1024, deviceScaleFactor: 2 }, null, [["#/home", "home"], ["#/map", "map"]]);
 await run("phone", { width: 390, height: 844, deviceScaleFactor: 3, isMobile: true, hasTouch: true }, PHONE, [["#/home", "home"], ["#/map", "map"], ["#/flight", "flight"]]);
 await b.close();
