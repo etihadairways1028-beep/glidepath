@@ -20,7 +20,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22.23.5, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - run: sudo apt-get update -q && sudo apt-get install -y -q nsis && pip install --break-system-packages pefile
+      - run: sudo apt-get update -q && sudo apt-get install -y -q nsis && sudo pip install --break-system-packages pefile
       - run: bash apps/bridge/scripts/build-windows.sh
       - uses: actions/upload-artifact@v4
         with: { name: bridge, path: apps/bridge/release }
