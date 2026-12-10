@@ -47,6 +47,7 @@ import { cloudBases } from "./data/cloud";
 import { GlideslopeBanners, useFlightMessages, useApproachCoach } from "./components/Glideslope";
 import { Account, ForgotPassword, ResetPassword } from "./screens/Account";
 import { DemoGuide, FirstRun, needsFirstRun, Tour } from "./screens/FirstRun";
+import { SignInGate } from "./screens/SignInGate";
 import { FoBanner, joinSeatFromHash } from "./components/SecondSeat";
 import { useCallouts } from "./data/copilot";
 import { Home } from "./screens/Home";
@@ -384,7 +385,12 @@ export function App() {
   }
 
   if (screen === "overlay") return <Overlay layout={rest[0]} />;
-  if (!welcomed) return (<><Sky /><FirstRun onDone={() => setWelcomed(true)} /></>);
+  // Glidepath needs an account (it's how this device finds your PC). Not for the demo, a First Officer's
+  // invite, the website's preview, or the password reset pages.
+  const exempt = screen === "forgot" || screen === "reset" || location.hash.startsWith("#/fo") || window.self !== window.top || new URLSearchParams(location.search).get("demo") === "1";
+  if (!exempt && mode !== "demo" && cloud.status === "ready" && !cloud.active) return (<><Sky /><SignInGate /></>);
+  if (!exempt && mode !== "demo" && cloud.status === "loading") return <Sky />;
+  if (!welcomed && mode !== "demo") return (<><Sky /><FirstRun onDone={() => setWelcomed(true)} /></>);
   // Run setup again (Settings), or "Set up Glidepath" from the demo's checklist.
   if (screen === "setup") return (<><Sky /><FirstRun startIn="setup" onDone={() => { const demo = !!activeDemo(); stopDemo(); location.hash = "#/home"; if (demo) location.reload(); }} /></>);
 

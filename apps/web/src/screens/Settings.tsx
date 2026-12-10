@@ -15,30 +15,7 @@ import { loadLatestPlan as loadPlan } from "../data/plan";
 import { fmt, zulu } from "../data/derive";
 import { settingsStore, store, useApp, useSettings } from "../data/store";
 import { secureBaseFromAddress } from "../data/pair";
-
-/** Running on the sim PC itself: show the iPad code here, so the Bridge page is never needed. */
-function OnThisPc() {
-  const [code, setCode] = useState<string | null>(null);
-  const onPc = location.protocol === "http:" && location.pathname.startsWith("/app") && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-  useEffect(() => {
-    if (!onPc) return;
-    let off = false;
-    const get = () => fetch("/api/local-token", { cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((j: { code?: string } | null) => { if (!off && j?.code) setCode(j.code); }).catch(() => undefined);
-    void get(); const t = window.setInterval(get, 30_000);
-    return () => { off = true; clearInterval(t); };
-  }, [onPc]);
-  if (!onPc || !code) return null;
-  return (
-    <section className="glass pc-code">
-      <div>
-        <p className="lp-h" style={{ marginTop: 0 }}>Connect your iPad or phone</p>
-        <p className="muted" style={{ margin: 0, fontSize: 13.5 }}>On the same Wi-Fi, open <b className="data">glidepath-ad9.pages.dev/app</b>, tap <b>Connect to my PC</b> and type this code. Or sign in with the same Glidepath account on both.</p>
-      </div>
-      <b className="data pc-code-n" aria-label={`Pairing code ${code.split("").join(" ")}`}>{code.slice(0, 3)} {code.slice(3)}</b>
-      <a className="btn small" href="/">Bridge details</a>
-    </section>
-  );
-}
+import { FindYourPc } from "../components/PcLink";
 
 export function SettingsScreen() {
   const s = useSettings();
@@ -67,7 +44,6 @@ export function SettingsScreen() {
   return (
     <div className="stack">
       <h1 className="title">Settings</h1>
-      <OnThisPc />
       <nav className="more-grid" aria-label="More screens">
         {([
           ["performance", "Performance", Icon.perf], ["approach", "Landing helper", Icon.approach], ["charts", "Charts", Icon.chart], ["copilot", "Copilot", Icon.headset], ["briefing", "Briefing", Icon.briefing], ["checklists", "Checklists", Icon.checklist],
@@ -80,15 +56,9 @@ export function SettingsScreen() {
       </nav>
       <div className="grid cols-2" style={{ alignItems: "start" }}>
         <div className="stack">
-          <Section title="Bridge connection" right={<ConnPill />}>
+          <Section title="Your PC" right={<ConnPill />}>
             <div className="stack" style={{ gap: 12 }}>
-              <div className="field"><label htmlFor="b-url">Bridge address</label><input id="b-url" className="input data" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="http://192.168.1.20:4810" /></div>
-              <div className="field"><label htmlFor="b-tok">Pairing key</label><input id="b-tok" className="input data" value={token} onChange={(e) => setToken(e.target.value)} placeholder="From the Bridge page on your PC" autoComplete="off" /></div>
-              {nonLocal && <Notice>Easiest: use the 6-digit code on the Home screen, or sign in with the same account as your PC. Both keep you on this website version, which opens even when the Bridge is closed. Connect here also works: Glidepath will use your PC's secure address.</Notice>}
-              <div className="row wrap">
-                <button className="btn primary" onClick={connect} disabled={!token.trim()}>Connect</button>
-                {mode === "bridge" && <button className="btn" onClick={disconnect}>Disconnect</button>}
-              </div>
+              <FindYourPc compact showDemo={false} />
               {status && mode === "bridge" && (
                 <div>
                   <Kv k="Bridge" v={`${status.hostname}, version ${status.bridgeVersion}`} />
@@ -98,7 +68,16 @@ export function SettingsScreen() {
                   <Kv k="Devices connected" v={String(status.clients)} />
                 </div>
               )}
-              <p className="faint" style={{ fontSize: 12.5, margin: 0 }}>The easiest way: on your sim PC, open <span className="data">localhost:4810</span> and tap the link it shows. That fills these in for you.</p>
+              {mode === "bridge" && <div className="row wrap"><button className="btn" onClick={disconnect}>Disconnect</button></div>}
+              <details className="adv">
+                <summary className="faint" style={{ fontSize: 13, cursor: "pointer" }}>Advanced: connect by address (troubleshooting)</summary>
+                <div className="stack" style={{ gap: 12, marginTop: 12 }}>
+                  <div className="field"><label htmlFor="b-url">Bridge address</label><input id="b-url" className="input data" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="http://192.168.1.20:4810" /></div>
+                  <div className="field"><label htmlFor="b-tok">Pairing key</label><input id="b-tok" className="input data" value={token} onChange={(e) => setToken(e.target.value)} placeholder="From Diagnostics in the Bridge window" autoComplete="off" /></div>
+                  <div className="row wrap"><button className="btn" onClick={connect} disabled={!token.trim()}>Connect</button></div>
+                  <p className="faint" style={{ fontSize: 12.5, margin: 0 }}>You shouldn't need this: signing in with the same account on your PC and here connects by itself.</p>
+                </div>
+              </details>
             </div>
           </Section>
 
@@ -197,7 +176,7 @@ export function SettingsScreen() {
           <DiscordStatus />
           <Section title="On your Home Screen">
             <ol style={{ margin: 0, paddingLeft: 18, color: "var(--mist)", lineHeight: 1.7 }}>
-              <li>In Safari on your iPad or iPhone, go to <b style={{ color: "var(--ink)" }}>glidepath-ad9.pages.dev/app</b> and sign in with the same Glidepath account as the Bridge page on your PC. No account? On the same Wi-Fi, type the 6-digit code instead.</li>
+              <li>In Safari on your iPad or iPhone, go to <b style={{ color: "var(--ink)" }}>glidepath-ad9.pages.dev/app</b> and sign in with the same Glidepath account as Glidepath Bridge on your PC.</li>
               <li>Tap Share, then <b style={{ color: "var(--ink)" }}>Add to Home Screen</b>. On Android, use Chrome's menu, then <b style={{ color: "var(--ink)" }}>Install app</b>.</li>
               <li>Open it from the icon. It launches full screen, straight to your flight.</li>
             </ol>

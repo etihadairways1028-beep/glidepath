@@ -17,7 +17,7 @@
  * nobody is talking; "ping" is answered without waking it.
  */
 
-interface Att { role: "bridge" | "app"; cid?: string; name?: string | null }
+interface Att { role: "bridge" | "app"; cid?: string; name?: string | null; /** Hashed network tag (never the address). */ net?: string }
 
 const att = (ws: WebSocket): Att => (ws.deserializeAttachment() as Att | null) ?? { role: "app" };
 const OPEN = 1;
@@ -35,7 +35,8 @@ export class Relay {
     const role = req.headers.get("x-gp-role");
     if (role === "status") {
       const b = this.bridges()[0];
-      return Response.json({ online: !!b, name: b ? att(b).name ?? null : null });
+      const mine = req.headers.get("x-gp-net") ?? "", theirs = b ? att(b).net ?? "" : "";
+      return Response.json({ online: !!b, name: b ? att(b).name ?? null : null, sameNetwork: !!mine && mine === theirs });
     }
     if ((req.headers.get("Upgrade") ?? "").toLowerCase() !== "websocket") return new Response("Expected a WebSocket", { status: 426 });
     const pair = new WebSocketPair();
@@ -45,7 +46,7 @@ export class Relay {
       // One PC per account at a time: a new sign-in replaces the old connection.
       for (const old of this.bridges()) { try { old.close(4000, "Another PC connected to this account"); } catch { /* already gone */ } }
       this.ctx.acceptWebSocket(server, ["bridge"]);
-      server.serializeAttachment({ role: "bridge", name: (req.headers.get("x-gp-name") ?? "").slice(0, 80) || null } satisfies Att);
+      server.serializeAttachment({ role: "bridge", name: (req.headers.get("x-gp-name") ?? "").slice(0, 80) || null, net: (req.headers.get("x-gp-net") ?? "").slice(0, 32) || undefined } satisfies Att);
       for (const a of this.ctx.getWebSockets("app")) {
         server.send(`${att(a).cid}\n{"$":"open"}`);
         try { a.send('{"$":"bridge","online":true}'); } catch { /* closing */ }

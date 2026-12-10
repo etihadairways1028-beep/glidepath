@@ -1,4 +1,5 @@
 /** Account: sign in (several accounts per device), monthly brief, saved PCs, flight sync. */
+import { FindYourPc } from "../components/PcLink";
 import { useEffect, useState, type ReactElement } from "react";
 import { Icon, Notice, Section } from "../components/ui";
 import { Avatar, PfpPicker } from "../components/Avatar";
@@ -53,7 +54,7 @@ export function Account() {
           {active && <MonthlyBrief monthly={c.profile?.monthly_email ?? true} email={active.email} />}
           {active && <EmailSettings />}
           {active && <FeedbackInbox key={`fb-${active.slot}`} />}
-          {active && <SavedPcs key={active.slot} />}
+          {active && <Section title="Your PC"><FindYourPc compact showDemo={false} /></Section>}
           {active && <DeleteAccount email={active.email} />}
         </div>
       )}
@@ -176,52 +177,6 @@ function MonthlyBrief({ monthly, email }: { monthly: boolean; email: string }) {
       </div>
       {note && <p className="faint" style={{ fontSize: 13, margin: "10px 0 0" }}>{note}</p>}
     </Section>
-  );
-}
-
-function SavedPcs() {
-  const [list, setList] = useState<SavedBridge[] | null>(null);
-  useEffect(() => { void savedBridges().then(setList); }, []);
-  return (
-    <Section title="Your PCs">
-      {list === null ? <div className="skeleton" style={{ height: 60 }} /> : list.length === 0 ? (
-        <p className="muted" style={{ margin: 0, fontSize: 14 }}>Connect to your PC once (type the code from the Bridge window) while signed in, and it's saved here. After that, any device signed in to this account finds it on your Wi-Fi.</p>
-      ) : (
-        <div className="cg-rows" style={{ marginTop: 0 }}>
-          {list.map((b) => (
-            <div key={b.bridge_id}>
-              <span><b style={{ color: "var(--ink)" }}>{b.name ?? "Bridge"}</b><br /><small className="data">{b.addresses.join(", ") || "no address yet"}, port {b.port}</small></span>
-              <span className="row" style={{ gap: 6 }}>
-                {b.addresses[0] && <a className="btn small" href={`http://${b.addresses[0]}:${b.port}/app/#token=${encodeURIComponent(b.token)}`}>Open</a>}
-                <button className="btn small ghost" onClick={() => void forgetBridge(b.bridge_id).then(() => savedBridges().then(setList))}>Forget</button>
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
-    </Section>
-  );
-}
-
-/** On Home before connecting: the account's PCs, one tap to open the app on your Wi-Fi. */
-export function YourPcs() {
-  const c = useCloud();
-  const [list, setList] = useState<SavedBridge[]>([]);
-  useEffect(() => { if (c.status === "ready" && c.active) void savedBridges().then(setList); else setList([]); }, [c.status, c.active]);
-  if (!list.length) return null;
-  return (
-    <section className="glass pad">
-      <div className="h2" style={{ margin: 0 }}>Your PCs</div>
-      <p className="muted" style={{ margin: "6px 0 12px", fontSize: 14 }}>Start the Bridge on your PC, then open it here. On iPad, add that page to your Home Screen once.</p>
-      <div className="cg-rows" style={{ marginTop: 0 }}>
-        {list.map((b) => (
-          <div key={b.bridge_id}>
-            <span><b style={{ color: "var(--ink)" }}>{b.name ?? "Bridge"}</b><br /><small className="data">{b.addresses[0] ?? "address unknown"}</small></span>
-            {b.addresses[0] && <a className="btn small primary" href={`http://${b.addresses[0]}:${b.port}/app/#token=${encodeURIComponent(b.token)}`}>Open</a>}
-          </div>
-        ))}
-      </div>
-    </section>
   );
 }
 

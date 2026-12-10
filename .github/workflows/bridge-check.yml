@@ -1,0 +1,49 @@
+# Builds the Windows Bridge and runs it on a real Windows machine: the Bridge window, its
+# network step (Windows Firewall, Wi-Fi/adapters, devices nearby), Start with Windows, and
+# that nobody off the PC can reach the window. Screenshots and results go to the bridge-check branch.
+name: Check the Bridge on Windows
+on:
+  push:
+    branches: [main]
+    paths: [".github/bridge-check.txt"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: sudo apt-get update -q && sudo apt-get install -y -q nsis && pip install --break-system-packages pefile
+      - run: bash apps/bridge/scripts/build-windows.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: bridge, path: apps/bridge/release }
+  windows:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: bridge, path: release }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - shell: bash
+        run: |
+          cd release && unzip -q GlidepathBridge-windows-x64.zip && ls "Glidepath Bridge"
+          mkdir -p /c/pp && cd /c/pp && npm init -y >/dev/null && npm i puppeteer-core@23 >/dev/null
+      - shell: bash
+        run: cp .github/scripts/bridge-check.mjs /c/pp/ && node /c/pp/bridge-check.mjs
+        env: { EXE: "${{ github.workspace }}\\release\\Glidepath Bridge\\GlidepathBridge.exe", OUT: "${{ github.workspace }}\\bridge-check" }
+      - if: always()
+        shell: bash
+        run: |
+          cd bridge-check || exit 0
+          git init -q -b bridge-check && git add -A
+          git -c user.name="glidepath-bot" -c user.email="bot@users.noreply.github.com" commit -qm "Bridge check ${{ github.sha }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" bridge-check

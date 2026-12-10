@@ -8,7 +8,7 @@ import { ThisWeek } from "../components/Missions";
 import { RouteOverview, RouteProfile, SimbriefImport } from "../components/RouteOverview";
 import { MapView } from "../components/MapView";
 import { CommandCentre } from "../components/CommandCentre";
-import { YourPcs } from "./Account";
+import { FindYourPc } from "../components/PcLink";
 import { InstallCard } from "../components/InstallCard";
 import { CockpitReady } from "../components/CockpitReady";
 import { relayStatus, useCloud, type RelayStatus } from "../data/cloud";
@@ -37,8 +37,7 @@ export function Home() {
       {/* Desktop and iPad: the whole flight on one screen (hidden on phones, where the cards below do the job). */}
       <CommandCentre />
       <FlightHeading />
-      {mode === "none" && <YourPcs />}
-      {mode === "none" && <Onboarding />}
+      {mode === "none" && <FindYourPc />}
       <CockpitReady />
       {mode === "bridge" && conn !== "live" && msg && <Notice>{msg} <a href="#/settings">Connection settings</a></Notice>}
       {mode !== "none" && flight?.status === "completed" && <DebriefTeaser />}
@@ -226,104 +225,8 @@ function FlightHeading() {
   );
 }
 
-export function Onboarding({ inSetup = false }: { inSetup?: boolean } = {}) {
-  const cloud = useCloud();
-  const signedIn = cloud.status === "ready" && !!cloud.active;
-  const email = cloud.accounts.find((a) => a.slot === cloud.active)?.email ?? null;
-  const [pc, setPc] = useState<RelayStatus | null>(null);
-  // Signed in: watch for the PC signing in too, and connect the moment it does.
-  useEffect(() => {
-    if (!signedIn) { setPc(null); return; }
-    let stop = false;
-    const look = () => void relayStatus().then((st) => {
-      if (stop) return;
-      setPc(st);
-      if (st?.linked && !activeBridge()) void tryRelay();
-    });
-    look();
-    const t = window.setInterval(look, 5000);
-    return () => { stop = true; window.clearInterval(t); };
-  }, [signedIn, cloud.active]);
-  return (
-    <section className="glass strong onboard">
-      <div className="ob-main">
-        <div className="ob-diagram" aria-hidden="true">
-          <span className="obd-node"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="4" width="20" height="13" rx="2" /><path d="M8 21h8M12 17v4" /></svg><small>Your PC</small></span>
-          <span className="obd-line"><i /></span>
-          <span className="obd-node obd-acct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9.5" /><path d="M2.5 12h19M12 2.5c2.6 2.8 3.9 6 3.9 9.5s-1.3 6.7-3.9 9.5c-2.6-2.8-3.9-6-3.9-9.5s1.3-6.7 3.9-9.5z" /></svg><small>Your account</small></span>
-          <span className="obd-line"><i /></span>
-          <span className="obd-node"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="2" width="14" height="20" rx="3" /><path d="M11 18h2" /></svg><small>This device</small></span>
-        </div>
-        <span className="ob-tag">Easiest · any Wi-Fi or mobile data</span>
-        <h2 className="onboard-h">Connect with your account</h2>
-        <ol className="ob-steps">
-          <li className={signedIn ? "done" : ""}>
-            {signedIn
-              ? <span>Signed in here as <b>{email}</b>.</span>
-              : <span><a className="btn primary" href="#/account">Sign in or create a free account</a></span>}
-          </li>
-          <li className={pc?.linked ? "done" : ""}>
-            <span>On your PC, open <b>Glidepath Bridge</b>. Its page opens by itself (or go to <b>localhost:4810</b>). Sign in there with the <b>same account</b>.</span>
-          </li>
-          <li className={pc?.online ? "done" : ""}><span>That's it. This device connects by itself, wherever you are.</span></li>
-        </ol>
-        {signedIn && pc && (
-          <p className="ob-state">
-            {pc.online ? <><span className="dot live" />Your PC{pc.name ? ` (${pc.name})` : ""} is online. Connecting…</>
-              : pc.linked ? <><span className="dot warn" />Your PC is signed in but not online. Open Glidepath Bridge on it.</>
-              : <><span className="dot" />Waiting for your PC to sign in…</>}
-          </p>
-        )}
-        {!inSetup && (
-          <div className="row wrap" style={{ marginTop: 16 }}>
-            <button className="btn" onClick={() => startDemo()}>Watch a demo flight</button>
-          </div>
-        )}
-      </div>
-      <div className="ob-alt">
-        <h3 className="ob-alt-h">Or use the code (same Wi-Fi)</h3>
-        <PairWithCode stay={inSetup} />
-      </div>
-    </section>
-  );
-}
-
-function PairWithCode({ stay = false }: { stay?: boolean }) {
-  const [code, setCode] = useState("");
-  const [addr, setAddr] = useState("");
-  const [showAddr, setShowAddr] = useState(false);
-  const [msg, setMsg] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const go = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setBusy(true); setMsg(null);
-    try {
-      await pairWithCode(code, showAddr ? addr : undefined);
-      connectFromSettings();
-      if (!stay) location.hash = "#/home";
-      else setMsg("Connected. This device remembers your PC and connects by itself whenever the Bridge is running.");
-    } catch (err) {
-      setMsg((err as Error).message);
-      if (/address below/.test((err as Error).message)) setShowAddr(true);
-    }
-    setBusy(false);
-  };
-  return (
-    <form className="pair-form" onSubmit={go}>
-      <p className="muted" style={{ margin: "10px 0 12px" }}>Type the 6-digit code from your PC. It's in Glidepath on the PC (Settings), and in Glidepath code.txt on its Desktop.</p>
-      <div className="row wrap">
-        <input className="pair-code" inputMode="numeric" autoComplete="one-time-code" maxLength={7} placeholder="000 000" aria-label="Code from your PC" value={code} onChange={(e) => setCode(e.target.value.replace(/[^\d ]/g, ""))} />
-        <button className="btn primary" disabled={busy || code.replace(/\D/g, "").length !== 6}>{busy ? "Connecting…" : "Connect"}</button>
-      </div>
-      {showAddr ? (
-        <input className="pair-addr-in" inputMode="decimal" placeholder="PC address, e.g. 192.168.1.20" aria-label="PC address" value={addr} onChange={(e) => setAddr(e.target.value)} />
-      ) : (
-        <button type="button" className="linkish" onClick={() => setShowAddr(true)}>Type my PC's address instead</button>
-      )}
-      {msg && <p className="pair-msg">{msg}</p>}
-    </form>
-  );
-}
+/** Kept for older imports: the connect card is now FindYourPc (no codes). */
+export function Onboarding(_: { inSetup?: boolean } = {}) { return <FindYourPc />; }
 
 /** Your flight in 3D, under the big number: the chase view, your aircraft in 3D, real buildings. Tap for the full map. */
 function HomeScene() {

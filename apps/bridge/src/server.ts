@@ -32,6 +32,8 @@ import {
   type BridgeStatus, type FlightPhase, type ServerMessage, type TelemetryFrame,
 } from "@glidepath/protocol";
 import { PrefsStore, type Prefs } from "./prefs.js";
+import { bridgePage } from "./bridgeapp.js";
+import { netInfo, openFirewall, setStartWithWindows, startsWithWindows } from "./netinfo.js";
 import { saveIdentity, type BridgeConfig, type BridgeIdentity } from "./config.js";
 import type { DiscordConfig, DiscordPresence } from "./discord.js";
 import type { Logger } from "./log.js";
@@ -53,6 +55,8 @@ import type { ChartService } from "./charts.js";
 /** Websites allowed to call this Bridge from a browser (the hosted Glidepath app). */
 const ALLOWED_ORIGINS = [/^coui:\/\//, /^https:\/\/etihadairways1028-beep\.github\.io$/, /^https:\/\/([a-z0-9-]+\.)?glidepath-ad9\.pages\.dev$/, /^http:\/\/localhost(:\d+)?$/, /^http:\/\/127\.0\.0\.1(:\d+)?$/];
 
+const HOSTED_APP = "https://glidepath-ad9.pages.dev/app/";
+
 interface Client {
   ws: WebSocket;
   name: string;
@@ -64,6 +68,8 @@ interface Client {
   id: string;
   /** "fo": joined with the captain's Second seat invite (limited controls). */
   role: "captain" | "fo";
+  /** Glidepath open on this PC itself (not an iPad or phone). */
+  atPc: boolean;
 }
 
 /**
@@ -150,6 +156,17 @@ export class LanServer {
   }
   /** Discord status (set by index.ts). */
   discord: DiscordPresence | null = null;
+  /** The Bridge window's buttons: open the full app on this PC, and quit. Set by index.ts. */
+  onOpenApp: (() => void) | null = null;
+  onQuit: (() => void) | null = null;
+  private uiFile(): string { return join(this.cfg.dataDir, "bridge-ui.json"); }
+  uiPrefs(): { setupDone: boolean; openAppOnStart: boolean } {
+    try { const j = JSON.parse(readFileSync(this.uiFile(), "utf8")) as { setupDone?: unknown; openAppOnStart?: unknown }; return { setupDone: j.setupDone === true, openAppOnStart: j.openAppOnStart === true }; }
+    catch { return { setupDone: false, openAppOnStart: false }; }
+  }
+  private setUiPrefs(p: Partial<{ setupDone: boolean; openAppOnStart: boolean }>): void {
+    try { writeFileSync(this.uiFile(), JSON.stringify({ ...this.uiPrefs(), ...p })); } catch { /* read-only data folder */ }
+  }
   /** Secure (https) address for this PC, when the secure link is running. */
   secureUrl: string | null = null;
   /** Secure ports for add-on pages, by add-on id. */
@@ -166,7 +183,7 @@ export class LanServer {
         socket.destroy();
         return;
       }
-      this.wss.handleUpgrade(req, socket, head, (ws) => this.onConnection(ws, url.searchParams.get("client") ?? "unknown", role));
+      this.wss.handleUpgrade(req, socket, head, (ws) => this.onConnection(ws, url.searchParams.get("client") ?? "unknown", role, isLocal(req) && !req.headers[RELAY_HEADER]));
   };
 
   async start(): Promise<void> {
@@ -223,6 +240,10 @@ export class LanServer {
   get clientCount(): number {
     return this.clients.size;
   }
+  /** iPads, phones and laptops connected now (on the Wi-Fi or through the account), not this PC's own window. */
+  get deviceCount(): number {
+    let n = 0; for (const c of this.clients) if (!c.atPc) n++; return n;
+  }
 
   broadcastStatus(): void {
     this.broadcast({ type: "status", status: this.getStatus() });
@@ -241,8 +262,8 @@ export class LanServer {
 
   /* ---------------- WebSocket ---------------- */
 
-  private onConnection(ws: WebSocket, name: string, role: "captain" | "fo" = "captain"): void {
-    const client: Client = { ws, name: name.slice(0, 64), lastFrameSent: 0, queued: null, msgCount: 0, id: randomInt(1e9, 9e9).toString(36), role };
+  private onConnection(ws: WebSocket, name: string, role: "captain" | "fo" = "captain", atPc = false): void {
+    const client: Client = { ws, name: name.slice(0, 64), lastFrameSent: 0, queued: null, msgCount: 0, id: randomInt(1e9, 9e9).toString(36), role, atPc };
     if (role === "fo") this.log.info("First Officer joined (Second seat)");
     this.clients.add(client);
     this.log.info(`Client connected: ${client.name} (${this.clients.size} total)`);
@@ -519,17 +540,68 @@ export class LanServer {
     });
   }
 
+  /** The Bridge window's own calls (setup and home). Only reached from this PC. */
+  private async bridgeApi(req: IncomingMessage, res: ServerResponse, p: string): Promise<void> {
+    if (p === "/api/bridge/state" && req.method === "GET") {
+      const st = this.getStatus();
+      this.prefs ??= new PrefsStore(this.cfg.dataDir);
+      const ac = st.aircraft as { title?: string | null; name?: string | null } | null;
+      return json(res, 200, {
+        ...this.uiPrefs(),
+        startWithWindows: await startsWithWindows(),
+        simbriefUser: this.prefs.get().simbriefUser,
+        cloud: this.cloud?.status() ?? { signedIn: false, email: null, name: null, online: false, error: "Not available in this Bridge.", devices: 0 },
+        sim: { state: st.simState, name: st.simulator?.name ?? null, aircraft: ac?.title ?? ac?.name ?? null, flying: !!st.activeFlightId },
+        devices: this.deviceCount,
+      });
+    }
+    if (p === "/api/bridge/network" && req.method === "GET") return json(res, 200, await netInfo());
+    if (p === "/api/bridge/network/allow" && req.method === "POST") return json(res, 200, await openFirewall(this.cfg.dataDir, this.cfg.port));
+    if (p === "/api/bridge/signup" && req.method === "POST") {
+      if (!this.cloud) return json(res, 503, { error: "Accounts aren't available in this Bridge." });
+      const b = (await readBody(req, 2_000)) as { name?: string; email?: string; password?: string };
+      return json(res, 200, await this.cloud.signUp(String(b?.name ?? ""), String(b?.email ?? ""), String(b?.password ?? "")));
+    }
+    if (p === "/api/bridge/options" && req.method === "POST") {
+      const b = (await readBody(req, 2_000)) as { setupDone?: unknown; openAppOnStart?: unknown; startWithWindows?: unknown; simbriefUser?: unknown };
+      const patch: Partial<{ setupDone: boolean; openAppOnStart: boolean }> = {};
+      if (typeof b?.setupDone === "boolean") patch.setupDone = b.setupDone;
+      if (typeof b?.openAppOnStart === "boolean") patch.openAppOnStart = b.openAppOnStart;
+      if (Object.keys(patch).length) this.setUiPrefs(patch);
+      if (typeof b?.simbriefUser === "string") {
+        this.prefs ??= new PrefsStore(this.cfg.dataDir);
+        const err = this.prefs.set({ simbriefUser: b.simbriefUser });
+        if (err) return json(res, 400, { error: err });
+      }
+      const boot = typeof b?.startWithWindows === "boolean" ? await setStartWithWindows(b.startWithWindows) : await startsWithWindows();
+      return json(res, 200, { ...this.uiPrefs(), startWithWindows: boot });
+    }
+    if (p === "/api/bridge/open-app" && req.method === "POST") { this.onOpenApp?.(); return json(res, 200, { ok: !!this.onOpenApp }); }
+    if (p === "/api/bridge/quit" && req.method === "POST") { json(res, 200, { ok: true }); setTimeout(() => this.onQuit?.(), 300); return; }
+    return json(res, 404, { error: "Not found" });
+  }
+
   private async handle(req: IncomingMessage, res: ServerResponse, url: URL, local: boolean, authed: boolean, atThisPc = false): Promise<void> {
     const p = url.pathname;
     if (p === "/api/pair/new" && req.method === "POST") {
       if (!local) return json(res, 403, { error: "Only on the PC itself." });
       return json(res, 200, { code: this.newPairCode() });
     }
-    const POSTS = ["/api/copilot/say", "/api/copilot/voice", "/api/copilot/ptt", "/api/copilot/learn", "/api/command", "/api/seat/invite", "/api/seat/end", "/api/prefs", "/api/plan", "/api/plan/pln", "/api/ai/config", "/api/ai/chat", "/api/pair", "/api/discord", "/api/cloud/login", "/api/cloud/logout", "/api/update/check", "/api/update/install", "/api/flight/complete", "/api/flight/unload"];
+    const POSTS = ["/api/copilot/say", "/api/copilot/voice", "/api/copilot/ptt", "/api/copilot/learn", "/api/command", "/api/seat/invite", "/api/seat/end", "/api/prefs", "/api/plan", "/api/plan/pln", "/api/ai/config", "/api/ai/chat", "/api/pair", "/api/discord", "/api/cloud/login", "/api/cloud/logout", "/api/update/check", "/api/update/install", "/api/flight/complete", "/api/flight/unload", "/api/bridge/signup", "/api/bridge/network/allow", "/api/bridge/options", "/api/bridge/open-app", "/api/bridge/quit"];
     const DELETABLE = /^\/api\/flights\/[0-9a-f-]{36}$/.test(p);
     if (req.method !== "GET" && !(req.method === "POST" && POSTS.includes(p)) && !(req.method === "DELETE" && DELETABLE)) return text(res, 405, "Method not allowed");
-    if (p === "/") {
-      if (!local) return html(res, pairPage());
+    // The Bridge window (setup and home): only for someone at this PC. Anyone else goes to the app, where they sign in.
+    if (p === "/" || p === "/bridge") {
+      if (!atThisPc) { res.writeHead(302, { Location: HOSTED_APP }); res.end(); return; }
+      if (p === "/") { res.writeHead(302, { Location: "/bridge" }); res.end(); return; }
+      return html(res, bridgePage());
+    }
+    if (p.startsWith("/api/bridge/")) {
+      if (!atThisPc) return json(res, 403, { error: "Only on the PC itself." });
+      try { return await this.bridgeApi(req, res, p); } catch (e) { return json(res, 400, { error: (e as Error).message }); }
+    }
+    if (p === "/status") {
+      if (!local) { res.writeHead(302, { Location: HOSTED_APP }); res.end(); return; }
       return html(res, statusPage({ update: this.updater?.status() ?? null, cloud: this.cloud?.status() ?? null, local, pairCode: this.pairCode, status: this.getStatus(), token: local ? this.identity.pairingToken : null, addresses: lanAddresses(), port: this.cfg.port, hosted: local ? this.hostedApp(this.identity.pairingToken) : null, logs: local ? this.log.recent().slice(-60) : [], live: this.lastFrame ? { altFt: this.lastFrame.position.altMslFt, gsKt: this.lastFrame.speed.gsKt, hdg: this.lastFrame.attitude.headingMagDeg ?? this.lastFrame.attitude.headingTrueDeg, vsFpm: this.lastFrame.speed.vsFpm, onGround: this.lastFrame.position.onGround } : null }));
     }
     // The app opened on this PC (typed address, bookmark, desktop shortcut) pairs itself: no code needed.

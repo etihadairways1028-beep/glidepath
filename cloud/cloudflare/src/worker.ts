@@ -148,11 +148,19 @@ function welcomeEmail(name: string | null) { const m = welcomeMail(name); return
 
 const relayStub = (env: Env, userId: string) => env.RELAY.get(env.RELAY.idFromName(userId));
 /** Pass the WebSocket upgrade on to the relay, saying who is connecting (set here only; never trusted from outside). */
-function withRole(req: Request, role: "bridge" | "app", name?: string | null): Request {
+/** Which network a request came from, without keeping the address: home networks share one public address (IPv6: the /64). */
+async function netTag(req: Request, env: Env): Promise<string> {
+  const ip = req.headers.get("cf-connecting-ip") ?? "";
+  const net = ip.includes(":") ? ip.split(":").slice(0, 4).join(":") : ip;
+  return net ? (await sha256(`net:${net}:${env.PEPPER}`)).slice(0, 24) : "";
+}
+
+function withRole(req: Request, role: "bridge" | "app", name?: string | null, net?: string): Request {
   const h = new Headers(req.headers);
-  h.delete("x-gp-role"); h.delete("x-gp-name");
+  h.delete("x-gp-role"); h.delete("x-gp-name"); h.delete("x-gp-net");
   h.set("x-gp-role", role);
   if (name) h.set("x-gp-name", name);
+  if (net) h.set("x-gp-net", net);
   return new Request(req.url, { method: req.method, headers: h });
 }
 
@@ -454,7 +462,7 @@ async function route(req: Request, env: Env, ctx?: ExecutionContext): Promise<Re
     const k = await env.DB.prepare("SELECT user_id, name, last_used FROM relay_keys WHERE key_hash = ?").bind(await sha256(key)).first<{ user_id: string; name: string | null; last_used: number }>();
     if (!k) return fail(401, "This PC was signed out. Sign in again on the Bridge page.");
     if (Date.now() - k.last_used > 3600_000) await env.DB.prepare("UPDATE relay_keys SET last_used = ? WHERE key_hash = ?").bind(Date.now(), await sha256(key)).run();
-    return relayStub(env, k.user_id).fetch(withRole(req, "bridge", k.name));
+    return relayStub(env, k.user_id).fetch(withRole(req, "bridge", k.name, await netTag(req, env)));
   }
   if (p === "/relay/app") {
     const u = await userFrom(req, env, url.searchParams.get("token"));
@@ -483,8 +491,8 @@ async function route(req: Request, env: Env, ctx?: ExecutionContext): Promise<Re
   if (p === "/relay/status" && req.method === "GET") {
     const linked = await env.DB.prepare("SELECT name FROM relay_keys WHERE user_id = ? ORDER BY last_used DESC LIMIT 1").bind(user.id).first<{ name: string | null }>();
     if (!linked) return json(200, { linked: false, online: false, name: null });
-    const st = await relayStub(env, user.id).fetch(new Request("https://relay/status", { headers: { "x-gp-role": "status" } })).then((r) => r.json<{ online: boolean; name: string | null }>());
-    return json(200, { linked: true, online: st.online, name: st.name ?? linked.name });
+    const st = await relayStub(env, user.id).fetch(new Request("https://relay/status", { headers: { "x-gp-role": "status", "x-gp-net": await netTag(req, env) } })).then((r) => r.json<{ online: boolean; name: string | null; sameNetwork?: boolean }>());
+    return json(200, { linked: true, online: st.online, name: st.name ?? linked.name, sameNetwork: !!st.sameNetwork });
   }
 
   // Settings sync: the newest copy wins, so a change on any device shows up on the others.

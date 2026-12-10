@@ -17,6 +17,8 @@ import "./command.css";
 import "./profile3d.css";
 import "./map.css";
 import "./cc.css";
+import "./gate.css";
+import "./ipad.css";
 import { installHover, installPop, installRipple } from "./hover";
 import { startFuelWatch } from "./data/fuelReceipt";
 installHover();

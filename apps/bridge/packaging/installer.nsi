@@ -28,10 +28,10 @@ VIAddVersionKey "LegalCopyright" "Glidepath"
 !define MUI_ICON "glidepath.ico"
 !define MUI_UNICON "glidepath.ico"
 !define MUI_WELCOMEPAGE_TITLE "Install Glidepath Bridge ${VERSION}"
-!define MUI_WELCOMEPAGE_TEXT "The Bridge runs on the PC with Microsoft Flight Simulator and sends your flight to the Glidepath app on your iPad or phone over Wi-Fi.$\r$\n$\r$\nWindows will ask once for permission: the installer opens the Windows Firewall for the Bridge so your iPad can connect over Wi-Fi."
+!define MUI_WELCOMEPAGE_TEXT "The Bridge runs on the PC with Microsoft Flight Simulator and sends your flight to the Glidepath app on your iPad or phone, on your Wi-Fi or anywhere through your account.$\r$\n$\r$\nWindows will ask once for permission: the installer opens the Windows Firewall for the Bridge so your iPad can connect over Wi-Fi."
 !define MUI_FINISHPAGE_RUN "$INSTDIR\GlidepathBridge.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "Start Glidepath Bridge now"
-!define MUI_FINISHPAGE_TEXT "Glidepath Bridge is installed and the firewall is open for it. You'll find it in the Start menu and on your desktop.$\r$\n$\r$\nTo connect your iPad: in Safari go to glidepath.local:4810 and type the code shown in the Bridge window."
+!define MUI_FINISHPAGE_TEXT "Glidepath Bridge is installed. You'll find it in the Start menu and on your desktop.$\r$\n$\r$\nWhen it opens, sign in (or create a free account). Then on your iPad open Glidepath and sign in with the same account: it connects by itself. No codes."
 
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_INSTFILES

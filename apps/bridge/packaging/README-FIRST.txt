@@ -40,17 +40,15 @@ SOMETHING NOT WORKING?
   Start menu > Glidepath > Bridge logs. Send the newest bridge-....log file,
   plus a photo of the Bridge window.
 
-STEP 2 - CONNECT YOUR iPAD (same Wi-Fi as this PC)
-  1. On the iPad, open Safari and go to:   glidepath.local:4810
-  2. Type the 6-digit code shown in the Bridge window on this PC.
-  That's it: Glidepath opens, connected to your PC.
-  Or: open the Glidepath website on the iPad, type the same code on the
-  Home screen and tap Connect. (Uses a secure address for your PC under
-  local-ip.sh; your flight data still goes straight across your Wi-Fi.)
-  To keep it as an app: tap Share, then Add to Home Screen.
-  If glidepath.local doesn't open, the Bridge window also shows your PC's
-  number address (http://192.168...:4810), or scan the QR code on the
-  page the Bridge opens on this PC.
+STEP 2 - CONNECT YOUR iPAD (no codes)
+  1. When the Bridge opens, its window asks you to sign in. Sign in, or
+     create a free Glidepath account right there.
+  2. On the iPad, open Safari and go to  glidepath-ad9.pages.dev/app
+     and sign in with the SAME account.
+  That's it: the iPad finds this PC by itself, on the same Wi-Fi or
+  anywhere else. To keep it as an app: tap Share, then Add to Home Screen.
+  If the Bridge window says Windows Firewall is blocking your network,
+  press Allow and choose Yes on the Windows prompt.
 
 STEP 3 - FLY FOR REAL
   1. Start Microsoft Flight Simulator 2020 or 2024 and load a flight.

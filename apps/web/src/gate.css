@@ -1,0 +1,84 @@
+/* ==========================================================================
+   Sign-in screen and "Your PC" card (no codes: your account finds your PC).
+   Same design language as Glidepath Bridge on the PC: night navy, clear glass.
+   ========================================================================== */
+
+/* ---- sign-in ---- */
+.signin-gate { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom)); overflow-y: auto; }
+.signin-gate::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(60% 50% at 18% 20%, rgba(47, 140, 255, .26), transparent 70%), radial-gradient(50% 45% at 85% 75%, rgba(72, 209, 255, .14), transparent 70%), linear-gradient(180deg, rgba(3, 7, 17, .55), rgba(6, 16, 42, .72)); }
+.gate-in { width: min(1040px, 100%); display: grid; grid-template-columns: 1.1fr 1fr; gap: 56px; align-items: center; animation: gateIn .7s var(--gp-ease, ease) both; }
+@keyframes gateIn { from { opacity: 0; transform: translateY(18px) scale(.985); } }
+.gate-mark { width: 84px; height: 84px; filter: drop-shadow(0 22px 34px rgba(10, 108, 255, .6)); animation: gateFloat 6s ease-in-out infinite; }
+@keyframes gateFloat { 50% { transform: translateY(-7px); } }
+.gate-k { margin-top: 22px; font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--gp-blue-3, #9CCBFF); }
+.gate-h { margin: 10px 0 14px; font-size: clamp(38px, 5vw, 58px); line-height: 1.02; letter-spacing: -.035em; font-weight: 780; color: #fff; }
+.gate-p { margin: 0 0 24px; max-width: 470px; font-size: 17px; line-height: 1.55; color: rgba(222, 233, 255, .78); }
+.gate-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.gate-steps li { display: flex; align-items: center; gap: 12px; color: rgba(222, 233, 255, .82); font-size: 15px; }
+.gate-steps span { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 750; color: #fff; background: linear-gradient(160deg, #4FA6FF, #0A6CFF); box-shadow: inset 0 1px .5px rgba(255, 255, 255, .6), 0 8px 18px -8px rgba(10, 108, 255, .9); flex: none; }
+.gate-card { padding: 30px 30px 24px; border-radius: 30px; display: grid; gap: 14px; }
+.gate-card.shake { animation: gateShake .4s; }
+@keyframes gateShake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+.gate-seg { justify-self: start; }
+.gate-card-h { margin: 6px 0 2px; font-size: 24px; letter-spacing: -.02em; }
+.gate-card .input { font-size: 16px; padding: 14px 16px; border-radius: 16px; }
+.gate-go { width: 100%; padding: 15px 20px; font-size: 16px; margin-top: 4px; }
+.gate-links { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 14px; color: var(--gp-ink-3, #6E7F9C); }
+.gate-links a, .gate-links .linkish { font-size: 14px; }
+:root[data-theme="light"] .signin-gate::before { background: radial-gradient(60% 50% at 18% 20%, rgba(47, 140, 255, .22), transparent 70%), linear-gradient(180deg, rgba(4, 12, 32, .78), rgba(6, 18, 46, .88)); }
+:root[data-theme="light"] .gate-card { color: var(--gp-ink); }
+@media (max-width: 860px) {
+  .signin-gate { place-items: start center; }
+  .gate-in { grid-template-columns: 1fr; gap: 26px; }
+  .gate-hero { text-align: center; }
+  .gate-mark { width: 68px; height: 68px; }
+  .gate-p { margin-left: auto; margin-right: auto; }
+  .gate-steps { justify-content: center; }
+}
+
+/* ---- your PC ---- */
+.gp-find { display: grid; grid-template-columns: 150px 1fr; gap: 26px; align-items: center; padding: 26px 28px; border-radius: 26px; }
+.gp-find.compact { grid-template-columns: 84px 1fr; gap: 16px; padding: 16px 18px; border-radius: 20px; }
+.gp-radar { position: relative; width: 150px; aspect-ratio: 1; }
+.gp-find.compact .gp-radar { width: 84px; }
+.gp-radar i { position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid rgba(120, 180, 255, .45); opacity: 0; animation: gpRing 2.8s ease-out infinite; }
+.gp-radar i:nth-child(2) { animation-delay: .93s; }
+.gp-radar i:nth-child(3) { animation-delay: 1.86s; }
+@keyframes gpRing { 0% { transform: scale(.3); opacity: .9; } 100% { transform: scale(1); opacity: 0; } }
+.gp-radar-core { position: absolute; left: 50%; top: 50%; width: 46%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 30%; display: grid; place-items: center; background: linear-gradient(160deg, #4FA6FF, #0A55E0); box-shadow: inset 0 1px .5px rgba(255, 255, 255, .6), 0 16px 34px -12px rgba(10, 108, 255, .9); }
+.gp-radar-core svg { width: 56%; height: 56%; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.gp-radar.done i { animation: none; opacity: .35; transform: scale(.82); border-color: rgba(52, 211, 153, .5); }
+.gp-radar.done i:nth-child(n+2) { display: none; }
+.gp-radar.done .gp-radar-core { border-radius: 50%; background: linear-gradient(160deg, #5BE3A8, #12A26C); box-shadow: inset 0 1px .5px rgba(255, 255, 255, .6), 0 16px 34px -12px rgba(18, 162, 108, .85); animation: gpPop .5s cubic-bezier(.2, .9, .3, 1.4); }
+@keyframes gpPop { from { transform: translate(-50%, -50%) scale(.6); } }
+.gp-find-k { font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--gp-blue-3, #9CCBFF); }
+.gp-find.ok .gp-find-k { color: var(--gp-green, #34D399); }
+.gp-find-h { margin: 6px 0 6px; font-size: 26px; letter-spacing: -.02em; }
+.gp-find.compact .gp-find-h { font-size: 18px; margin: 2px 0 4px; }
+.gp-find-p { margin: 0; color: var(--gp-ink-2, #A8B6CD); font-size: 15px; line-height: 1.5; max-width: 620px; }
+.gp-find.compact .gp-find-p { font-size: 13.5px; }
+.gp-find-steps { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; counter-reset: s; }
+.gp-find-steps li { position: relative; padding: 12px 12px 12px 40px; border-radius: 14px; background: rgba(255, 255, 255, .04); box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .1); counter-increment: s; min-width: 0; transition: background .3s; }
+.gp-find-steps li::before { content: counter(s); position: absolute; left: 12px; top: 12px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 800; color: var(--gp-ink-2); background: rgba(255, 255, 255, .08); }
+.gp-find-steps li.done::before { content: "✓"; color: #fff; background: var(--gp-green, #34D399); }
+.gp-find-steps li.now { background: rgba(47, 140, 255, .12); box-shadow: inset 0 0 0 1px rgba(120, 180, 255, .35); }
+.gp-find-steps li.now::before { color: #fff; background: var(--gp-blue, #2F8CFF); animation: gpBeat 1.6s ease-in-out infinite; }
+@keyframes gpBeat { 50% { box-shadow: 0 0 0 6px rgba(47, 140, 255, .18); } }
+.gp-find-steps b { display: block; font-size: 13.5px; }
+.gp-find-steps span { display: block; font-size: 12px; color: var(--gp-ink-3, #6E7F9C); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gp-find-act { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+:root[data-theme="light"] .gp-find-steps li { background: rgba(16, 32, 64, .035); box-shadow: inset 0 0 0 .5px rgba(28, 52, 98, .12); }
+:root[data-theme="light"] .gp-find-steps li::before { background: rgba(16, 32, 64, .08); }
+@media (max-width: 900px) { .gp-find-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) {
+  .gp-find { grid-template-columns: 1fr; text-align: center; justify-items: center; padding: 22px 18px; }
+  .gp-radar { width: 120px; }
+  .gp-find-steps { text-align: left; width: 100%; }
+  .gp-find-act { justify-content: center; }
+}
+details.adv > summary { list-style: none; }
+details.adv > summary::-webkit-details-marker { display: none; }
+details.adv > summary::before { content: "›"; display: inline-block; margin-right: 6px; transition: transform .2s; }
+details.adv[open] > summary::before { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { .gp-radar i, .gate-mark, .gate-in, .gp-find-steps li.now::before { animation: none !important; } }

@@ -1,3 +1,4 @@
+import { activeBridge } from "../data/bridge";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useApp } from "../data/store";
 
@@ -52,11 +53,12 @@ export function ConnPill() {
   if (mode === "demo") return <span className="pill demo"><span className="dot" />Demo flight</span>;
   if (mode === "none") return <span className="pill"><span className="dot" />Not connected</span>;
   if (conn === "live") {
-    if (sim === "connected") return <span className="pill live" title={simName}><span className="dot" />{simName?.replace("Microsoft Flight Simulator", "MSFS") ?? "Live"}</span>;
+    const via = activeBridge()?.isRelay ? "through your account" : "on your Wi-Fi";
+    if (sim === "connected") return <span className="pill live" title={`${simName ?? "Live"}, ${via}`}><span className="dot" />{simName?.replace("Microsoft Flight Simulator", "MSFS") ?? "Live"}</span>;
     return <span className="pill wait"><span className="dot" />Bridge connected, waiting for sim</span>;
   }
   if (conn === "connecting" || conn === "reconnecting") return <span className="pill wait"><span className="dot" />{conn === "connecting" ? "Connecting…" : "Reconnecting…"}</span>;
-  return <span className="pill bad"><span className="dot" />{conn === "unauthorised" ? "Pairing key rejected" : "Bridge unreachable"}</span>;
+  return <span className="pill bad"><span className="dot" />{conn === "unauthorised" ? "Sign in again on your PC" : "PC not reachable"}</span>;
 }
 
 /**

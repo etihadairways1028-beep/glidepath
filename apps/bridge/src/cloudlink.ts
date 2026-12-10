@@ -26,7 +26,7 @@ export const CLOUD_BASES = (process.env.GLIDEPATH_CLOUD ?? "https://glidepath-ad
 export const RELAY_HEADER = "x-glidepath-relay";
 
 interface Saved { key: string; email: string; name: string | null; base?: string }
-export interface CloudLinkStatus { signedIn: boolean; email: string | null; online: boolean; error: string | null; devices: number }
+export interface CloudLinkStatus { signedIn: boolean; email: string | null; name?: string | null; online: boolean; error: string | null; devices: number }
 
 interface Device { local: WebSocket | null; queue: string[]; lastFrame: number; closed: boolean; authed: boolean; /** The key this device showed (pairing link): the Bridge applies that key's limits. */ key?: string }
 
@@ -64,7 +64,7 @@ export class CloudLink {
   codeChanged(): void { if (this.o.pc && !this.stopped) { this.ws?.terminate(); } }
 
   status(): CloudLinkStatus {
-    return { signedIn: !!this.saved, email: this.saved?.email ?? null, online: this.online, error: this.error, devices: this.devices.size };
+    return { signedIn: !!this.saved, email: this.saved?.email ?? null, name: this.saved?.name ?? null, online: this.online, error: this.error, devices: this.devices.size };
   }
 
   start(): void { this.stopped = false; if (this.saved) this.connect(); }
@@ -153,21 +153,40 @@ export class CloudLink {
     if (!email || !password) throw new Error("Type your email and password.");
     const login = await this.call<{ token?: string }>("/auth/login", { method: "POST", body: { email, password } });
     if (login.status !== 200 || !login.data.token) throw new Error(login.data.error ?? "That email and password don't match an account.");
-    const token = login.data.token;
-    try {
-      const link = await this.call<{ key?: string; user?: { email: string; display_name: string | null } }>("/relay/link", { method: "POST", token, body: { bridge_id: this.o.bridgeId, name: hostname() } });
-      if (link.status !== 200 || !link.data.key) throw new Error(link.data.error ?? "Couldn't sign this PC in. Try again in a minute.");
-      this.saved = { key: link.data.key, email: link.data.user?.email ?? email, name: link.data.user?.display_name ?? null, base: login.base };
-      writeFileSync(this.file, JSON.stringify(this.saved, null, 2), { mode: 0o600 });
-    } finally {
-      // The password session was only needed to get this PC's key.
-      void this.call("/auth/logout", { method: "POST", token }).catch(() => undefined);
-    }
+    await this.linkWith(login.data.token, login.base, email);
     this.o.log.info(`Signed in for Connect anywhere`);
     this.error = null; this.retry = 2000; this.stopped = false;
     this.ws?.terminate();
     this.connect();
     return this.status();
+  }
+
+  /** Create a free account from the Bridge, then sign this PC in to it. */
+  async signUp(name: string, email: string, password: string): Promise<CloudLinkStatus> {
+    email = String(email ?? "").trim(); name = String(name ?? "").trim().slice(0, 60);
+    if (!email || !password) throw new Error("Type your email and a password.");
+    if (password.length < 8) throw new Error("Use a password of at least 8 characters.");
+    const r = await this.call<{ token?: string }>("/auth/signup", { method: "POST", body: { name: name || undefined, email, password } });
+    if ((r.status !== 200 && r.status !== 201) || !r.data.token) throw new Error(r.data.error ?? "Couldn't create the account. Try again in a minute.");
+    await this.linkWith(r.data.token, r.base, email);
+    this.o.log.info("Created an account and signed this PC in");
+    this.error = null; this.retry = 2000; this.stopped = false;
+    this.ws?.terminate();
+    this.connect();
+    return this.status();
+  }
+
+  /** Swap a short-lived session for this PC's own key, then end that session. */
+  private async linkWith(token: string, base: string, email: string): Promise<void> {
+    try {
+      const link = await this.call<{ key?: string; user?: { email: string; display_name: string | null } }>("/relay/link", { method: "POST", token, body: { bridge_id: this.o.bridgeId, name: hostname() } });
+      if (link.status !== 200 || !link.data.key) throw new Error(link.data.error ?? "Couldn't sign this PC in. Try again in a minute.");
+      this.saved = { key: link.data.key, email: link.data.user?.email ?? email, name: link.data.user?.display_name ?? null, base };
+      writeFileSync(this.file, JSON.stringify(this.saved, null, 2), { mode: 0o600 });
+    } finally {
+      // The password session was only needed to get this PC's key.
+      void this.call("/auth/logout", { method: "POST", token }).catch(() => undefined);
+    }
   }
 
   async signOut(): Promise<CloudLinkStatus> {

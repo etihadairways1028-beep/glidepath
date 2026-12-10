@@ -1,0 +1,48 @@
+/* ==========================================================================
+   iPad: the Glidepath look, tuned for touch.
+   Landscape (and small laptops): a compact rail with labels under the icons, so the
+   Command Centre gets the width. Portrait: the Command Centre in two columns with
+   the EFB underneath, instead of the phone-style stack.
+   ========================================================================== */
+
+/* ---- landscape: compact labelled rail ---- */
+@media (min-width: 1100px) and (max-width: 1280px) {
+  html:root[data-look="command"] body div.shell.shell:not(.glance) { grid-template-columns: 92px minmax(0, 1fr) !important; }
+  html:root[data-look="command"] nav.glass.side { padding: 14px 6px 12px !important; align-items: stretch; }
+  html:root[data-look="command"] nav.glass.side .brand { justify-content: center; padding: 4px 0 12px !important; }
+  html:root[data-look="command"] nav.glass.side .nav-a { flex-direction: column; justify-content: center; gap: 3px !important; width: auto !important; margin: 0 !important; padding: 7px 2px !important; border-radius: 12px !important; text-align: center; }
+  html:root[data-look="command"] nav.glass.side .nav-a .nav-ic { width: 30px !important; height: 30px !important; display: grid; place-items: center; }
+  html:root[data-look="command"] nav.glass.side .nav-a .nav-l { display: block !important; position: static !important; opacity: 1 !important; transform: none !important; background: none !important; box-shadow: none !important; padding: 0 !important; font: 600 10px/1.15 var(--gp-font) !important; color: inherit !important; white-space: normal !important; max-width: 76px; pointer-events: none; }
+  html:root[data-look="command"] nav.glass.side .nav-a.on { box-shadow: inset 0 0 0 1px rgba(47,140,255,.35) !important; background: rgba(47,140,255,.16) !important; }
+  html:root[data-look="command"] nav.glass.side .nav-sec { font-size: 0 !important; height: 1px; padding: 0 !important; margin: 8px 14px !important; background: var(--gp-line); }
+  html:root[data-look="command"] .v2-top { left: 120px !important; }
+  html:root[data-look="command"] body:has(.page.full) .v2-top { left: 120px !important; }
+  .cc { grid-template-columns: 284px minmax(0, 1fr) 300px; gap: 12px; }
+}
+
+/* ---- portrait: two columns, EFB underneath ---- */
+@media (min-width: 760px) and (max-width: 1099px) {
+  .cc { display: grid; grid-template-columns: minmax(270px, 310px) minmax(0, 1fr); grid-template-rows: clamp(560px, 58vh, 720px) auto; gap: 12px; margin-bottom: 8px; }
+  .stack:has(> .cc) > :is(.home-head, .v2-scene) { display: none !important; }
+  .cc > .cc-efb { grid-column: 1 / -1; height: 560px; }
+  .cc > .cc-map { min-height: 0; }
+  .cc-col { gap: 12px; }
+}
+
+/* ---- touch: bigger targets, no hover lift that sticks after a tap ---- */
+@media (pointer: coarse) {
+  .cc-efb .gp-tabs button, .cc-efb .gp-tabs a { padding: 14px 11px 13px; font-size: 13.5px; }
+  .cc-efb .gp-check { padding: 12px 10px; }
+  .cc-icon-btn { width: 38px; height: 38px; border-radius: 11px; }
+  .cc-link { padding: 6px 0; }
+}
+
+/* the map's "couldn't load" note sat under the tab bar on iPad and phones */
+@media (max-width: 1099px) {
+  html:root body .page.full .map-note { bottom: calc(104px + env(safe-area-inset-bottom)) !important; }
+}
+
+/* iPad portrait: messages in the empty middle of the top bar, not over the EFB or the map's notes */
+@media (min-width: 760px) and (max-width: 1099px) {
+  html body .gs-stack.gs-stack { top: calc(14px + env(safe-area-inset-top)) !important; bottom: auto !important; width: min(380px, calc(100vw - 340px)) !important; }
+}

@@ -9,10 +9,10 @@
  */
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { SignInCard } from "./Account";
-import { Onboarding } from "./Home";
 import { PfpPicker } from "../components/Avatar";
 import { HOSTED } from "../components/InstallCard";
-import { useCloud } from "../data/cloud";
+import { signedIn as cloudSignedIn, useCloud } from "../data/cloud";
+import { FindYourPc } from "../components/PcLink";
 import { enablePush, pushState, type PushState } from "../data/push";
 import { isStandalone } from "../data/bridge";
 import { startDemo } from "../data/demo";
@@ -53,7 +53,8 @@ export function finishFirstRun(): void { ls.set(WELCOMED, "1"); ls.set(STEP_KEY,
 
 export function FirstRun({ onDone, startIn }: { onDone: () => void; startIn?: "setup" }) {
   const resume = hashSetup() ?? (ls.get(STEP_KEY) as Step | null);
-  const [mode, setMode] = useState<"choose" | "setup">(startIn === "setup" || resume ? "setup" : "choose");
+  // Signing in now happens first (the sign-in screen), so setup starts straight away.
+  const [mode, setMode] = useState<"choose" | "setup">(startIn === "setup" || resume || cloudSignedIn() ? "setup" : "choose");
   const tryDemo = () => { finishFirstRun(); ls.set(DEMO_GUIDE, "on"); startDemo(); location.hash = "#/home"; onDone(); };
   if (mode === "choose") return (
     <div className="fr">
@@ -87,9 +88,9 @@ function Setup({ resume, onDone }: { resume: Step | null; onDone: () => void }) 
   const signedIn = cloud.status === "ready" && !!cloud.active;
   // The Home Screen step only where it helps, and first on iPhone/iPad (the icon gets fresh storage).
   const steps = useMemo<Step[]>(() => {
-    const s: Step[] = ["account", "profile", "connect", "notify", "tour"];
-    if (!isStandalone() && (isIos() || isTouch())) return isIos() ? ["home", ...s] : [...s.slice(0, 4), "home", "tour"];
-    return s;
+    const s: Step[] = cloudSignedIn() ? ["profile", "connect", "notify"] : ["account", "profile", "connect", "notify"];
+    if (!isStandalone() && (isIos() || isTouch())) return isIos() ? ["home", ...s, "tour"] : [...s, "home", "tour"];
+    return [...s, "tour"];
   }, []);
   const [i, setI] = useState(() => Math.max(0, resume ? steps.indexOf(resume) : 0));
   const step = steps[i] ?? "tour";
@@ -204,10 +205,8 @@ function ConnectStep({ n, of, onBack, onNext }: { n: number; of: number; onBack:
   const live = mode === "bridge" && conn === "live";
   return (
     <>
-      <StepHead n={n} of={of} title="Connect to your PC, once" text="Install Glidepath Bridge on the PC with MSFS and open it. You only connect once: after that this device remembers your PC and connects by itself whenever the Bridge is running, straight into the app, no codes and no extra pages." />
-      {live
-        ? <div className="fr-ok"><span className="fr-tick">✓</span>Connected to your PC. Next time it connects by itself.</div>
-        : <Onboarding inSetup />}
+      <StepHead n={n} of={of} title="Your PC" text="Open Glidepath Bridge on the PC with MSFS and sign in there with this same account. This device finds it by itself, every time. No codes." />
+      <FindYourPc showDemo={false} />
       <p className="faint small" style={{ margin: "10px 0 0" }}>No Bridge yet? Get it free at <a href="https://glidepath-ad9.pages.dev" target="_blank" rel="noreferrer">glidepath-ad9.pages.dev</a> (Windows 10 and 11).</p>
       <Nav onBack={onBack} onNext={onNext} nextLabel={live ? "Continue" : "I'll connect later"} quiet={!live} />
     </>
@@ -224,7 +223,7 @@ function NotifyStep({ n, of, signedIn, onBack, onNext }: { n: number; of: number
     <>
       <StepHead n={n} of={of} title="Notifications" text="Your flight on the lock screen (it updates itself), top of descent, your landing grade and your flight review, even with Glidepath closed." />
       {st === "on" ? <div className="fr-ok"><span className="fr-tick">✓</span>Notifications are on for this device.</div>
-        : !signedIn ? <p className="fr-p">Notifications come through your account. Sign in (Step 1) to turn them on; you can do it later in Settings.</p>
+        : !signedIn ? <p className="fr-p">Notifications come through your account. Sign in to turn them on; you can do it later in Settings.</p>
         : st === "needs-home-screen" ? <p className="fr-p">On iPhone and iPad, Apple allows notifications only in the Home Screen app. Add Glidepath to your Home Screen, open it from there, and turn them on in Settings.</p>
         : st === "unsupported" ? <p className="fr-p">This browser can't show notifications from websites.</p>
         : st === "blocked" ? <p className="fr-p">Notifications are blocked for Glidepath. Allow them in your device or browser settings.</p>
