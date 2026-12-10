@@ -365,7 +365,7 @@ $("h-setup").onclick=function(){go("account")};
 $("h-quit").onclick=function(){if(!confirm("Quit Glidepath Bridge? Your iPad disconnects until you open it again."))return;api("/api/bridge/quit",{}).catch(function(){});document.body.innerHTML='<div style="display:grid;place-items:center;height:100%;color:#9FB4D8;font:16px Segoe UI,sans-serif">Glidepath Bridge has stopped. You can close this window.</div>'};
 
 function refresh(){return api("/api/bridge/state").then(function(s){st=s;paintAccount();if(view==="home")paintHome();return s})}
-refresh().then(function(s){go(s.setupDone&&s.cloud.signedIn?"home":"welcome");if(view==="home")api("/api/bridge/network").then(function(n){net=n;paintHome()}).catch(function(){})}).catch(function(){document.body.innerHTML='<p style="padding:40px;color:#ccc;font-family:sans-serif">The Bridge isn\\'t answering. Close this window and open Glidepath Bridge again.</p>'});
+refresh().then(function(s){go(s.cloud.signedIn?"home":"welcome");if(view==="home")api("/api/bridge/network").then(function(n){net=n;paintHome()}).catch(function(){})}).catch(function(){document.body.innerHTML='<p style="padding:40px;color:#ccc;font-family:sans-serif">The Bridge isn\\'t answering. Close this window and open Glidepath Bridge again.</p>'});
 setInterval(function(){refresh().catch(function(){})},2500);
 setInterval(function(){if(view==="home")api("/api/bridge/network").then(function(n){net=n;paintHome()}).catch(function(){})},30000);
 })();
