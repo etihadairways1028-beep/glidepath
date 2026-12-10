@@ -13,6 +13,7 @@ const base = "http://localhost:4810";
 const data = join(OUT, "..", "bd");
 const demo = join(dirname(EXE), "demo", "SYNTHETIC-EGLL-EGCC.ndjson");
 const bridge = spawn(EXE, ["--adapter", "replay", "--replay", demo, "--speed", "20", "--no-open", "--data-dir", data], { env: { ...process.env, GLIDEPATH_UPDATES: "0", GLIDEPATH_APP_MIRROR: "0" }, stdio: ["ignore", "pipe", "pipe"] });
+bridge.on("error", (e) => { log += String(e); });
 let log = ""; bridge.stdout.on("data", (d) => { log += d; }); bridge.stderr.on("data", (d) => { log += d; });
 const j = async (p, body) => { const r = await fetch(base + p, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); return { status: r.status, body: await r.json().catch(() => null) }; };
 try {

@@ -36,7 +36,7 @@ jobs:
         with: { node-version: 22 }
       - shell: bash
         run: |
-          cd release && unzip -q GlidepathBridge-windows-x64.zip && ls "Glidepath Bridge"
+          cd release && 7z x -y GlidepathBridge-windows-x64.zip >/dev/null && ls "Glidepath Bridge"
           mkdir -p /c/pp && cd /c/pp && npm init -y >/dev/null && npm i puppeteer-core@23 >/dev/null
       - shell: bash
         run: cp .github/scripts/bridge-check.mjs /c/pp/ && node /c/pp/bridge-check.mjs
