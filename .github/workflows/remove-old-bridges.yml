@@ -1,0 +1,19 @@
+# One-off: take down every older Glidepath Bridge download, keeping only the newest release.
+name: Remove old Bridge downloads
+on:
+  push:
+    branches: [main]
+    paths: [".github/remove-old-bridges.txt"]
+permissions:
+  contents: write
+jobs:
+  remove:
+    runs-on: ubuntu-latest
+    steps:
+      - env: { GH_TOKEN: "${{ github.token }}", REPO: "${{ github.repository }}" }
+        run: |
+          latest=$(gh api "repos/$REPO/releases/latest" --jq .tag_name)
+          echo "Keeping $latest"
+          gh api --paginate "repos/$REPO/releases?per_page=100" --jq '.[] | "\(.id) \(.tag_name)"' | while read id tag; do
+            if [ "$tag" != "$latest" ]; then gh api -X DELETE "repos/$REPO/releases/$id" && echo "Removed $tag"; fi
+          done
