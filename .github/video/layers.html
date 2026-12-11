@@ -1,0 +1,70 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+/* Still layers for the tutorial, drawn once at 3840x2160 and laid under/over the recorded pages. */
+@font-face{font-family:Inter;src:url(inter-var.woff2) format("woff2");font-weight:100 900}
+html,body{margin:0;width:3840px;height:2160px;overflow:hidden;font-family:Inter,"Segoe UI",system-ui,sans-serif}
+body.clear{background:transparent}
+.wall{position:absolute;inset:0;background:
+  radial-gradient(60% 70% at 20% 15%,#2B3A55 0%,rgba(43,58,85,0) 60%),
+  radial-gradient(50% 60% at 85% 85%,#3A2E4F 0%,rgba(58,46,79,0) 60%),
+  linear-gradient(160deg,#131A26,#0D1119 55%,#151320)}
+.wall::after{content:"";position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 40%,transparent 50%,rgba(0,0,0,.45))}
+.task{position:absolute;left:0;right:0;bottom:0;height:112px;background:rgba(22,26,34,.86);border-top:2px solid rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;gap:22px}
+.task i{width:68px;height:68px;border-radius:16px;background:rgba(255,255,255,.07);display:block}
+.task i.start{background:none;display:grid;place-items:center}
+.task i.start::before{content:"";width:40px;height:40px;border-radius:50%;border:5px solid #7FB2F0}
+.task img{width:64px;height:64px;border-radius:14px}
+.task .pin{position:relative}
+.task .pin::after{content:"";position:absolute;left:50%;bottom:-14px;width:18px;height:5px;margin-left:-9px;border-radius:3px;background:#7FB2F0}
+.clock{position:absolute;right:40px;bottom:0;height:112px;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;color:#E6EAF2;font-size:26px;line-height:1.35}
+.tray{position:absolute;right:230px;bottom:0;height:112px;display:flex;align-items:center;gap:26px}
+.tray img{width:44px;height:44px}
+.win{position:absolute;border-radius:22px;box-shadow:0 60px 160px rgba(0,0,0,.65),0 0 0 2px rgba(255,255,255,.10)}
+.ctrl{position:absolute;display:flex}
+.ctrl span{width:110px;height:86px;display:grid;place-items:center;color:#C9D2E0}
+.ctrl svg{width:30px;height:30px;stroke:currentColor;stroke-width:2.4;fill:none}
+/* browser */
+.browser{position:absolute;left:192px;top:64px;width:3456px;height:1920px;border-radius:22px;background:#1F232B;box-shadow:0 60px 160px rgba(0,0,0,.65),0 0 0 2px rgba(255,255,255,.10);overflow:hidden}
+.tabs{height:92px;display:flex;align-items:flex-end;padding-left:24px;gap:6px}
+.tab{height:72px;width:560px;border-radius:20px 20px 0 0;background:#2B3039;display:flex;align-items:center;gap:20px;padding:0 26px;color:#E6EAF2;font-size:30px}
+.tab img{width:36px;height:36px}
+.bar{height:100px;background:#2B3039;display:flex;align-items:center;gap:26px;padding:0 30px}
+.nav{display:flex;gap:28px;color:#9AA3B2}
+.nav svg{width:40px;height:40px;stroke:currentColor;stroke-width:3;fill:none}
+.addr{flex:1;height:68px;border-radius:34px;background:#1A1D23;display:flex;align-items:center;gap:18px;padding:0 30px;color:#E6EAF2;font-size:32px}
+.addr svg{width:30px;height:30px;stroke:#9AA3B2;stroke-width:3;fill:none}
+/* iPad */
+.studio{position:absolute;inset:0;background:radial-gradient(70% 80% at 50% 30%,#2A3343 0%,#151A23 55%,#0C0F15 100%)}
+.ipad{position:absolute;left:534px;top:90px;width:2772px;height:1980px;border-radius:120px;background:#0A0B0D;box-shadow:0 0 0 6px #2C2F35,0 0 0 9px #191B1F,0 80px 200px rgba(0,0,0,.7)}
+.screen{position:absolute;left:622px;top:178px;width:2596px;height:1804px;background:#000}
+.cam{position:absolute;left:3830px}
+.safari{position:absolute;left:622px;top:178px;width:2596px;height:97px;background:#F2F2F4;display:flex;align-items:center;justify-content:center;gap:40px;color:#1C1C1E;font-size:30px}
+.safari .pill{width:1100px;height:62px;border-radius:16px;background:#E3E3E8;display:flex;align-items:center;justify-content:center;gap:14px;font-size:30px;color:#1C1C1E}
+.safari .pill svg{width:26px;height:26px;stroke:#6E6E73;stroke-width:3;fill:none}
+.safari .l,.safari .r{position:absolute;display:flex;gap:44px;color:#0A84FF}
+.safari .l{left:50px}.safari .r{right:50px}
+.safari svg.i{width:40px;height:40px;stroke:currentColor;stroke-width:3;fill:none}
+/* rounded corners of the iPad screen (drawn over the page) */
+.corner{position:absolute;width:60px;height:60px;background:radial-gradient(circle at var(--x) var(--y),transparent 59px,#0A0B0D 60px)}
+</style></head><body>
+<script>
+const L = new URLSearchParams(location.search).get("layer");
+const mark = '<img src="mark.svg">';
+const ctrl = '<span><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></span><span><svg viewBox="0 0 24 24"><rect x="5.5" y="5.5" width="13" height="13" rx="1.5"/></svg></span><span><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></span>';
+const task = (pinned) => '<div class="task"><i class="start"></i><i></i><i></i><i></i>' + (pinned ? '<span class="pin">' + mark + '</span>' : '') + '<i></i></div><div class="tray">' + (pinned ? '<img src="mark.svg">' : '') + '</div><div class="clock"><span>14:32</span><span>11/12/2026</span></div>';
+let h = "";
+if (L === "desk-bg") h = '<div class="wall"></div>' + task(true) + '<div class="win" style="left:624px;top:88px;width:2592px;height:1872px;background:#0B0D11"></div>';
+if (L === "desk-fg") { document.body.className = "clear"; h = '<div class="ctrl" style="left:' + (624 + 2592 - 330) + 'px;top:88px">' + ctrl + '</div>'; }
+if (L === "web-bg") h = '<div class="wall"></div>' + task(false) + '<div class="browser"><div class="tabs"><div class="tab">' + mark + 'Glidepath · Your sim, on your iPad</div></div><div class="bar"><div class="nav"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg></div><div class="addr"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>glidepath-ad9.pages.dev</div></div></div>';
+if (L === "ipad-bg" || L === "ipadbar-bg") h = '<div class="studio"></div><div class="ipad"></div><div class="screen"></div>' + (L === "ipadbar-bg" ? '<div class="safari"><div class="l"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></div><div class="pill"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>glidepath-ad9.pages.dev/app</div><div class="r"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4M5 12v8h14v-8"/></svg><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div></div>' : '');
+if (L === "ipad-fg") {
+  document.body.className = "clear";
+  const x0 = 622, y0 = 178, w = 2596, hh = 1804, r = 60;
+  h = '<div class="corner" style="left:' + x0 + 'px;top:' + y0 + 'px;--x:100%;--y:100%"></div>' +
+      '<div class="corner" style="left:' + (x0 + w - r) + 'px;top:' + y0 + 'px;--x:0%;--y:100%"></div>' +
+      '<div class="corner" style="left:' + x0 + 'px;top:' + (y0 + hh - r) + 'px;--x:100%;--y:0%"></div>' +
+      '<div class="corner" style="left:' + (x0 + w - r) + 'px;top:' + (y0 + hh - r) + 'px;--x:0%;--y:0%"></div>' +
+      '<div style="position:absolute;left:1908px;top:122px;width:24px;height:24px;border-radius:50%;background:#1D2229;box-shadow:inset 0 0 0 4px #121418"></div>';
+}
+document.body.innerHTML += h;
+</script></body></html>

@@ -1,0 +1,17 @@
+{
+  "voice": "en_US-lessac-high",
+  "scenes": [
+    { "id": "intro",    "say": "This is Glidepath. In the next two minutes, you'll set up the Bridge on your PC, put the app on your iPad, and connect them." },
+    { "id": "download", "say": "On your PC, open glidepath dash A D 9 dot pages dot dev, and click Download. It's free." },
+    { "id": "install",  "say": "Open the installer. If Windows shows a blue box saying it protected your PC, click More info, then Run anyway. Glidepath Bridge installs in a few seconds, with no admin prompt." },
+    { "id": "account",  "say": "The Bridge opens by itself. Click Get started, then sign in, or create a free Glidepath account right here." },
+    { "id": "network",  "say": "Next, the Bridge checks your network and links this PC to your account. That's how your iPad finds it later. No codes, and no IP addresses." },
+    { "id": "finish",   "say": "Pick any extras you like and click Finish. Then load a flight in Microsoft Flight Simulator. The Bridge connects to the sim by itself, and shows your flight live." },
+    { "id": "tray",     "say": "You can close this window. The Bridge keeps running by the clock, so your iPad stays connected." },
+    { "id": "ipadcard", "say": "Now, your iPad." },
+    { "id": "ipadopen", "say": "Open Safari, and go to glidepath dash A D 9 dot pages dot dev, slash app. Tap Share, then Add to Home Screen, so Glidepath opens like a normal app." },
+    { "id": "signin",   "say": "Open Glidepath, and sign in with the same account you used on the PC. It finds your PC by itself, and connects." },
+    { "id": "live",     "say": "And that's it. Your flight is live on your iPad. The moving map, your speeds and altitude, weather, checklists, and the E F B, all updating as you fly." },
+    { "id": "outro",    "say": "Enjoy your flight." }
+  ]
+}

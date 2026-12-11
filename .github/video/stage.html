@@ -1,0 +1,110 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+/* Title cards and the install steps for the tutorial (1600x900 CSS, recorded at 2.4x = 4K). */
+@font-face{font-family:Inter;src:url(inter-var.woff2) format("woff2");font-weight:100 900}
+*{box-sizing:border-box}
+html,body{margin:0;width:1600px;height:900px;overflow:hidden;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#F5F6F8;-webkit-font-smoothing:antialiased}
+.wall{position:absolute;inset:0;background:radial-gradient(60% 70% at 20% 15%,#2B3A55 0%,rgba(43,58,85,0) 60%),radial-gradient(50% 60% at 85% 85%,#3A2E4F 0%,rgba(58,46,79,0) 60%),linear-gradient(160deg,#131A26,#0D1119 55%,#151320)}
+.wall::after{content:"";position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 40%,transparent 50%,rgba(0,0,0,.45))}
+.ink{position:absolute;inset:0;background:radial-gradient(80% 70% at 50% 0%,#1A1E26,rgba(26,30,38,0) 65%),linear-gradient(180deg,#0E1015,#0A0C10 70%,#08090C)}
+.task{position:absolute;left:0;right:0;bottom:0;height:46.7px;background:rgba(22,26,34,.86);border-top:1px solid rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;gap:9px}
+.task i{width:28px;height:28px;border-radius:7px;background:rgba(255,255,255,.07);display:block}
+.task i.start{background:none;display:grid;place-items:center}.task i.start::before{content:"";width:16px;height:16px;border-radius:50%;border:2px solid #7FB2F0}
+.task .pin{width:27px;height:27px;opacity:0;transform:scale(.4);transition:opacity .4s,transform .5s cubic-bezier(.2,.9,.3,1.4)}
+.task .pin.on{opacity:1;transform:none}
+.clock{position:absolute;right:17px;bottom:0;height:46.7px;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;font-size:11px;line-height:1.35;color:#E6EAF2}
+.scene{position:absolute;inset:0;display:none}.scene.on{display:block}
+.center{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.mk{width:150px;height:150px;filter:drop-shadow(0 24px 40px rgba(0,0,0,.6))}
+.pop{animation:pop 1s cubic-bezier(.2,.9,.3,1.25) both}
+@keyframes pop{from{opacity:0;transform:scale(.6) translateY(20px)}}
+.rise{animation:rise .9s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}}
+.d1{animation-delay:.25s}.d2{animation-delay:.5s}.d3{animation-delay:.75s}.d4{animation-delay:1s}
+h1{font-size:76px;letter-spacing:-.035em;margin:26px 0 10px;font-weight:780}
+.sub{font-size:26px;color:rgba(235,238,244,.7);margin:0}
+.chips{display:flex;gap:16px;justify-content:center;margin-top:34px}
+.chip{display:flex;align-items:center;gap:12px;padding:14px 22px;border-radius:999px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);font-size:21px;font-weight:600}
+.chip b{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#2F86F6;font-size:15px}
+.card{position:absolute;border-radius:22px;background:linear-gradient(160deg,rgba(40,45,56,.96),rgba(26,29,36,.96));box-shadow:0 40px 90px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.12);opacity:0;transform:translateY(16px) scale(.98);transition:opacity .45s,transform .55s cubic-bezier(.2,.8,.2,1)}
+.card.on{opacity:1;transform:none}
+.dl{right:28px;top:26px;width:420px;padding:18px 20px;display:flex;gap:16px;align-items:center}
+.dl .f{width:52px;height:52px;border-radius:12px;background:#2F86F6;display:grid;place-items:center}
+.dl .f svg{width:28px;height:28px;stroke:#fff;stroke-width:2;fill:none}
+.dl b{display:block;font-size:17px}.dl span{font-size:14px;color:rgba(235,238,244,.6)}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:10px 18px;border-radius:10px;font-weight:650;font-size:16px;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);transition:background .2s,transform .15s}
+.btn.blue{background:#2F86F6}
+.btn.press{transform:scale(.94);background:#1F6FD8}
+.ss{left:50%;top:50%;width:760px;margin:-230px 0 0 -380px;padding:34px 38px}
+.ss .k{font-size:14px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#7FB2F0}
+.ss h2{font-size:30px;margin:10px 0 8px;letter-spacing:-.02em}
+.ss p{margin:0 0 22px;color:rgba(235,238,244,.7);font-size:18px;line-height:1.5}
+.steps{display:grid;gap:14px}
+.st{display:flex;align-items:center;gap:16px;padding:14px 16px;border-radius:14px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);transition:background .3s,box-shadow .3s}
+.st.hi{background:rgba(47,134,246,.16);box-shadow:inset 0 0 0 1px rgba(127,178,240,.5)}
+.st .n{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.1);font-weight:800}
+.st.hi .n{background:#2F86F6}
+.st .t{flex:1;font-size:19px}
+.inst{left:50%;top:50%;width:560px;margin:-120px 0 0 -280px;padding:26px 28px}
+.inst .h{display:flex;align-items:center;gap:16px;margin-bottom:22px}
+.inst .h img{width:56px;height:56px}
+.inst b{display:block;font-size:22px}.inst span{color:rgba(235,238,244,.6);font-size:15px}
+.prog{height:10px;border-radius:5px;background:rgba(255,255,255,.1);overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:#2F86F6;border-radius:5px;transition:width 2.4s cubic-bezier(.4,0,.2,1)}
+.ok{margin-top:14px;font-size:16px;color:#34D399;opacity:0;transition:opacity .3s}
+.winshot{position:absolute;left:260px;top:36.67px;width:1080px;height:780px;border-radius:10px;overflow:hidden;box-shadow:0 26px 70px rgba(0,0,0,.65),0 0 0 1px rgba(255,255,255,.1);transform-origin:1480px 880px;transition:transform .7s cubic-bezier(.5,0,.75,0),opacity .7s}
+.winshot img{width:100%;height:100%;display:block}
+.winshot.gone{transform:scale(.04);opacity:0}
+.wctl{position:absolute;right:0;top:0;display:flex}
+.wctl span{width:46px;height:36px;display:grid;place-items:center;color:#C9D2E0;transition:background .15s}
+.wctl span.x.hot{background:#C42B1C;color:#fff}
+.wctl svg{width:12px;height:12px;stroke:currentColor;stroke-width:1.4;fill:none}
+.trayicons{position:absolute;right:96px;bottom:0;height:46.7px;display:flex;align-items:center;gap:12px}
+.trayicons img{width:20px;height:20px;transition:transform .4s cubic-bezier(.2,.9,.3,1.5)}
+.trayicons img.bump{transform:scale(1.5)}
+.toast{right:14px;bottom:58px;width:400px;padding:16px 18px;display:flex;gap:14px;align-items:flex-start}
+.toast img{width:34px;height:34px}
+.toast b{display:block;font-size:16px;margin-bottom:4px}.toast span{font-size:14px;color:rgba(235,238,244,.7);line-height:1.4}
+#cur{position:absolute;left:0;top:0;width:28px;height:28px;z-index:99;pointer-events:none;display:none;filter:drop-shadow(0 3px 5px rgba(0,0,0,.5))}
+.ipadg{width:190px;height:140px;border-radius:22px;border:8px solid #DCE3EE;position:relative;margin:0 auto}
+.ipadg::after{content:"";position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;background:#DCE3EE;left:auto;right:6px}
+.url{margin-top:26px;font-size:24px;color:#7FB2F0;font-weight:600}
+</style></head><body>
+<div class="scene" id="intro"><div class="ink"></div><div class="center"><div>
+  <img class="mk pop" src="mark.svg"><h1 class="rise d1">Set up Glidepath</h1><p class="sub rise d2">Bridge on your PC, app on your iPad. About two minutes.</p>
+  <div class="chips rise d3"><div class="chip"><b>1</b>Install the Bridge on your PC</div><div class="chip"><b>2</b>Open Glidepath on your iPad</div><div class="chip"><b>3</b>Sign in on both. Done</div></div>
+</div></div></div>
+
+<div class="scene" id="install"><div class="wall"></div>
+  <div class="card dl" id="dl"><div class="f"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></div><div style="flex:1"><b>GlidepathBridge-Setup.exe</b><span>99 MB · Done</span></div><div class="btn blue" id="open">Open file</div></div>
+  <div class="card ss" id="ss"><div class="k">Only if Windows asks</div><h2>“Windows protected your PC”</h2><p>Windows shows this for new apps that aren't signed yet. Glidepath is safe to run.</p>
+    <div class="steps"><div class="st" id="s1"><span class="n">1</span><span class="t">Click <b>More info</b></span><span class="btn" id="b1">More info</span></div><div class="st" id="s2"><span class="n">2</span><span class="t">Click <b>Run anyway</b></span><span class="btn" id="b2">Run anyway</span></div></div></div>
+  <div class="card inst" id="inst"><div class="h"><img src="mark.svg"><div><b>Glidepath Bridge</b><span id="ist">Installing, one moment…</span></div></div><div class="prog"><i id="bar"></i></div><div class="ok" id="iok">Installed. No admin permission needed.</div></div>
+  <div class="task"><i class="start"></i><i></i><i></i><i></i><img class="pin" id="pin" src="mark.svg"><i></i></div><div class="clock"><span>14:32</span><span>11/12/2026</span></div>
+</div>
+
+<div class="scene" id="tray"><div class="wall"></div>
+  <div class="winshot" id="winshot"><img id="winimg" src="winshot.png"><div class="wctl"><span><svg viewBox="0 0 12 12"><path d="M1 6h10"/></svg></span><span><svg viewBox="0 0 12 12"><rect x="1.5" y="1.5" width="9" height="9"/></svg></span><span class="x" id="wx"><svg viewBox="0 0 12 12"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg></span></div></div>
+  <div class="card toast" id="toast"><img src="mark.svg"><div><b>Glidepath Bridge is still running</b><span>Your iPad stays connected. Find the Bridge by the clock; right-click it to quit.</span></div></div>
+  <div class="task"><i class="start"></i><i></i><i></i><i></i><img class="pin on" src="mark.svg"><i></i></div><div class="trayicons"><img id="trayic" src="mark.svg"></div><div class="clock"><span>14:34</span><span>11/12/2026</span></div>
+</div>
+
+<div class="scene" id="ipadcard"><div class="ink"></div><div class="center"><div><div class="ipadg pop"></div><h1 class="rise d1">Now, your iPad</h1><p class="sub rise d2">Safari, then sign in. That's it.</p></div></div></div>
+
+<div class="scene" id="outro"><div class="ink"></div><div class="center"><div><img class="mk pop" src="mark.svg"><h1 class="rise d1">Enjoy your flight</h1><p class="sub rise d2">Glidepath · free for Microsoft Flight Simulator 2020 and 2024</p><div class="url rise d3">glidepath-ad9.pages.dev</div></div></div></div>
+
+<svg id="cur" viewBox="0 0 24 24"><path d="M4 2.5l15 11.2-6.6.9 3.9 7.3-2.6 1.4-3.9-7.4L4 21z" fill="#fff" stroke="#111" stroke-width="1.3" stroke-linejoin="round"/></svg>
+<script>
+const $ = (id) => document.getElementById(id);
+window.stage = {
+  show(id) { document.querySelectorAll(".scene").forEach((s) => s.classList.toggle("on", s.id === id)); },
+  on(id, v = true) { $(id).classList.toggle("on", v); },
+  hi(id, v = true) { $(id).classList.toggle("hi", v); },
+  press(id, v = true) { $(id).classList.toggle("press", v); },
+  cls(id, c, v = true) { $(id).classList.toggle(c, v); },
+  bar(p) { $("bar").style.width = p + "%"; },
+  done() { $("ist").textContent = "Done"; $("iok").style.opacity = 1; },
+  cursor(x, y, show = true) { const c = $("cur"); c.style.display = show ? "block" : "none"; c.style.transform = `translate(${x}px,${y}px)`; },
+  center(id) { const r = $(id).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; },
+};
+</script></body></html>

@@ -1,0 +1,61 @@
+# Makes the Glidepath setup tutorial (4K, narrated) from the real website, Bridge and app.
+# Output: a prerelease "tutorial-video" (never the "latest" Bridge download) and a preview on
+# the tutorial-video branch.
+name: Tutorial video
+on:
+  push:
+    branches: [main]
+    paths: [".github/tutorial-video.txt"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env: { OUT: /tmp/vid, CHROME: /usr/bin/google-chrome, VIDEO_DIR: "${{ github.workspace }}/.github/video", SITE: "http://localhost:8142", BRIDGE: "http://localhost:4810" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: gh-pages, path: site }
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pnpm install --frozen-lockfile
+      - name: Build the app, start the Bridge (demo flight) and the website
+        run: |
+          (cd apps/web && npx vite build --logLevel warn)
+          cp apps/site/assets/fonts/inter-var.woff2 apps/site/assets/mark.svg .github/video/
+          mkdir -p $OUT
+          (cd apps/bridge && GLIDEPATH_APP_DIR=$GITHUB_WORKSPACE/apps/web/dist GLIDEPATH_UPDATES=0 GLIDEPATH_APP_MIRROR=0 nohup npx tsx src/index.ts --adapter replay --replay fixtures/SYNTHETIC-EGLL-EGCC.ndjson --speed 3 --no-open --port 4810 --data-dir /tmp/bd --no-mdns > /tmp/bridge.log 2>&1 &)
+          (cd site && nohup python3 -m http.server 8142 > /dev/null 2>&1 &)
+          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg >/dev/null
+          mkdir -p /tmp/pp && cd /tmp/pp && npm init -y >/dev/null && npm i puppeteer-core@23 >/dev/null
+      - name: Narration
+        run: pip install -q piper-tts==1.2.0 && bash .github/video/tts.sh
+      - name: Layers
+        run: cp .github/video/*.mjs /tmp/pp/ && cd /tmp/pp && node layers.mjs
+      - name: Record (real pages, 4K, 30 fps)
+        run: cd /tmp/pp && node record.mjs
+      - name: Compose
+        run: cd /tmp/pp && node compose.mjs && ls -la $OUT/*.mp4
+      - if: always()
+        run: tail -40 /tmp/bridge.log || true
+      - name: Preview and stills (branch tutorial-video)
+        run: |
+          mkdir -p /tmp/pub/stills && cd /tmp/pub
+          ffmpeg -hide_banner -loglevel error -y -i $OUT/glidepath-setup-4k.mp4 -vf scale=1920:-2 -c:v libx264 -preset veryfast -crf 23 -c:a copy glidepath-setup-1080p.mp4
+          D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 $OUT/glidepath-setup-4k.mp4)
+          for p in 3 10 18 26 34 42 50 58 66 74 82 90 98 106 114; do ffmpeg -hide_banner -loglevel error -y -ss $(python3 -c "print(min($p,$D-0.5))") -i $OUT/glidepath-setup-4k.mp4 -frames:v 1 -vf scale=1600:-2 -q:v 3 stills/t$(printf %03d $p).jpg; done
+          cp $OUT/scenes.json $OUT/vo/durations.json .
+          split -b 90m -d $OUT/glidepath-setup-4k.mp4 4k.part.
+          git init -q -b tutorial-video && git add -A
+          git -c user.name="glidepath-bot" -c user.email="bot@users.noreply.github.com" commit -qm "Tutorial video ${{ github.sha }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" tutorial-video
+      - name: Publish the 4K video (prerelease, never the latest download)
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release delete tutorial-video --repo "${{ github.repository }}" --yes --cleanup-tag 2>/dev/null || true
+          gh release create tutorial-video $OUT/glidepath-setup-4k.mp4 /tmp/pub/glidepath-setup-1080p.mp4 --repo "${{ github.repository }}" --prerelease --latest=false --title "Glidepath setup video" --notes "How to install Glidepath Bridge on your PC and connect your iPad. 4K and 1080p."
