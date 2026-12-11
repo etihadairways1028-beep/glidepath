@@ -58,10 +58,12 @@ const ease = (t) => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
 class Rec {
   constructor(page, kind) { this.page = page; this.kind = kind; this.cx = null; this.cy = null; this.id = null; this.n = 0; }
-  begin(id, layout) { this.id = id; this.layout = layout; this.n = 0; this.dir = join(OUT, "frames", id); rmSync(this.dir, { recursive: true, force: true }); mkdirSync(this.dir, { recursive: true }); }
-  end() { scenes.push({ id: this.id, frames: this.n, layout: this.layout }); console.log(`scene ${this.id}: ${this.n} frames`); }
+  begin(id, layout) { this.id = id; this.layout = layout; this.n = 0; this.rec = want(id); this.dir = join(OUT, "frames", id); if (this.rec) { rmSync(this.dir, { recursive: true, force: true }); mkdirSync(this.dir, { recursive: true }); } }
+  end() { if (this.rec) scenes.push({ id: this.id, frames: this.n, layout: this.layout }); console.log(`scene ${this.id}: ${this.n} frames${this.rec ? "" : " (played, not recorded)"}`); }
   async frame(fn, arg) {
     await this.page.evaluate((dt, fnSrc, a) => { window.__gpClock && window.__gpClock.advance(dt); if (fnSrc) (0, eval)("(" + fnSrc + ")")(a); }, DT, fn ? fn.toString() : null, arg ?? null);
+    // A scene that isn't recorded here (another machine records it) still plays, with its clock, but faster.
+    if (!this.rec) { this.n++; if (this.n % 3 === 0) await new Promise((r) => setTimeout(r, 5)); return; }
     await this.page.screenshot({ path: join(this.dir, String(this.n++).padStart(5, "0") + ".jpg"), type: "jpeg", quality: 92 });
   }
   get t() { return this.n / FPS; }

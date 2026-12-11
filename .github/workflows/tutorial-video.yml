@@ -1,4 +1,5 @@
 # Makes the Glidepath setup tutorial (4K, narrated) from the real website, Bridge and app.
+# Four machines record different scenes at once; a last one joins them and adds the voice.
 # Output: a prerelease "tutorial-video" (never the "latest" Bridge download) and a preview on
 # the tutorial-video branch.
 name: Tutorial video
@@ -9,11 +10,27 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+env: { OUT: /tmp/vid, CHROME: /usr/bin/google-chrome, SITE: "http://localhost:8142", BRIDGE: "http://localhost:4810" }
 jobs:
-  video:
+  voice:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
-    env: { OUT: /tmp/vid, CHROME: /usr/bin/google-chrome, VIDEO_DIR: "${{ github.workspace }}/.github/video", SITE: "http://localhost:8142", BRIDGE: "http://localhost:4810" }
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg >/dev/null && pip install -q piper-tts==1.2.0 && bash .github/video/tts.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: vo, path: /tmp/vid/vo }
+  record:
+    needs: voice
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ["intro,download,install,ipadcard,outro", "account,network,finish,tray", "ipadopen,signin", "live"]
+    env: { VIDEO_DIR: "${{ github.workspace }}/.github/video", ONLY: "${{ matrix.part }}" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -21,35 +38,48 @@ jobs:
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm }
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.11" }
       - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with: { name: vo, path: /tmp/vid/vo }
       - name: Build the app, start the Bridge (demo flight) and the website
         run: |
           (cd apps/web && npx vite build --logLevel warn)
           cp apps/site/assets/fonts/inter-var.woff2 apps/site/assets/mark.svg .github/video/
-          mkdir -p $OUT
           (cd apps/bridge && GLIDEPATH_APP_DIR=$GITHUB_WORKSPACE/apps/web/dist GLIDEPATH_UPDATES=0 GLIDEPATH_APP_MIRROR=0 nohup npx tsx src/index.ts --adapter replay --replay fixtures/SYNTHETIC-EGLL-EGCC.ndjson --speed 3 --no-open --port 4810 --data-dir /tmp/bd --no-mdns > /tmp/bridge.log 2>&1 &)
           (cd site && nohup python3 -m http.server 8142 > /dev/null 2>&1 &)
           sudo apt-get update -q && sudo apt-get install -y -q ffmpeg >/dev/null
           mkdir -p /tmp/pp && cd /tmp/pp && npm init -y >/dev/null && npm i puppeteer-core@23 >/dev/null
-      - name: Narration
-        run: pip install -q piper-tts==1.2.0 && bash .github/video/tts.sh
-      - name: Layers
-        run: cp .github/video/*.mjs /tmp/pp/ && cd /tmp/pp && node layers.mjs
-      - name: Record (real pages, 4K, 30 fps)
-        run: cd /tmp/pp && node record.mjs
-      - name: Compose
-        run: cd /tmp/pp && node compose.mjs && ls -la $OUT/*.mp4
-      - if: always()
-        run: tail -40 /tmp/bridge.log || true
+          cp $GITHUB_WORKSPACE/.github/video/*.mjs /tmp/pp/
+          sleep 60
+      - name: Record and encode these scenes (4K, 30 fps)
+        run: cd /tmp/pp && node layers.mjs && node record.mjs && MODE=segments node compose.mjs
+      - uses: actions/upload-artifact@v4
+        with: { name: "part-${{ strategy.job-index }}", path: /tmp/vid/seg, retention-days: 3 }
+  finish:
+    needs: record
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env: { VIDEO_DIR: "${{ github.workspace }}/.github/video" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { name: vo, path: /tmp/vid/vo }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "part-*", path: /tmp/vid/parts }
+      - name: Join and add the voice
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg >/dev/null
+          echo '[]' > $OUT/scenes.json
+          MODE=final node .github/video/compose.mjs && ls -la $OUT/*.mp4
       - name: Preview and stills (branch tutorial-video)
         run: |
           mkdir -p /tmp/pub/stills && cd /tmp/pub
           ffmpeg -hide_banner -loglevel error -y -i $OUT/glidepath-setup-4k.mp4 -vf scale=1920:-2 -c:v libx264 -preset veryfast -crf 23 -c:a copy glidepath-setup-1080p.mp4
           D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 $OUT/glidepath-setup-4k.mp4)
-          for p in 3 10 18 26 34 42 50 58 66 74 82 90 98 106 114; do ffmpeg -hide_banner -loglevel error -y -ss $(python3 -c "print(min($p,$D-0.5))") -i $OUT/glidepath-setup-4k.mp4 -frames:v 1 -vf scale=1600:-2 -q:v 3 stills/t$(printf %03d $p).jpg; done
-          cp $OUT/scenes.json $OUT/vo/durations.json .
+          for p in 3 10 18 26 34 42 50 58 66 74 82 90 98 106 114 122; do ffmpeg -hide_banner -loglevel error -y -ss $(python3 -c "print(min($p,$D-0.5))") -i $OUT/glidepath-setup-4k.mp4 -frames:v 1 -vf scale=1600:-2 -q:v 3 stills/t$(printf %03d $p).jpg; done
+          cp $OUT/vo/durations.json .
           split -b 90m -d $OUT/glidepath-setup-4k.mp4 4k.part.
           git init -q -b tutorial-video && git add -A
           git -c user.name="glidepath-bot" -c user.email="bot@users.noreply.github.com" commit -qm "Tutorial video ${{ github.sha }}"
