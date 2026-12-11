@@ -2,8 +2,8 @@
 // shows live data on every page, the installer needs no admin, installs for this user and
 // opens the app. Pictures and results go to OUT.
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 
 const OUT = process.env.OUT; mkdirSync(OUT, { recursive: true });
 const R = { ok: true, checks: [] };
@@ -41,8 +41,9 @@ try {
   check("Installer needs no admin prompt", lvl === 'level="asInvoker"', lvl);
   // Wait for the installer only (it opens the app, which keeps running).
   ps(`$p = Start-Process -FilePath '${q(setup)}' -ArgumentList '/S' -PassThru; [void]$p.WaitForExit(180000)`);
-  const inst = join(process.env.LOCALAPPDATA, "Programs", "Glidepath Bridge", "GlidepathBridge.exe");
-  check("Installs for this user", existsSync(inst), inst);
+  const progs = join(process.env.LOCALAPPDATA, "Programs");
+  const inst = readdirSync(progs).map((d) => join(progs, d, "GlidepathBridge.exe")).find((f) => existsSync(f) && readdirSync(dirname(f)).some((x) => /^Uninstall .*\.exe$/i.test(x)));
+  check("Installs for this user", !!inst, inst ?? readdirSync(progs));
   check("Start menu shortcut", existsSync(join(process.env.APPDATA, "Microsoft", "Windows", "Start Menu", "Programs", "Glidepath Bridge.lnk")));
   let started = false; for (let i = 0; i < 40 && !started; i++) { started = await health(); if (!started) await sleep(1000); }
   check("Opens by itself after a silent install (how updates finish)", started);

@@ -58,7 +58,7 @@ export class Updater {
     fetchImpl?: typeof fetch; run?: (file: string, args: string[]) => void; platform?: NodeJS.Platform;
   }) {
     const exe = o.execPath ?? process.execPath;
-    const installed = (o.platform ?? process.platform) === "win32" && /glidepathbridge\.exe$/i.test(exe) && (existsSync(join(dirname(exe), "Uninstall.exe")) || existsSync(join(dirname(exe), "Uninstall Glidepath Bridge.exe")));
+    const installed = (o.platform ?? process.platform) === "win32" && /glidepathbridge\.exe$/i.test(exe) && (existsSync(join(dirname(exe), "Uninstall.exe")) || existsSync(join(dirname(exe), "Uninstall Glidepath Bridge.exe")) || process.env.GLIDEPATH_INSTALLED === "1");
     this.st = { current: o.version, latest: null, state: "idle", progress: 0, notes: null, message: null, canInstall: installed || !!o.run, checkedAt: null };
     this.dir = join(o.dataDir, "updates");
   }

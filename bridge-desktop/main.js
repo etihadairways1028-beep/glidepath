@@ -29,12 +29,17 @@ function engineArgs() {
   return ["--no-open", ...pass];
 }
 
+/** Installed with the installer (so updates can install themselves), not run from the zip. */
+function installed() {
+  try { return app.isPackaged && fs.readdirSync(path.dirname(app.getPath("exe"))).some((f) => /^Uninstall .*\.exe$/i.test(f)); } catch { return false; }
+}
+
 function startEngine() {
   const main = path.join(RES, "bridge", "glidepath-bridge.cjs");
   engine = utilityProcess.fork(main, engineArgs(), {
     serviceName: "Glidepath Bridge engine",
     stdio: "ignore",
-    env: { ...process.env, GLIDEPATH_APP_DIR: path.join(RES, "web"), GLIDEPATH_SHELL: "desktop", GLIDEPATH_DEMO_DIR: path.join(RES, "demo") },
+    env: { ...process.env, GLIDEPATH_APP_DIR: path.join(RES, "web"), GLIDEPATH_SHELL: "desktop", GLIDEPATH_DEMO_DIR: path.join(RES, "demo"), GLIDEPATH_INSTALLED: installed() ? "1" : "0" },
   });
   engine.on("message", (m) => {
     if (!m || typeof m !== "object") return;

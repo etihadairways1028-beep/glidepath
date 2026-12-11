@@ -52,3 +52,13 @@ jobs:
           gh release create "v$V" GlidepathBridge-Setup.exe GlidepathBridge-Setup.exe.sha256 GlidepathBridge-windows-x64.zip GlidepathBridge-windows-x64.zip.sha256 \
             --repo "${{ github.repository }}" --target "${{ github.sha }}" --latest --title "Glidepath Bridge $V" \
             --notes "Glidepath Bridge as a full Windows app: its own window, an icon by the clock, one-click install with no admin prompt, silent updates. Sign in with your Glidepath account; your iPad connects by itself."
+      - name: Tell installed Bridges about the new version (bridge.json on the website)
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          V=$(node -p "require('./bridge-desktop/package.json').version")
+          SHA=$(cut -d' ' -f1 bridge-desktop/release/GlidepathBridge-Setup.exe.sha256)
+          git clone -q --depth 1 --branch gh-pages "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" site
+          cd site
+          printf '{\n  "version": "%s",\n  "sha256": "%s",\n  "url": "https://github.com/${{ github.repository }}/releases/download/v%s/GlidepathBridge-Setup.exe",\n  "notes": "Glidepath Bridge is now a full Windows app: its own window, an icon by the clock, no admin prompts, silent updates. Sign in with your Glidepath account and your iPad connects by itself."\n}\n' "$V" "$SHA" "$V" > bridge.json
+          cat bridge.json
+          git -c user.name="glidepath-bot" -c user.email="bot@users.noreply.github.com" commit -qam "Bridge $V is out" && git push -q origin gh-pages
