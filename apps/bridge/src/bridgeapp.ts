@@ -409,7 +409,12 @@ export function bridgePage(): string {
 var $=function(id){return document.getElementById(id)};
 var ORDER=["account","network","how","extras"];
 var st=null,view="",net=null,scanning=false,mode="in";
-function api(p,b){return fetch(p,b===undefined?{cache:"no-store"}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw new Error(j.error||"Something went wrong. Try again.");return j})})}
+var down=false;
+function api(p,b){return fetch(p,b===undefined?{cache:"no-store"}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}).catch(function(){lost();throw new Error("The Bridge isn't answering. It's restarting or was closed. This window reconnects by itself; if not, open Glidepath Bridge from the Start menu.")}).then(function(r){if(down)back();return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw new Error(j.error||"Something went wrong. Try again.");return j})})}
+/* The Bridge restarted (an update) or was quit: say so, then reload when it's back. */
+function lost(){if(down)return;down=true;var d=document.createElement("div");d.id="lost";d.setAttribute("role","alert");d.style.cssText="position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:99;padding:12px 18px;border-radius:14px;background:#2A1F12;color:#FFD08A;box-shadow:0 10px 30px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,181,71,.35);font-size:14px;font-weight:600";d.textContent="Reconnecting to the Bridge…";document.body.appendChild(d);
+  (function ping(){fetch("/healthz",{cache:"no-store"}).then(function(r){if(r.ok)location.reload();else setTimeout(ping,1500)}).catch(function(){setTimeout(ping,1500)})})()}
+function back(){down=false;var d=document.getElementById("lost");if(d)d.remove()}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 var APP=["p-overview","p-devices","p-network","p-addons","p-activity","p-settings"];
 function go(v){
