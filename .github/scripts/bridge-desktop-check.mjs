@@ -39,7 +39,8 @@ try {
   const man = readFileSync(setup).toString("latin1");
   const lvl = (man.match(/level="[A-Za-z]+"/) ?? [])[0];
   check("Installer needs no admin prompt", lvl === 'level="asInvoker"', lvl);
-  ps(`Start-Process -FilePath '${q(setup)}' -ArgumentList '/S' -Wait`);
+  // Wait for the installer only (it opens the app, which keeps running).
+  ps(`$p = Start-Process -FilePath '${q(setup)}' -ArgumentList '/S' -PassThru; [void]$p.WaitForExit(180000)`);
   const inst = join(process.env.LOCALAPPDATA, "Programs", "Glidepath Bridge", "GlidepathBridge.exe");
   check("Installs for this user", existsSync(inst), inst);
   check("Start menu shortcut", existsSync(join(process.env.APPDATA, "Microsoft", "Windows", "Start Menu", "Programs", "Glidepath Bridge.lnk")));
