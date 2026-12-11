@@ -52,7 +52,8 @@ export class ReplayAdapter extends EventEmitter implements SimAdapter {
       while (i < frames.length && frames[i]!.t - fileStart <= elapsedFileMs) {
         const src = frames[i]!;
         const { seq: _s, ...rest } = src;
-        const out: RawFrame = { ...rest, t: wallStart + (src.t - fileStart) };
+        // Stamped when sent, like a real sim (at any replay speed the Bridge sees fresh frames).
+        const out: RawFrame = { ...rest, t: Date.now() };
         this.emit("frame", out);
         i++;
       }
