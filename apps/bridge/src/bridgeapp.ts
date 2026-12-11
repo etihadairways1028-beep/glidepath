@@ -233,6 +233,12 @@ a{color:#8CC2FF}
 @keyframes fadeNum{from{opacity:.55}}
 
 @media (max-width:860px){.app{grid-template-columns:1fr}.rail{display:none}.tiles{grid-template-columns:repeat(2,1fr)}.netwrap{grid-template-columns:1fr}.view{padding:30px 26px}}
+/* inside the desktop app: our own title bar (Windows draws the buttons on the right) */
+.titlebar{display:none;position:fixed;top:0;left:0;right:0;height:36px;z-index:50;-webkit-app-region:drag;align-items:center;gap:10px;padding:0 16px;font-size:12.5px;font-weight:600;color:var(--ink3)}
+.titlebar svg{width:16px;height:16px}
+body.desk .titlebar{display:flex}
+body.desk .app{padding-top:40px}
+body.desk .titlebar a,body.desk .titlebar button{-webkit-app-region:no-drag}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 `;
 
@@ -240,6 +246,7 @@ export function bridgePage(): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Glidepath Bridge</title><link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,${Buffer.from(MARK_SRC).toString("base64")}"><style>${CSS}</style></head><body>
 <div class="sky" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+<div class="titlebar">${mark()}Glidepath Bridge</div>
 <div class="app" id="app">
   <aside class="rail glass" id="rail">
     <div class="brand">${mark()}<div><b>Glidepath Bridge</b><small>Setup</small></div></div>
@@ -407,6 +414,7 @@ export function bridgePage(): string {
 <script>
 (function(){
 var $=function(id){return document.getElementById(id)};
+if(/[?&]shell=1/.test(location.search)||/Electron/.test(navigator.userAgent))document.body.classList.add("desk");
 var ORDER=["account","network","how","extras"];
 var st=null,view="",net=null,scanning=false,mode="in";
 var down=false;

@@ -1,0 +1,54 @@
+# Builds Glidepath Bridge, the desktop app (Electron), on Windows; tests it there; and when
+# every test passes, publishes it as the download on the website.
+name: Glidepath Bridge desktop app
+on:
+  push:
+    branches: [main]
+    paths: [".github/bridge-desktop.txt"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build-test-publish:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22.23.5, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: Build the web app and the Bridge engine
+        run: |
+          (cd apps/web && npx vite build --logLevel warn)
+          (cd apps/bridge && npx esbuild src/index.ts --bundle --platform=node --format=cjs --target=node22 --inject:scripts/suppress-warnings.js --outfile=../../bridge-desktop/build/bridge/glidepath-bridge.cjs --log-level=warning)
+          mkdir -p bridge-desktop/build/web bridge-desktop/build/demo
+          cp -r apps/web/dist/. bridge-desktop/build/web/
+          cp apps/bridge/fixtures/SYNTHETIC-EGLL-EGCC.ndjson bridge-desktop/build/demo/
+      - name: Package the desktop app
+        working-directory: bridge-desktop
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: "false" }
+        run: |
+          npm install --no-audit --no-fund
+          npx electron-builder --win --publish never
+          ls release
+      - name: Test on Windows
+        run: node .github/scripts/bridge-desktop-check.mjs
+        env: { OUT: "${{ github.workspace }}\\desktop-check" }
+      - if: always()
+        name: Save test pictures (branch bridge-desktop-check)
+        run: |
+          cd desktop-check || exit 0
+          git init -q -b bridge-desktop-check && git add -A
+          git -c user.name="glidepath-bot" -c user.email="bot@users.noreply.github.com" commit -qm "Desktop check ${{ github.sha }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" bridge-desktop-check
+      - name: Publish as the website download
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          cd bridge-desktop/release
+          V=$(node -p "require('../package.json').version")
+          for f in GlidepathBridge-Setup.exe GlidepathBridge-windows-x64.zip; do sha256sum "$f" > "$f.sha256"; done
+          gh release create "v$V" GlidepathBridge-Setup.exe GlidepathBridge-Setup.exe.sha256 GlidepathBridge-windows-x64.zip GlidepathBridge-windows-x64.zip.sha256 \
+            --repo "${{ github.repository }}" --target "${{ github.sha }}" --latest --title "Glidepath Bridge $V" \
+            --notes "Glidepath Bridge as a full Windows app: its own window, an icon by the clock, one-click install with no admin prompt, silent updates. Sign in with your Glidepath account; your iPad connects by itself."

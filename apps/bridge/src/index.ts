@@ -251,6 +251,8 @@ async function main(): Promise<void> {
     process.exit(0);
   };
   process.on("SIGINT", () => void shutdown("SIGINT"));
+  // The desktop app's tray "Quit" asks the engine to stop cleanly.
+  shell?.on("message", (e) => { if ((e.data as { type?: string } | null)?.type === "quit") void shutdown("quit"); });
   process.on("SIGTERM", () => void shutdown("SIGTERM"));
   process.on("uncaughtException", (e) => log.error("Uncaught exception (Bridge keeps running)", e));
   process.on("unhandledRejection", (e) => log.error("Unhandled rejection (Bridge keeps running)", e));
@@ -260,6 +262,7 @@ async function main(): Promise<void> {
   server.onQuit = () => void shutdown("quit");
   // After the firewall is opened from the Network page, start again listening on the Wi-Fi too.
   server.onRelaunch = () => {
+    if (shell) { shell.postMessage({ type: "relaunch" }); return; }
     try { spawn(process.execPath, [...process.argv.slice(process.execPath === process.argv[1] ? 2 : 1).filter((a) => a !== "--no-open" && a !== "--background"), "--no-open"], { detached: true, stdio: "ignore", windowsHide: true, env: { ...process.env, GLIDEPATH_RELAUNCH: "1" } }).unref(); } catch { return; }
     void shutdown("relaunch");
   };
@@ -303,7 +306,12 @@ function removeOldCodeFile(): void {
  * Uses Microsoft Edge (part of every Windows 10 and 11) in app mode with its own profile, so it never mixes
  * with your normal browser and the connection is remembered. Falls back to Chrome, then the default browser.
  */
+/** Running inside the Glidepath Bridge desktop app (Electron): it owns the windows. */
+type ShellPort = { postMessage(m: unknown): void; on(ev: "message", fn: (e: { data: unknown }) => void): void };
+const shell: ShellPort | null = (process as unknown as { parentPort?: ShellPort }).parentPort ?? null;
+
 function openAppWindow(url: string, size = "1320,880"): void {
+  if (shell) { shell.postMessage({ type: "open", url }); return; }
   if (platform() !== "win32") return openInBrowser(url);
   const pf = [process.env["ProgramFiles(x86)"], process.env.ProgramFiles, process.env.LOCALAPPDATA].filter(Boolean) as string[];
   const candidates = [

@@ -1,0 +1,53 @@
+// Tests the Glidepath Bridge desktop app on Windows: the app starts its engine and window,
+// shows live data on every page, the installer needs no admin, installs for this user and
+// opens the app. Pictures and results go to OUT.
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+const OUT = process.env.OUT; mkdirSync(OUT, { recursive: true });
+const R = { ok: true, checks: [] };
+const check = (name, pass, info) => { R.checks.push({ name, pass: !!pass, info }); if (!pass) R.ok = false; console.log(`${pass ? "PASS" : "FAIL"} ${name}`, info ?? ""); };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const ps = (cmd) => execFileSync("powershell.exe", ["-NoProfile", "-Command", cmd], { encoding: "utf8" }).trim();
+const q = (s) => s.replace(/'/g, "''");
+const rel = join(process.cwd(), "bridge-desktop", "release");
+const unpacked = join(rel, "win-unpacked", "GlidepathBridge.exe");
+const health = () => fetch("http://localhost:4810/healthz", { signal: AbortSignal.timeout(1500) }).then((r) => r.ok).catch(() => false);
+
+try {
+  check("App built", existsSync(unpacked), unpacked);
+  const pe = readFileSync(unpacked); const off = pe.readUInt32LE(0x3c);
+  check("No console window", pe.readUInt16LE(off + 24 + 68) === 2);
+  // 1. The app itself, with the demo flight, taking pictures of each page.
+  const snap = join(OUT, "pages");
+  const demo = join(rel, "win-unpacked", "resources", "demo", "SYNTHETIC-EGLL-EGCC.ndjson");
+  const pid = ps(`$env:GP_SNAPSHOT_DIR='${q(snap)}'; $env:GLIDEPATH_UPDATES='0'; (Start-Process -FilePath '${q(unpacked)}' -ArgumentList '--adapter','replay','--replay','"${q(demo)}"','--speed','20' -PassThru).Id`);
+  let up = false; for (let i = 0; i < 60 && !up; i++) { up = await health(); if (!up) await sleep(1000); }
+  check("Engine starts inside the app", up);
+  const st = await fetch("http://localhost:4810/api/bridge/live").then((r) => r.json()).catch((e) => ({ error: String(e) }));
+  check("Live flight data", st.sim === "connected", st);
+  const ns = ps("netstat -ano -p tcp | Select-String ':4810 ' | Out-String");
+  check("No firewall pop-up (this PC only until you opt in)", /127\.0\.0\.1:4810/.test(ns) && !/0\.0\.0\.0:4810/.test(ns), ns.trim().split("\n")[0]);
+  let done = false; for (let i = 0; i < 90 && !done; i++) { done = existsSync(join(snap, "ok.txt")); if (!done) await sleep(1000); }
+  check("Window shows every page", done && ["p-overview", "p-devices", "p-network", "p-addons", "p-activity", "p-settings"].every((p) => existsSync(join(snap, p + ".png"))));
+  await sleep(5000);
+  check("Quits cleanly (engine stopped too)", !(await health()));
+  try { ps(`Stop-Process -Id ${pid} -Force -ErrorAction SilentlyContinue`); } catch { /* already gone */ }
+  // 2. The installer.
+  const setup = join(rel, "GlidepathBridge-Setup.exe");
+  const man = readFileSync(setup).toString("latin1");
+  const lvl = (man.match(/level="[A-Za-z]+"/) ?? [])[0];
+  check("Installer needs no admin prompt", lvl === 'level="asInvoker"', lvl);
+  ps(`Start-Process -FilePath '${q(setup)}' -ArgumentList '/S' -Wait`);
+  const inst = join(process.env.LOCALAPPDATA, "Programs", "Glidepath Bridge", "GlidepathBridge.exe");
+  check("Installs for this user", existsSync(inst), inst);
+  check("Start menu shortcut", existsSync(join(process.env.APPDATA, "Microsoft", "Windows", "Start Menu", "Programs", "Glidepath Bridge.lnk")));
+  let started = false; for (let i = 0; i < 40 && !started; i++) { started = await health(); if (!started) await sleep(1000); }
+  check("Opens by itself after a silent install (how updates finish)", started);
+  const ver = await fetch("http://localhost:4810/api/update").then((r) => r.json()).catch(() => null);
+  check("Updates can install themselves", ver?.canInstall === true, ver);
+  try { ps("Stop-Process -Name GlidepathBridge -Force -ErrorAction SilentlyContinue"); } catch { /* none */ }
+} catch (e) { check("Run", false, String(e?.stack ?? e)); }
+writeFileSync(join(OUT, "results.json"), JSON.stringify(R, null, 2));
+process.exit(R.ok ? 0 : 1);
