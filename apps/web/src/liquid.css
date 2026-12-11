@@ -1216,3 +1216,12 @@ li.on .cl-text { color: var(--mist); }
 .fs-reading span { color: var(--muted, #9aa3ad); font-size: 13px; line-height: 1.4; }
 .fs-spin { flex: none; width: 18px; height: 18px; margin-top: 1px; border-radius: 50%; border: 2px solid rgba(255,255,255,.15); border-top-color: var(--accent, #6fb7ff); animation: fs-spin .8s linear infinite; }
 @keyframes fs-spin { to { transform: rotate(360deg); } }
+
+/* iPad and phones: cards inside a page sit over a still, smooth sky, where a backdrop blur looks
+   the same as none but makes the iPad repaint every card whenever anything on screen moves.
+   The menu and top bars keep their frosted glass. */
+@media (hover: none) {
+  .page *, .page *::before, .page *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .page .glass { background-color: rgba(16, 22, 34, .78); }
+  :root[data-theme="light"] .page .glass { background-color: rgba(255, 255, 255, .82); }
+}

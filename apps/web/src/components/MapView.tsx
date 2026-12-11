@@ -212,6 +212,16 @@ function labelBox(light: boolean): ImageData {
   return g.getImageData(0, 0, W, H);
 }
 
+/** Close a map without forcing its WebGL context shut (the slowest part of closing, on iPad most of all);
+ *  the browser frees the context with the canvas. */
+function freeMap(m: maplibregl.Map): void {
+  try {
+    const gl = (m as unknown as { painter?: { context?: { gl?: WebGLRenderingContext } } }).painter?.context?.gl;
+    if (gl) { const get = gl.getExtension.bind(gl); (gl as unknown as { getExtension: (n: string) => unknown }).getExtension = (n: string) => (n === "WEBGL_lose_context" ? null : get(n)); }
+  } catch { /* engine internals changed: close it the normal way */ }
+  try { m.remove(); } catch { /* already gone */ }
+}
+
 export function MapView({ trail, plan, aircraft, airports = [], traffic = [], busy = [], atc = [], metars = [], radarTiles = null, centres = [], radarFrames = null, radarIndex = 0, radarOpacity = 0.7, onSelectAtc, onSelectMetar, onView, follow, center, zoom: startZoom, threeD = false, lite = false, stands = [], simLayout = null, taxiLine = null, chaseOffset = 0, agl = null, onGround = false, onSelectTraffic, onUserMove, interactive = true, history, selTrack, flyTo, holds = [], onSelectFix, nextFix = null, fitRoute = 0, runwayLines = [], fitBox = null }: MapViewProps) {
   // Your SID/STAR picks: the plan's line shows only while it's the one you're flying.
   const pick = useChoice(plan?.origin.icao ?? null, plan?.destination.icao ?? null);
@@ -408,54 +418,61 @@ export function MapView({ trail, plan, aircraft, airports = [], traffic = [], bu
 
   useEffect(() => {
     if (!el.current) return;
-    kindRef.current = wanted;
-    const m = new maplibregl.Map({
-      container: el.current, style: styleFor(wanted), center: aircraft ? [aircraft.lon, aircraft.lat] : center ?? [0, 30], zoom: aircraft ? 7 : startZoom ?? (center ? 14 : 1.6),
-      attributionControl: { compact: true }, interactive, dragRotate: false, pitchWithRotate: false, fadeDuration: 150,
-      // 3x phone screens: draw at 2x. About half the pixels every frame, and no visible difference at map scale.
-      pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
-    });
-    map.current = m; if (location.search.includes("gpdebug")) (window as unknown as { __gpMap?: unknown }).__gpMap = m;
-    let failures = 0;
-    m.on("error", (e) => {
-      const msg = String((e as { error?: { message?: string; status?: number } }).error?.message ?? "");
-      // A whole style that can't load means we're offline: fall back to coastlines.
-      // Only the style or the tile index failing counts; a few missing tiles are normal.
-      const k = kindRef.current;
-      if (k === "offline") return;
-      if (k === "satellite") {
-        // Labels missing is fine; imagery failing over and over means no connection.
-        if (/tiles\.maps\.eox\.at/i.test(msg) && ++failures >= 8) setTilesOk(false);
-      } else if (/openfreemap\.org\/(styles\/[a-z]+|planet)(?=[\s"')]|$)/i.test(msg)) {
-        setTilesOk(false);
-      }
-    });
-    m.on("style.load", () => {
-      // Low sun from the south-west: building walls shade clearly, so you can tell how tall and big they are.
-      try { m.setLight({ anchor: "map", position: [1.4, 210, 38], color: "#ffffff", intensity: 0.62 }); } catch { /* older engine */ }
-      addOverlays(m); setReady(true);
-    });
-    m.on("click", "traffic", (e) => {
-      const f = e.features?.[0];
-      if (f) handlers.current.onSelectTraffic?.(JSON.parse(String(f.properties?.raw ?? "null")));
-    });
-    m.on("click", (e) => {
-      if (m.getLayer("traffic") && !m.queryRenderedFeatures(e.point, { layers: ["traffic"] }).length) handlers.current.onSelectTraffic?.(null);
-    });
-    const fixClick = (e: maplibregl.MapLayerMouseEvent) => { const f = e.features?.[0]; if (f) { e.originalEvent.stopPropagation(); handlers.current.onSelectFix?.(Number(f.properties?.i)); } };
-    m.on("click", "fixes", fixClick); m.on("click", "fixes-vnav", fixClick);
-    for (const id of ["fixes", "fixes-vnav"]) { m.on("mouseenter", id, () => { m.getCanvas().style.cursor = "pointer"; }); m.on("mouseleave", id, () => { m.getCanvas().style.cursor = ""; }); }
-    m.on("click", "atc", (e) => { const f = e.features?.[0]; if (f) handlers.current.onSelectAtc?.(JSON.parse(String(f.properties?.raw ?? "null"))); });
-    m.on("click", "metars", (e) => { const f = e.features?.[0]; if (f) handlers.current.onSelectMetar?.(JSON.parse(String(f.properties?.raw ?? "null"))); });
-    for (const id of ["atc", "metars"]) { m.on("mouseenter", id, () => (m.getCanvas().style.cursor = "pointer")); m.on("mouseleave", id, () => (m.getCanvas().style.cursor = "")); }
-    const view = () => { const b = m.getBounds(); handlers.current.onView?.([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], m.getZoom()); };
-    m.on("moveend", view); m.once("idle", view);
-    m.on("mouseenter", "traffic", () => (m.getCanvas().style.cursor = "pointer"));
-    m.on("mouseleave", "traffic", () => (m.getCanvas().style.cursor = ""));
-    // A pinch or scroll by the user wins over the automatic ground zoom.
-    m.on("zoomstart", (e) => { if ((e as { originalEvent?: unknown }).originalEvent) zoomGoal.current = null; });
-    m.on("dragstart", () => { cancelAnimationFrame(glideRaf.current); handlers.current.onUserMove?.(); });
-    return () => { cancelAnimationFrame(glideRaf.current); cancelAnimationFrame(acRaf.current); acRaf.current = 0; acMarker.current?.remove(); acMarker.current = null; window.clearTimeout(trailTimer.current); trailTimer.current = 0; m.remove(); map.current = null; };
+    // Build the map just after the screen has appeared, not in the same moment as the tap: creating
+    // a WebGL map is the heaviest part of opening a screen, and doing it first made switching stutter.
+    let m: maplibregl.Map | null = null, cancelled = false, r1 = 0, t1 = 0;
+    const create = (): maplibregl.Map => {
+      kindRef.current = wanted;
+      const m = new maplibregl.Map({
+        container: el.current!, style: styleFor(wanted), center: aircraft ? [aircraft.lon, aircraft.lat] : center ?? [0, 30], zoom: aircraft ? 7 : startZoom ?? (center ? 14 : 1.6),
+        attributionControl: { compact: true }, interactive, dragRotate: false, pitchWithRotate: false, fadeDuration: 150,
+        // 3x phone screens: draw at 2x. About half the pixels every frame, and no visible difference at map scale.
+        pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+      });
+      map.current = m; if (location.search.includes("gpdebug")) (window as unknown as { __gpMap?: unknown }).__gpMap = m;
+      let failures = 0;
+      m.on("error", (e) => {
+        const msg = String((e as { error?: { message?: string; status?: number } }).error?.message ?? "");
+        // A whole style that can't load means we're offline: fall back to coastlines.
+        // Only the style or the tile index failing counts; a few missing tiles are normal.
+        const k = kindRef.current;
+        if (k === "offline") return;
+        if (k === "satellite") {
+          // Labels missing is fine; imagery failing over and over means no connection.
+          if (/tiles\.maps\.eox\.at/i.test(msg) && ++failures >= 8) setTilesOk(false);
+        } else if (/openfreemap\.org\/(styles\/[a-z]+|planet)(?=[\s"')]|$)/i.test(msg)) {
+          setTilesOk(false);
+        }
+      });
+      m.on("style.load", () => {
+        // Low sun from the south-west: building walls shade clearly, so you can tell how tall and big they are.
+        try { m.setLight({ anchor: "map", position: [1.4, 210, 38], color: "#ffffff", intensity: 0.62 }); } catch { /* older engine */ }
+        addOverlays(m); setReady(true);
+      });
+      m.on("click", "traffic", (e) => {
+        const f = e.features?.[0];
+        if (f) handlers.current.onSelectTraffic?.(JSON.parse(String(f.properties?.raw ?? "null")));
+      });
+      m.on("click", (e) => {
+        if (m.getLayer("traffic") && !m.queryRenderedFeatures(e.point, { layers: ["traffic"] }).length) handlers.current.onSelectTraffic?.(null);
+      });
+      const fixClick = (e: maplibregl.MapLayerMouseEvent) => { const f = e.features?.[0]; if (f) { e.originalEvent.stopPropagation(); handlers.current.onSelectFix?.(Number(f.properties?.i)); } };
+      m.on("click", "fixes", fixClick); m.on("click", "fixes-vnav", fixClick);
+      for (const id of ["fixes", "fixes-vnav"]) { m.on("mouseenter", id, () => { m.getCanvas().style.cursor = "pointer"; }); m.on("mouseleave", id, () => { m.getCanvas().style.cursor = ""; }); }
+      m.on("click", "atc", (e) => { const f = e.features?.[0]; if (f) handlers.current.onSelectAtc?.(JSON.parse(String(f.properties?.raw ?? "null"))); });
+      m.on("click", "metars", (e) => { const f = e.features?.[0]; if (f) handlers.current.onSelectMetar?.(JSON.parse(String(f.properties?.raw ?? "null"))); });
+      for (const id of ["atc", "metars"]) { m.on("mouseenter", id, () => (m.getCanvas().style.cursor = "pointer")); m.on("mouseleave", id, () => (m.getCanvas().style.cursor = "")); }
+      const view = () => { const b = m.getBounds(); handlers.current.onView?.([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], m.getZoom()); };
+      m.on("moveend", view); m.once("idle", view);
+      m.on("mouseenter", "traffic", () => (m.getCanvas().style.cursor = "pointer"));
+      m.on("mouseleave", "traffic", () => (m.getCanvas().style.cursor = ""));
+      // A pinch or scroll by the user wins over the automatic ground zoom.
+      m.on("zoomstart", (e) => { if ((e as { originalEvent?: unknown }).originalEvent) zoomGoal.current = null; });
+      m.on("dragstart", () => { cancelAnimationFrame(glideRaf.current); handlers.current.onUserMove?.(); });
+      return m;
+    };
+    r1 = requestAnimationFrame(() => { r1 = requestAnimationFrame(() => { t1 = window.setTimeout(() => { if (!cancelled && el.current) m = create(); }, 90); }); });
+    return () => { cancelled = true; cancelAnimationFrame(r1); window.clearTimeout(t1); cancelAnimationFrame(glideRaf.current); cancelAnimationFrame(acRaf.current); acRaf.current = 0; acMarker.current?.remove(); acMarker.current = null; window.clearTimeout(trailTimer.current); trailTimer.current = 0; map.current = null; const old = m; if (old) window.setTimeout(() => freeMap(old), 700); }; // freed after the next screen is up
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

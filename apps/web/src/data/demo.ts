@@ -21,6 +21,8 @@ export class DemoClient {
   private wallBase = 0;
 
   async start(): Promise<void> {
+    // For filming (the trailer): jump the demo flight forward and set its speed from outside.
+    (window as unknown as { __gpDemo?: unknown }).__gpDemo = { seek: (f: number) => this.seek(f), speed: (v: number) => store.set({ demoSpeed: v }) };
     store.reset("demo");
     store.set({ conn: "connecting" });
     const [data, db] = await Promise.all([fetch("data/demo-flight.json").then((r) => r.json()), loadAirportDb()]);

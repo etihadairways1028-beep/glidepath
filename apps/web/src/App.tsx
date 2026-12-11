@@ -8,7 +8,7 @@ import { Fragment, lazy, Suspense, type ComponentType } from "react";
 import { useWallpaper } from "./components/Wallpaper";
 import { FirstOfficer } from "./components/FirstOfficer";
 
-import { startTransition, useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon, Mark } from "./components/ui";
 import { activeBridge, BridgeClient, adoptLocalToken, consumePairingLink, detectBridgeUrl, isStandalone, setActiveBridge } from "./data/bridge";
 import { startPrefsSync } from "./data/prefsSync";
@@ -139,9 +139,10 @@ export function useRoute(): string[] {
   useEffect(() => {
     const on = () => {
       const next = location.hash;
-      // No full-page snapshot (that stalls on iPad with glass blur everywhere): keep the current
-      // screen up while the next one renders, then a light fade (CSS .page-enter) shows it.
-      startTransition(() => setHash(next));
+      // No full-page snapshot (that stalled on iPad with glass everywhere): switch straight away and
+      // let a light fade (CSS .page-enter) show the new screen. A deferred render would be restarted
+      // by every live-data update, so it is done at once.
+      setHash(next);
       hashRef.current = next;
     };
     window.addEventListener("hashchange", on);
@@ -226,7 +227,10 @@ export function App() {
   useEffect(() => { const t = TITLES[route[0] ?? "home"]; document.title = t ? `${t} · Glidepath` : "Glidepath"; }, [route[0]]);
   const s = useSettings();
   const mode = useApp((st) => st.mode);
-  const status = useApp((st) => st.status);
+  // Only the parts of the Bridge status this shell shows: picking the whole object re-drew every screen each time it arrived.
+  const statusBridgeId = useApp((st) => st.status?.bridgeId ?? null);
+  const statusHost = useApp((st) => st.status?.hostname ?? null);
+  const statusBridgeV = useApp((st) => st.status?.bridgeVersion ?? null);
   useCallouts();
   useFlightMessages();
   useApproachCoach();
@@ -262,14 +266,14 @@ export function App() {
   const lastDone = useApp((st) => (st.lastFlight?.status === "completed" ? st.lastFlight.id : null));
   useEffect(() => {
     const b = activeBridge();
-    if (mode !== "bridge" || !b || cloud.status !== "ready" || !cloud.active || !status) return;
+    if (mode !== "bridge" || !b || cloud.status !== "ready" || !cloud.active || !statusBridgeId) return;
     const { token } = settingsStore.get();
     if (b.isRelay) { void b.get<FlightSummary[]>("/api/flights?limit=500").then(syncFlights).catch(() => undefined); return; }
     void b.get<{ bridgeId: string; addresses: string[]; port: number }>("/api/lan")
-      .then((lan) => saveBridge({ bridgeId: lan.bridgeId, name: status.hostname, addresses: lan.addresses, port: lan.port, token }))
+      .then((lan) => saveBridge({ bridgeId: lan.bridgeId, name: statusHost ?? "", addresses: lan.addresses, port: lan.port, token }))
       .catch(() => undefined);
     void b.get<FlightSummary[]>("/api/flights?limit=500").then(syncFlights).catch(() => undefined);
-  }, [mode, cloud.status, cloud.active, status?.bridgeId, lastDone]);
+  }, [mode, cloud.status, cloud.active, statusBridgeId, lastDone]);
 
   useEffect(() => {
     document.documentElement.dataset.accent = s.accent;
@@ -406,7 +410,7 @@ export function App() {
                 <a className={`nav-a${screen === n.id || (!screen && n.id === "home") ? " on" : ""}`} href={`#/${n.id}`} title={n.label}><span className={`nav-ic ic-${n.id}`}>{n.icon()}</span><span className="nav-l">{n.label}</span></a>
               </Fragment>
             ))}
-            <div className="side-foot faint">{mode === "demo" ? "Demo flight: synthetic data" : `Glidepath ${LAUNCH_NAME} · ${APP_VERSION}${status?.bridgeVersion && status.bridgeVersion !== "demo" ? ` · Bridge ${status.bridgeVersion}` : ""}`}</div>
+            <div className="side-foot faint">{mode === "demo" ? "Demo flight: synthetic data" : `Glidepath ${LAUNCH_NAME} · ${APP_VERSION}${statusBridgeV && statusBridgeV !== "demo" ? ` · Bridge ${statusBridgeV}` : ""}`}</div>
           </nav>
         )}
         {screen !== "glance" && (
