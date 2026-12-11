@@ -1,6 +1,6 @@
 {
-  "version": "1.9.3",
-  "sha256": "58ee35dad5d5f38e55353f906e136cab738ab218e68641900fea071501e0eb71",
-  "url": "https://github.com/etihadairways1028-beep/glidepath/releases/download/v1.9.3/GlidepathBridge-Setup.exe",
-  "notes": "Talk to the cockpit Copilot on push-to-talk: bind a joystick button or key, and he answers out loud like a first officer, with the standard callouts."
+  "version": "3.0.0",
+  "sha256": "6b608e9fdb4104f9abcc9e2b5160a83190c75408c1817276f0a8f402463fd183",
+  "url": "https://github.com/etihadairways1028-beep/glidepath/releases/download/v3.0.0/GlidepathBridge-Setup.exe",
+  "notes": "Glidepath Bridge is now a full Windows app: its own window, an icon by the clock, no admin prompts, silent updates. Sign in with your Glidepath account and your iPad connects by itself."
 }
