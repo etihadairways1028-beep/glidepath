@@ -25,7 +25,9 @@ try {
   const pid = ps(`$env:GP_SNAPSHOT_DIR='${q(snap)}'; $env:GLIDEPATH_UPDATES='0'; (Start-Process -FilePath '${q(unpacked)}' -ArgumentList '--adapter','replay','--replay','"${q(demo)}"','--speed','20' -PassThru).Id`);
   let up = false; for (let i = 0; i < 60 && !up; i++) { up = await health(); if (!up) await sleep(1000); }
   check("Engine starts inside the app", up);
-  const st = await fetch("http://localhost:4810/api/bridge/live").then((r) => r.json()).catch((e) => ({ error: String(e) }));
+  // The demo flight starts playing a moment after the engine is up.
+  let st = null;
+  for (let i = 0; i < 20; i++) { st = await fetch("http://localhost:4810/api/bridge/live").then((r) => r.json()).catch((e) => ({ error: String(e) })); if (st?.sim === "connected") break; await sleep(1000); }
   check("Live flight data", st.sim === "connected", st);
   const ns = ps("netstat -ano -p tcp | Select-String ':4810 ' | Out-String");
   check("No firewall pop-up (this PC only until you opt in)", /127\.0\.0\.1:4810/.test(ns) && !/0\.0\.0\.0:4810/.test(ns), ns.trim().split("\n")[0]);
