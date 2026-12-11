@@ -301,9 +301,9 @@ export function bridgePage(): string {
         <div>
           <div class="founds" id="founds"></div>
           <div class="ask glass soft" id="ask">
-            <h2>Allow Glidepath on your network?</h2>
-            <p class="small" style="margin:0 0 12px">Windows will ask once. Choose <b>Yes</b>.</p>
-            <div class="row"><button class="btn primary" id="n-allow">${I.shield} Allow</button><button class="btn ghost" id="n-skip">Not now</button></div>
+            <h2>Optional: faster on your Wi-Fi</h2>
+            <p class="small" style="margin:0 0 12px">Smoother live data at home. Windows asks once. You can skip this: everything works through your account.</p>
+            <div class="row"><button class="btn" id="n-allow">${I.shield} Turn on</button><button class="btn primary" id="n-skip" data-go="how">Skip</button></div>
             <div class="msg" id="n-msg"></div>
           </div>
         </div>
@@ -368,7 +368,7 @@ export function bridgePage(): string {
     <section class="view pg" data-v="p-network">
       <div class="pghead"><h1>Network</h1><span class="grow"></span><button class="btn" id="pn-rescan">Scan again</button></div>
       <div class="rows" id="pn-list"><div class="empty glass soft">Scanning…</div></div>
-      <div class="ask glass soft" id="pn-ask"><h2>Allow Glidepath on your network?</h2><p class="small" style="margin:0 0 12px">Windows will ask once. Choose <b>Yes</b>. Without it, your iPad still connects through your account.</p><div class="row"><button class="btn primary" id="pn-allow">${I.shield} Allow</button></div><div class="msg" id="pn-msg"></div></div>
+      <div class="ask glass soft" id="pn-ask"><h2>Optional: faster on your Wi-Fi</h2><p class="small" style="margin:0 0 12px">Lets your iPad connect straight to this PC at home, for smoother live data. Windows asks once for permission. Not needed: everything already works through your account.</p><div class="row"><button class="btn" id="pn-allow">${I.shield} Turn on</button></div><div class="msg" id="pn-msg"></div></div>
       <p class="small" style="margin-top:14px">On the same Wi-Fi, Glidepath opened from this PC's address talks to the Bridge directly. Everywhere else it goes through your account, encrypted.</p>
     </section>
 
@@ -462,16 +462,16 @@ function showNet(n){var h="";
   n.adapters.forEach(function(a,k){var nm=a.kind==="wifi"&&n.ssid?"Wi-Fi · "+n.ssid:(a.kind==="wifi"?"Wi-Fi":a.kind==="ethernet"?"Ethernet":a.name);h+=item("good",a.kind==="wifi"?ICW:ICP,nm,"This PC is "+a.address)});
   if(n.devices!=null&&n.adapters.length)h+=item("",ICD,n.devices===1?"1 other device nearby":n.devices+" other devices nearby","On the same network as this PC");
   if(n.firewall==="open")h+=item("good",ICS,"Open to your network","Devices on your Wi-Fi can reach the Bridge");
-  else if(n.firewall==="closed")h+=item("need",ICS,"Blocked by Windows Firewall","Your iPad can still connect through your account");
+  else if(n.firewall==="closed")h+=item("",ICS,"Fast same-Wi-Fi link: off (optional)","Everything works through your account");
   $("founds").innerHTML=h;reveal();
   var blips=document.querySelectorAll(".blip");for(var i=0;i<Math.min(blips.length,(n.devices||0)+n.adapters.length);i++)(function(b,i){setTimeout(function(){b.classList.add("on")},200+i*260)})(blips[i],i);
   setTimeout(function(){$("radar").classList.add("idle");scanning=false;if(n.firewall==="closed")$("ask").classList.add("on")},400+document.querySelectorAll(".found").length*240);
-  $("n-lede").textContent=n.firewall==="open"?"All set. On the same Wi-Fi your iPad connects straight to this PC; anywhere else, through your account.":n.firewall==="closed"?"Found your network. One more thing: let devices on it reach the Bridge.":"Found your network. Your iPad connects on the same Wi-Fi, or anywhere through your account."}
+  $("n-lede").textContent=n.firewall==="open"?"All set. On the same Wi-Fi your iPad connects straight to this PC; anywhere else, through your account.":"All set. Your iPad connects through your account, on any Wi-Fi."}
 function reveal(){document.querySelectorAll(".found").forEach(function(f,i){setTimeout(function(){f.classList.add("on")},120+i*240)})}
 $("n-rescan").onclick=function(){scan()};
 $("n-skip").onclick=function(){$("ask").classList.remove("on")};
 $("n-allow").onclick=function(){var b=$("n-allow"),m=$("n-msg");b.classList.add("busy");m.className="msg";m.textContent="Choose Yes on the Windows prompt…";
-  api("/api/bridge/network/allow",{}).then(function(r){b.classList.remove("busy");if(r.firewall==="open"){m.className="msg ok";m.textContent="Done. Devices on your Wi-Fi can reach the Bridge.";setTimeout(scan,900)}else m.textContent=r.error||"That didn't work. Try again."}).catch(function(e){b.classList.remove("busy");m.textContent=e.message})};
+  api("/api/bridge/network/allow",{}).then(function(r){b.classList.remove("busy");if(r.firewall==="open"){m.className="msg ok";m.textContent="Done. The Bridge restarts for a moment…"}else m.textContent=r.error||"That didn't work. Try again."}).catch(function(e){b.classList.remove("busy");m.textContent=e.message})};
 
 /* ---- extras ---- */
 function loadExtras(){$("o-boot").checked=!!st.startWithWindows;$("o-boot").closest(".opt").hidden=st.startWithWindows===null;$("o-app").checked=!!st.openAppOnStart;$("o-sb").value=st.simbriefUser||"";
@@ -494,7 +494,7 @@ function paintHome(){if(!st)return;var s=st.sim,c=st.cloud,ok=s.state==="connect
   $("o-chip").innerHTML=dot(ok?"ok":"warn")+esc(ok?(s.name||"Simulator").replace("Microsoft Flight Simulator","MSFS"):"Waiting for the sim");
   $("t-acct").innerHTML=(c.signedIn?(c.online?dot("ok"):dot("warn")):dot("bad"))+esc(c.signedIn?(c.name||c.email):"Not signed in");$("t-acct2").textContent=c.signedIn?(c.online?c.email:(c.error||"Connecting…")):"Sign in from Settings";
   $("t-dev").textContent=st.devices===0?"None yet":st.devices===1?"1 connected":st.devices+" connected";$("t-dev2").textContent=st.devices?"Live now":"iPad, phone or laptop";
-  if(net){$("t-net").innerHTML=(net.firewall==="closed"?dot("warn"):dot("ok"))+esc(netName(net));$("t-net2").textContent=net.firewall==="closed"?"Same Wi-Fi blocked; account works":(net.adapters[0]?net.adapters[0].address:"")}
+  if(net){$("t-net").innerHTML=dot(net.adapters.length?"ok":"warn")+esc(netName(net));$("t-net2").textContent=net.firewall==="closed"?"Through your account":(net.adapters[0]?net.adapters[0].address:"")}
   $("h-email2").textContent=c.email||"your account";$("d-email").textContent=c.email||"your account";$("o-tip").hidden=st.devices>0;
   $("nb-dev").textContent=st.devices?String(st.devices):"";
   $("sb-sim").innerHTML=dot(ok?"ok":"warn")+"<b>"+esc(ok?"Sim connected":"Sim not connected")+"</b>";$("sb-dev").textContent=st.devices===1?"1 device":st.devices+" devices";
@@ -528,12 +528,12 @@ function pnScan(){$("pn-list").innerHTML='<div class="empty glass soft">Scanning
     n.adapters.forEach(function(a){h+=item("good on",a.kind==="wifi"?ICW:ICP,a.kind==="wifi"&&n.ssid?"Wi-Fi · "+n.ssid:a.kind==="wifi"?"Wi-Fi":a.kind==="ethernet"?"Ethernet":a.name,"This PC is "+a.address)});
     if(!n.adapters.length)h+=item("need on",ICW,"No network found","Connect this PC to Wi-Fi or a cable.");
     if(n.devices!=null&&n.adapters.length)h+=item("on",ICD,n.devices===1?"1 other device nearby":n.devices+" other devices nearby","On the same network as this PC");
-    h+=n.firewall==="open"?item("good on",ICS,"Open to your network","Devices on your Wi-Fi can reach the Bridge"):n.firewall==="closed"?item("need on",ICS,"Blocked by Windows Firewall","Your iPad still connects through your account"):"";
+    h+=n.firewall==="open"?item("good on",ICS,"Fast same-Wi-Fi link is on","Devices on your Wi-Fi can also connect straight to this PC"):n.firewall==="closed"?item("on",ICS,"Fast same-Wi-Fi link is off (optional)","Everything works through your account. Turn this on for smoother live data at home."):"";
     h+=item(st&&st.cloud.online?"good on":"need on",ICC,st&&st.cloud.online?"Linked to your account":"Not linked to your account",st&&st.cloud.online?"Your iPad can find this PC from anywhere":"Sign in from Settings");
     $("pn-list").innerHTML=h;if(n.firewall==="closed")$("pn-ask").classList.add("on");paintHome()}).catch(function(){$("pn-list").innerHTML='<div class="empty glass soft">Couldn\\'t read this PC\\'s networks.</div>'})}
 $("pn-rescan").onclick=pnScan;
 $("pn-allow").onclick=function(){var b=$("pn-allow"),m=$("pn-msg");b.classList.add("busy");m.className="msg";m.textContent="Choose Yes on the Windows prompt…";
-  api("/api/bridge/network/allow",{}).then(function(r){b.classList.remove("busy");if(r.firewall==="open"){m.className="msg ok";m.textContent="Done.";setTimeout(pnScan,700)}else m.textContent=r.error||"That didn't work. Try again."}).catch(function(e){b.classList.remove("busy");m.textContent=e.message})};
+  api("/api/bridge/network/allow",{}).then(function(r){b.classList.remove("busy");if(r.firewall==="open"){m.className="msg ok";m.textContent=r.restarting?"Done. The Bridge restarts for a moment…":"Done.";if(!r.restarting)setTimeout(pnScan,700)}else m.textContent=r.error||"That didn't work. Try again."}).catch(function(e){b.classList.remove("busy");m.textContent=e.message})};
 function paLoad(){$("pa-list").innerHTML='<div class="empty glass soft">Checking…</div>';api("/api/addons").then(function(list){
   $("pa-list").innerHTML=list.length?list.map(function(a){return '<div class="rowi glass soft"><div class="ic">'+ICZ+'</div><div class="grow"><b>'+esc(a.name)+'</b><span class="small">'+(a.up?"Running. Shows in Glidepath on your devices":"Not running on this PC right now")+'</span></div><span class="chip">'+dot(a.up?"ok":"")+(a.up?"Found":"Not running")+"</span></div>"}).join(""):'<div class="empty glass soft">No add-ons found.</div>'}).catch(function(){$("pa-list").innerHTML='<div class="empty glass soft">Couldn\\'t check add-ons.</div>'})}
 $("pa-rescan").onclick=paLoad;
@@ -558,7 +558,7 @@ function puPaint(u){upd=u;var b=$("pu-btn"),s=$("pu-s"),pg=$("pu-prog");pg.hidde
   $("nb-upd").textContent=u.state==="available"?"1":"";
   clearTimeout(updT);if(["downloading","verifying","checking"].indexOf(u.state)>=0)updT=setTimeout(puLoad,800)}
 function puLoad(){api("/api/update").then(puPaint).catch(function(){$("pu-s").textContent="Updates aren't available in this copy.";$("pu-btn").disabled=true})}
-$("pu-btn").onclick=function(){if(upd&&upd.state==="available"&&!upd.canInstall){window.open("https://glidepath-ad9.pages.dev/#download","_blank");return}if(upd&&upd.state==="available"){if(!confirm("Install the update now? Windows will ask to allow it, and the Bridge restarts by itself."))return;api("/api/update/install",{}).then(puPaint)}else api("/api/update/check",{}).then(puPaint).catch(function(){})};
+$("pu-btn").onclick=function(){if(upd&&upd.state==="available"&&!upd.canInstall){window.open("https://glidepath-ad9.pages.dev/#download","_blank");return}if(upd&&upd.state==="available"){if(!confirm("Install the update now? The Bridge restarts by itself in a few seconds."))return;api("/api/update/install",{}).then(puPaint)}else api("/api/update/check",{}).then(puPaint).catch(function(){})};
 $("h-open").onclick=function(){api("/api/bridge/open-app",{}).catch(function(){location.href="/app/"})};
 $("h-quit").onclick=function(){if(!confirm("Quit Glidepath Bridge? Your devices disconnect until you open it again."))return;api("/api/bridge/quit",{}).catch(function(){});document.body.innerHTML='<div style="display:grid;place-items:center;height:100%;color:#9FB4D8;font:16px Segoe UI,sans-serif">Glidepath Bridge has stopped. You can close this window.</div>'};
 

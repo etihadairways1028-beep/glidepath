@@ -178,6 +178,7 @@ export class LanServer {
   flightInfo: (() => { phase: string; dep: string | null; arr: string | null; callsign: string | null }) | null = null;
   private readonly startedAt = Date.now();
   onQuit: (() => void) | null = null;
+  onRelaunch: (() => void) | null = null;
   private uiFile(): string { return join(this.cfg.dataDir, "bridge-ui.json"); }
   uiPrefs(): { setupDone: boolean; openAppOnStart: boolean } {
     try { const j = JSON.parse(readFileSync(this.uiFile(), "utf8")) as { setupDone?: unknown; openAppOnStart?: unknown }; return { setupDone: j.setupDone === true, openAppOnStart: j.openAppOnStart === true }; }
@@ -587,8 +588,15 @@ export class LanServer {
       return json(res, 200, [...this.clients].map((c) => ({ id: c.id, device: c.device, route: c.route, since: c.since, role: c.role })).sort((a, b) => a.since - b.since));
     }
     if (p === "/api/bridge/activity" && req.method === "GET") return json(res, 200, this.log.recent().slice(-200));
-    if (p === "/api/bridge/network" && req.method === "GET") return json(res, 200, await netInfo());
-    if (p === "/api/bridge/network/allow" && req.method === "POST") return json(res, 200, await openFirewall(this.cfg.dataDir, this.cfg.port));
+    if (p === "/api/bridge/network" && req.method === "GET") return json(res, 200, { ...(await netInfo()), lanListening: this.cfg.host !== "127.0.0.1" });
+    if (p === "/api/bridge/network/allow" && req.method === "POST") {
+      const r = await openFirewall(this.cfg.dataDir, this.cfg.port);
+      // Was on this PC only: start again on the Wi-Fi too (the window reconnects by itself).
+      const restart = r.firewall === "open" && this.cfg.host === "127.0.0.1" && !!this.onRelaunch;
+      json(res, 200, { ...r, restarting: restart });
+      if (restart) setTimeout(() => this.onRelaunch?.(), 600);
+      return;
+    }
     if (p === "/api/bridge/signup" && req.method === "POST") {
       if (!this.cloud) return json(res, 503, { error: "Accounts aren't available in this Bridge." });
       const b = (await readBody(req, 2_000)) as { name?: string; email?: string; password?: string };

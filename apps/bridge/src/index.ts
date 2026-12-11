@@ -11,6 +11,7 @@ import { Updater } from "./updater.js";
 import { PROTOCOL_VERSION, type AircraftInfo, type BridgeStatus, type SimConnectionState, type SimulatorInfo } from "@glidepath/protocol";
 import { BRIDGE_VERSION, HOSTNAME, loadConfig, loadIdentity } from "./config.js";
 import { exec, execFile, spawn } from "node:child_process";
+import { firewallState, setStartWithWindows, startsWithWindows } from "./netinfo.js";
 import { platform, homedir } from "node:os";
 import { existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
@@ -102,6 +103,24 @@ async function main(): Promise<void> {
   };
 
   const ai = new AiService(cfg.dataDir, log);
+  // Started again by the Bridge itself (after opening the firewall): wait for the old copy to finish closing.
+  if (process.env.GLIDEPATH_RELAUNCH === "1") {
+    for (let i = 0; i < 30; i++) {
+      const old = await fetch(`http://127.0.0.1:${cfg.port}/healthz`, { signal: AbortSignal.timeout(800) }).then((r) => r.ok).catch(() => false);
+      if (!old) break;
+      await new Promise((r) => setTimeout(r, 500));
+    }
+    delete process.env.GLIDEPATH_RELAUNCH;
+  }
+  // No Windows Firewall rule for this copy of the Bridge: stay on this PC only, so Windows never pops up
+  // a firewall warning. Devices still connect through your account. The Network page can open the
+  // firewall (one Windows prompt, only if you choose it) for faster same-Wi-Fi connections.
+  if (platform() === "win32" && cfg.host === "0.0.0.0" && !process.env.GLIDEPATH_HOST && process.env.GLIDEPATH_LAN !== "1") {
+    const fw = await firewallState().catch(() => "closed" as const);
+    if (fw !== "open") { cfg.host = "127.0.0.1"; cfg.mdns = false; log.info("Same-Wi-Fi direct link is off (Windows Firewall not opened for the Bridge). Devices connect through your account."); }
+  }
+  // Moved install folder (older versions were in Program Files): keep Start with Windows pointing here.
+  void startsWithWindows().then((on) => { if (on) void setStartWithWindows(true); }).catch(() => undefined);
   const server = new LanServer(cfg, identity, session, recorder, status, log, external, airports, ai);
 
   // The flight plan you load in MSFS (world map, or a .PLN from any planner). A SimBrief plan you loaded wins.
@@ -239,6 +258,11 @@ async function main(): Promise<void> {
   server.onOpenApp = () => openAppWindow(`http://localhost:${cfg.port}/app/`);
   server.flightInfo = () => { const f = session.activeFlight; return { phase: String(session.phase), dep: apt(f, "dep"), arr: apt(f, "arr"), callsign: (f?.plan as { callsign?: string | null } | undefined)?.callsign ?? null }; };
   server.onQuit = () => void shutdown("quit");
+  // After the firewall is opened from the Network page, start again listening on the Wi-Fi too.
+  server.onRelaunch = () => {
+    try { spawn(process.execPath, [...process.argv.slice(process.execPath === process.argv[1] ? 2 : 1).filter((a) => a !== "--no-open" && a !== "--background"), "--no-open"], { detached: true, stdio: "ignore", windowsHide: true, env: { ...process.env, GLIDEPATH_RELAUNCH: "1" } }).unref(); } catch { return; }
+    void shutdown("relaunch");
+  };
   console.log([
     "",
     "  ============================================================",

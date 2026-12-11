@@ -1,6 +1,7 @@
 ; Glidepath Bridge installer. Built on Linux with makensis (free).
-; Installs to Program Files and opens the Windows Firewall for the Bridge,
-; so iPads and phones on your Wi-Fi can reach it. Needs one admin prompt.
+; Installs for the signed-in user only (no admin prompt), and updates the same way.
+; Devices connect through your Glidepath account; opening Windows Firewall for faster
+; same-Wi-Fi connections is optional, from the Bridge's Network page.
 Unicode true
 !include "MUI2.nsh"
 !include "FileFunc.nsh"
@@ -13,9 +14,8 @@ Unicode true
 
 Name "Glidepath Bridge"
 OutFile "${OUTFILE}"
-InstallDir "$PROGRAMFILES64\Glidepath Bridge"
-InstallDirRegKey HKCU "Software\Glidepath\Bridge" "InstallDir"
-RequestExecutionLevel admin
+InstallDir "$LOCALAPPDATA\Programs\Glidepath Bridge"
+RequestExecutionLevel user
 SetCompressor /SOLID lzma
 BrandingText "Glidepath ${VERSION}"
 VIProductVersion "${VERSION}.0"
@@ -28,7 +28,7 @@ VIAddVersionKey "LegalCopyright" "Glidepath"
 !define MUI_ICON "glidepath.ico"
 !define MUI_UNICON "glidepath.ico"
 !define MUI_WELCOMEPAGE_TITLE "Install Glidepath Bridge ${VERSION}"
-!define MUI_WELCOMEPAGE_TEXT "The Bridge runs on the PC with Microsoft Flight Simulator and sends your flight to the Glidepath app on your iPad or phone, on your Wi-Fi or anywhere through your account.$\r$\n$\r$\nWindows will ask once for permission: the installer opens the Windows Firewall for the Bridge so your iPad can connect over Wi-Fi."
+!define MUI_WELCOMEPAGE_TEXT "The Bridge runs on the PC with Microsoft Flight Simulator and sends your flight to the Glidepath app on your iPad or phone, through your Glidepath account.$\r$\n$\r$\nIt installs just for you: no admin permission needed."
 !define MUI_FINISHPAGE_RUN "$INSTDIR\GlidepathBridge.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "Start Glidepath Bridge now"
 !define MUI_FINISHPAGE_TEXT "Glidepath Bridge is installed. You'll find it in the Start menu and on your desktop.$\r$\n$\r$\nWhen it opens, sign in (or create a free account). Then on your iPad open Glidepath and sign in with the same account: it connects by itself. No codes."
@@ -74,14 +74,6 @@ Section "Install"
   Delete "$DESKTOP\Glidepath Bridge.lnk"
   CreateShortcut "$DESKTOP\Glidepath.lnk" "$INSTDIR\GlidepathBridge.exe" "" "$INSTDIR\glidepath.ico" 0 SW_SHOWMINIMIZED
 
-  ; Firewall: let devices on your network reach the Bridge (all network types,
-  ; because Windows often marks home Wi-Fi as "Public").
-  nsExec::Exec 'netsh advfirewall firewall delete rule name="Glidepath Bridge"'
-  nsExec::Exec 'netsh advfirewall firewall add rule name="Glidepath Bridge" dir=in action=allow program="$INSTDIR\GlidepathBridge.exe" enable=yes profile=any'
-  nsExec::Exec 'netsh advfirewall firewall add rule name="Glidepath Bridge" dir=in action=allow protocol=TCP localport=4810 enable=yes profile=any'
-  nsExec::Exec 'netsh advfirewall firewall add rule name="Glidepath Bridge" dir=in action=allow protocol=TCP localport=4811-4815 enable=yes profile=any'
-  nsExec::Exec 'netsh advfirewall firewall add rule name="Glidepath Bridge" dir=in action=allow protocol=UDP localport=5353 program="$INSTDIR\GlidepathBridge.exe" enable=yes profile=any'
-
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   WriteRegStr HKCU "Software\Glidepath\Bridge" "InstallDir" "$INSTDIR"
   !define UNKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\GlidepathBridge"
@@ -95,17 +87,15 @@ Section "Install"
   WriteRegDWORD HKCU "${UNKEY}" "NoRepair" 1
 
   ; Started by the Bridge's own Update button (/S /UPDATE): open the new Bridge again.
-  ; explorer.exe starts it as the signed-in user, not as admin.
   ${GetParameters} $R0
   ClearErrors
   ${GetOptions} $R0 "/UPDATE" $R1
   IfErrors +2 0
-    Exec '"$WINDIR\explorer.exe" "$INSTDIR\GlidepathBridge.exe"'
+    Exec '"$INSTDIR\GlidepathBridge.exe"'
 SectionEnd
 
 Section "Uninstall"
   nsExec::Exec 'taskkill /F /IM GlidepathBridge.exe'
-  nsExec::Exec 'netsh advfirewall firewall delete rule name="Glidepath Bridge"'
   Sleep 800
   Delete "$DESKTOP\Glidepath Bridge.lnk"
   Delete "$DESKTOP\Glidepath.lnk"

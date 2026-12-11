@@ -73,9 +73,11 @@ async function deviceCount(ads: NetAdapter[]): Promise<number | null> {
 
 export async function firewallState(): Promise<NetInfo["firewall"]> {
   if (!win) return "unknown";
-  const r = await run("netsh", ["advfirewall", "firewall", "show", "rule", `name=${RULE}`]);
+  // Open only if a rule lets THIS copy of the Bridge in (an older copy elsewhere doesn't count:
+  // listening without a rule for this program makes Windows pop up a firewall warning).
+  const r = await run("netsh", ["advfirewall", "firewall", "show", "rule", `name=${RULE}`, "verbose"]);
   if (!r.ok) return "closed";
-  return /\b(Yes|Ja|Oui|Sí|Si|Sim)\b/.test(r.out) ? "open" : "closed";
+  return r.out.toLowerCase().includes(process.execPath.toLowerCase()) ? "open" : "closed";
 }
 
 export async function netInfo(): Promise<NetInfo> {

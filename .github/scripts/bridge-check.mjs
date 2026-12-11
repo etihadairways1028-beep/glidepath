@@ -57,6 +57,9 @@ try {
   check("Create account answers (bad email, nothing made)", typeof su.status === "number", su);
   const alive = await fetch(base + "/healthz").then((r) => r.ok).catch(() => false);
   check("Bridge still running after sign-in attempts", alive);
+  // No Windows warnings: without a firewall rule the Bridge listens on this PC only (Windows shows no firewall pop-up).
+  const ns = ps("netstat -ano -p tcp | Select-String ':4810 ' | Out-String");
+  check("No firewall pop-up: listens on this PC only until you opt in", /127\.0\.0\.1:4810/.test(ns) && !/0\.0\.0\.0:4810/.test(ns), ns.trim());
   const relay = await fetch(base + "/api/bridge/state", { headers: { "x-glidepath-relay": "1" } });
   check("Window API refused for devices off the PC", relay.status === 403, relay.status);
   const site = await fetch(base + "/api/bridge/state", { headers: { Origin: "https://example.com" } });
@@ -90,6 +93,16 @@ try {
   for (const [p, n] of [["p-devices", "5-devices"], ["p-network", "6-network"], ["p-addons", "7-addons"], ["p-activity", "8-activity"], ["p-settings", "9-settings"]]) { await pg.click(`[data-p="${p}"]`); await sleep(5000); await pg.screenshot({ path: join(OUT, `${n}.png`) }); }
   check("Bridge window has no script errors", errs.length === 0, errs);
   await b.close();
+  // The installer asks for no admin permission and installs for this user.
+  const setup = join(dirname(dirname(EXE)), "GlidepathBridge-Setup.exe");
+  if (existsSync(setup)) {
+    const man = readFileSync(setup).toString("latin1");
+    check("Installer needs no admin prompt", /level="asInvoker"/.test(man) && !/level="requireAdministrator"/.test(man), (man.match(/level="[A-Za-z]+"/) ?? [])[0]);
+    ps(`Start-Process -FilePath '${q(setup)}' -ArgumentList '/S' -Wait`);
+    const inst = join(process.env.LOCALAPPDATA, "Programs", "Glidepath Bridge", "GlidepathBridge.exe");
+    check("Installs for this user (no Program Files)", existsSync(inst), inst);
+  } else check("Installer found", false, setup);
+
 } catch (e) { check("Run", false, String(e?.stack ?? e)); }
 finally {
   writeFileSync(join(OUT, "results.json"), JSON.stringify(R, null, 2));
