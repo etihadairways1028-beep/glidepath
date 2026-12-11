@@ -12,19 +12,52 @@
     "productName": "Glidepath Bridge",
     "executableName": "GlidepathBridge",
     "copyright": "Glidepath",
-    "directories": { "output": "release" },
-    "files": ["main.js", "splash.html", "icon.ico", "package.json"],
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.js",
+      "splash.html",
+      "icon.ico",
+      "package.json"
+    ],
     "extraResources": [
-      { "from": "build/bridge", "to": "bridge" },
-      { "from": "build/web", "to": "web" },
-      { "from": "build/demo", "to": "demo" },
-      { "from": "icon.ico", "to": "icon.ico" }
+      {
+        "from": "build/bridge",
+        "to": "bridge"
+      },
+      {
+        "from": "build/web",
+        "to": "web"
+      },
+      {
+        "from": "build/demo",
+        "to": "demo"
+      },
+      {
+        "from": "icon.ico",
+        "to": "icon.ico"
+      }
     ],
     "asar": true,
     "win": {
-      "target": [{ "target": "nsis", "arch": ["x64"] }, { "target": "zip", "arch": ["x64"] }],
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "icon": "icon.ico",
-      "signAndEditExecutable": true
+      "signAndEditExecutable": true,
+      "artifactName": "GlidepathBridge-windows-x64.${ext}"
     },
     "nsis": {
       "oneClick": true,
@@ -38,8 +71,7 @@
       "deleteAppDataOnUninstall": false,
       "installerIcon": "icon.ico",
       "uninstallerIcon": "icon.ico"
-    },
-    "zip": { "artifactName": "GlidepathBridge-windows-x64.zip" }
+    }
   },
   "devDependencies": {
     "electron": "37.10.3",
