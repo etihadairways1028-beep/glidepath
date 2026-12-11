@@ -30,6 +30,7 @@ const I = {
   power: '<svg viewBox="0 0 24 24"><path d="M12 3v8M6.3 6.8a8 8 0 1 0 11.4 0"/></svg>',
   home: '<svg viewBox="0 0 24 24"><path d="M3.5 11L12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/></svg>',
   puzzle: '<svg viewBox="0 0 24 24"><path d="M9 4.5a2 2 0 1 1 4 0V6h4a1 1 0 0 1 1 1v4h-1.5a2 2 0 1 0 0 4H18v4a1 1 0 0 1-1 1h-4v-1.5a2 2 0 1 0-4 0V20H5a1 1 0 0 1-1-1v-4h1.5a2 2 0 1 0 0-4H4V7a1 1 0 0 1 1-1h4z"/></svg>',
+  mic: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>',
   list: '<svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/></svg>',
   gear: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
   phone: '<svg viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>',
@@ -216,6 +217,18 @@ a{color:#8CC2FF}
 .ro .bar{position:absolute;left:0;bottom:0;height:2px;background:#5AA6FF;opacity:.8;transition:width .8s cubic-bezier(.2,.8,.2,1)}
 .tiles3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .rows{display:grid;gap:8px}
+.co-top{display:flex;gap:22px;align-items:center;padding:22px;margin-bottom:10px}
+.co-talk{flex:none;width:150px;height:150px;border-radius:50%;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#fff;font:600 14px/1.2 inherit;background:radial-gradient(120% 120% at 30% 15%,rgba(255,255,255,.18),rgba(255,255,255,.04) 60%),#2a2f36;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 10px 30px -12px rgba(0,0,0,.7);transition:transform .15s,box-shadow .2s,background .2s}
+.co-talk svg{width:38px;height:38px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.co-talk:active,.co-talk.live{transform:scale(.96)}
+.co-talk.live{background:radial-gradient(120% 120% at 30% 15%,rgba(255,255,255,.25),rgba(255,255,255,.05) 60%),#1f9d6b;box-shadow:0 0 0 6px rgba(31,157,107,.25),0 0 40px rgba(31,157,107,.45)}
+.co-talk.busy{background:#3a4552}
+.co-turn{flex:1;min-width:0}.co-turn b{display:block;font-size:16px;line-height:1.35}
+.co-reply{color:var(--ink2,#cfd6de)}
+.co-state{font-size:13px;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.07)}
+.co-state.listening{background:rgba(31,157,107,.25);color:#7ee2b8}.co-state.thinking,.co-state.speaking{background:rgba(255,200,80,.16);color:#ffd88a}
+.opt select.txt{width:220px;padding:10px 12px;border-radius:10px;border:0;outline:0;background:rgba(0,0,0,.35);color:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+
 .rowi{display:flex;align-items:center;gap:14px;padding:14px 16px}
 .rowi .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.07);color:#C9D2E0;flex:none}
 .rowi .ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -260,6 +273,7 @@ export function bridgePage(): string {
       <li><button data-p="p-overview">${I.home}Overview</button></li>
       <li><button data-p="p-devices">${I.dev}Devices<span class="badge" id="nb-dev"></span></button></li>
       <li><button data-p="p-network">${I.wifi}Network</button></li>
+      <li><button data-p="p-copilot">${I.mic}Copilot<span class="badge" id="nb-co"></span></button></li>
       <li><button data-p="p-addons">${I.puzzle}Add-ons</button></li>
       <li><button data-p="p-activity">${I.list}Activity</button></li>
       <li><button data-p="p-settings">${I.gear}Settings<span class="badge" id="nb-upd"></span></button></li>
@@ -379,6 +393,26 @@ export function bridgePage(): string {
       <p class="small" style="margin-top:14px">On the same Wi-Fi, Glidepath opened from this PC's address talks to the Bridge directly. Everywhere else it goes through your account, encrypted.</p>
     </section>
 
+    <section class="view pg" data-v="p-copilot">
+      <div class="pghead"><h1>Copilot</h1><span class="grow"></span><span class="co-state" id="pc-state">Ready</span></div>
+      <div class="co-top glass soft">
+        <button class="co-talk" id="pc-talk" type="button" aria-label="Hold to talk to your copilot">${I.mic}<span id="pc-talk-t">Hold to talk</span></button>
+        <div class="co-turn"><div class="small">You said</div><b id="pc-heard">Nothing yet. Press your push-to-talk and speak, like on the radio.</b><div class="small" style="margin-top:10px">Copilot</div><b id="pc-reply" class="co-reply">–</b><div class="small" id="pc-line" style="margin-top:10px"></div></div>
+      </div>
+      <div class="msg" id="pc-err"></div>
+      <div class="set">
+        <div class="sech">Push-to-talk</div>
+        <div class="opt glass soft"><div class="t"><b id="pc-ptt">Not set</b><span id="pc-ptt-s">Pick a joystick or yoke button, or Ctrl/Shift/Alt + a key. It works while you fly, even with the sim in front.</span></div><button class="btn primary" id="pc-learn">Set button</button><button class="btn ghost" id="pc-clear">Clear</button></div>
+        <label class="opt glass soft"><div class="t"><b>Press once to talk, press again to send</b><span>Off: talk while you hold the button.</span></div><input type="checkbox" class="sw" id="pc-toggle"></label>
+        <div class="sech">Voice</div>
+        <label class="opt glass soft"><div class="t"><b>Copilot answers out loud</b><span>Through your PC's speakers or headset.</span></div><input type="checkbox" class="sw" id="pc-speak"></label>
+        <label class="opt glass soft"><div class="t"><b>Standard callouts</b><span>Eighty knots, V1, rotate, positive rate, one thousand, minimums…</span></div><input type="checkbox" class="sw" id="pc-callouts"></label>
+        <label class="opt glass soft"><div class="t"><b>Headset radio sound</b><span>A narrow radio band with a soft hiss. Off: a plain voice.</span></div><input type="checkbox" class="sw" id="pc-headset"></label>
+        <div class="opt glass soft"><div class="t"><b>Copilot voice</b><span id="pc-vs">Windows voices on this PC.</span></div><select class="txt" id="pc-voice"></select><button class="btn ghost" id="pc-test">Test</button></div>
+      </div>
+      <p class="small" style="margin-top:14px">Ask things like "gear up", "set heading two seven zero", "landing lights on", "what's our fuel", or "brief the approach". Speech uses your Glidepath account's free voice allowance when signed in, and Windows speech recognition otherwise. Everything else runs on this PC.</p>
+    </section>
+
     <section class="view pg" data-v="p-addons">
       <div class="pghead"><h1>Add-ons</h1><span class="grow"></span><button class="btn" id="pa-rescan">Check again</button></div>
       <div class="rows" id="pa-list"><div class="empty glass soft">Checking…</div></div>
@@ -424,7 +458,7 @@ function lost(){if(down)return;down=true;var d=document.createElement("div");d.i
   (function ping(){fetch("/healthz",{cache:"no-store"}).then(function(r){if(r.ok)location.reload();else setTimeout(ping,1500)}).catch(function(){setTimeout(ping,1500)})})()}
 function back(){down=false;var d=document.getElementById("lost");if(d)d.remove()}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
-var APP=["p-overview","p-devices","p-network","p-addons","p-activity","p-settings"];
+var APP=["p-overview","p-devices","p-network","p-copilot","p-addons","p-activity","p-settings"];
 function go(v){
   if(v==="home")v=lastPage||"p-overview";
   if(v===view)return;view=v;
@@ -438,7 +472,7 @@ function go(v){
   if(v==="network")scan();
   if(v==="extras")loadExtras();
   if(v==="account")setTimeout(function(){var e=$("a-email");if(e&&!st.cloud.signedIn)e.focus()},350);
-  if(v==="p-network")pnScan();if(v==="p-addons")paLoad();if(v==="p-activity")plLoad();if(v==="p-devices")pdLoad();if(v==="p-settings"){paintSettings();puLoad()}
+  if(v==="p-copilot")pcLoad();if(v==="p-network")pnScan();if(v==="p-addons")paLoad();if(v==="p-activity")plLoad();if(v==="p-devices")pdLoad();if(v==="p-settings"){paintSettings();puLoad()}
   if(v==="p-overview")live();
 }
 var lastPage=null;try{lastPage=sessionStorage.getItem("gpb.page")}catch(e){}
@@ -465,6 +499,37 @@ function scan(){if(scanning)return;scanning=true;var r=$("radar");r.classList.re
   document.querySelectorAll(".blip").forEach(function(b){b.classList.remove("on")});
   var t0=Date.now();
   api("/api/bridge/network").then(function(n){net=n;var wait=Math.max(0,1600-(Date.now()-t0));setTimeout(function(){showNet(n)},wait)}).catch(function(){scanning=false;r.classList.add("idle");$("founds").innerHTML=item("need",ICS,"Couldn't read this PC's networks","Your iPad can still connect through your account.");reveal()})}
+/* ---------- Copilot: push-to-talk, voice and callouts ---------- */
+var pcSet=null,pcSeen=-1,pcLearn=0,pcLearnSince=0,pcTimer=0,pcHold=false;
+function pcErr(t){$("pc-err").textContent=t||""}
+function pcPaint(j){pcSet=j.settings;$("pc-ptt").textContent=j.pttLabel&&pcSet.ptt?j.pttLabel:"Not set";$("pc-toggle").checked=pcSet.mode==="toggle";$("pc-speak").checked=!!pcSet.speak;$("pc-callouts").checked=!!pcSet.callouts;$("pc-headset").checked=!!pcSet.headset;$("pc-talk-t").textContent=pcSet.mode==="toggle"?"Click to talk":"Hold to talk";
+  if(j.voices){var sel=$("pc-voice"),h='<option value="">Automatic'+(j.using?" ("+j.using+")":"")+'</option>';j.voices.forEach(function(v){h+='<option'+(v===pcSet.voiceName?" selected":"")+'>'+v.replace(/</g,"&lt;")+'</option>'});sel.innerHTML=h;$("pc-vs").textContent=j.supported===false?"Voice needs Windows.":(j.voices.length+" Windows voices on this PC.")}
+  if(j.canBind===false)$("pc-ptt-s").textContent="Joystick buttons work while Microsoft Flight Simulator is running. A Ctrl/Shift/Alt key works any time this window is in front.";
+  $("nb-co").textContent=pcSet.ptt?"":"!"}
+function pcLoad(){api("/api/copilot/voice").then(pcPaint).catch(function(e){pcErr(e.message)});pcPoll()}
+function pcSave(b){pcErr("");return api("/api/copilot/voice",b).then(function(j){pcPaint(j)}).catch(function(e){pcErr(e.message)})}
+function pcPoll(){clearTimeout(pcTimer);if(view!=="p-copilot")return;api("/api/copilot/state").then(function(j){var v=j.voice||{},s=v.state||"idle";var el=$("pc-state");el.className="co-state "+s;el.textContent={idle:"Ready",listening:"Listening…",thinking:"Thinking…",speaking:"Speaking…"}[s]||"Ready";
+  var t=$("pc-talk");t.classList.toggle("live",s==="listening");t.classList.toggle("busy",s==="thinking"||s==="speaking");
+  if(v.error)pcErr(v.error);if(v.turn&&v.turn.n!==pcSeen){pcSeen=v.turn.n;if(v.turn.n>0){$("pc-heard").textContent=v.turn.heard||"(didn't catch that)";$("pc-reply").textContent=v.turn.reply||"–"}}
+  $("pc-line").textContent=j.line||"";
+  if(pcLearn&&v.learnedAt&&v.learnedAt>=pcLearnSince-2000){pcLearn=0;$("pc-learn").textContent="Set button";pcLoad();return}
+  if(pcLearn&&Date.now()>pcLearn){pcLearn=0;$("pc-learn").textContent="Set button";$("pc-ptt").textContent=pcSet&&pcSet.ptt?$("pc-ptt").textContent:"Not set"}
+}).catch(function(){}).then(function(){pcTimer=setTimeout(pcPoll,pcLearn?300:700)})}
+function pcPtt(down){api("/api/copilot/ptt",{down:down}).then(function(j){if(j.error)pcErr(j.error)}).catch(function(e){pcErr(e.message)})}
+(function(){var t=$("pc-talk");
+  t.addEventListener("pointerdown",function(e){e.preventDefault();pcErr("");if(pcSet&&pcSet.mode==="toggle"){pcHold=!pcHold;t.classList.toggle("live",pcHold);pcPtt(pcHold);return}pcHold=true;t.classList.add("live");pcPtt(true)});
+  function up(){if(pcSet&&pcSet.mode==="toggle")return;if(!pcHold)return;pcHold=false;t.classList.remove("live");pcPtt(false)}
+  t.addEventListener("pointerup",up);t.addEventListener("pointerleave",up);t.addEventListener("pointercancel",up);
+  $("pc-learn").onclick=function(){pcErr("");api("/api/copilot/learn",{}).then(function(){return true}).catch(function(e){pcErr(e.message+" You can still use Ctrl/Shift/Alt + a key.");return false}).then(function(){pcLearnSince=Date.now();pcLearn=pcLearnSince+10000;$("pc-ptt").textContent="Press a joystick button now, or Ctrl/Shift/Alt + a key…";$("pc-learn").textContent="Listening…";pcPoll()})};
+  document.addEventListener("keydown",function(ev){if(!pcLearn||Date.now()>pcLearn)return;var k=(ev.key||"").toLowerCase();if(!/^[a-z0-9]$/.test(k))return;if(!ev.ctrlKey&&!ev.shiftKey&&!ev.altKey){pcErr("Hold Ctrl, Shift or Alt with the key, so it doesn't clash with the sim's own keys.");return}ev.preventDefault();pcLearn=0;$("pc-learn").textContent="Set button";pcSave({ptt:(ev.shiftKey?"shift+":"")+(ev.ctrlKey?"ctrl+":"")+(ev.altKey?"alt+":"")+k})});
+  $("pc-clear").onclick=function(){pcSave({ptt:""})};
+  $("pc-toggle").onchange=function(){pcSave({mode:this.checked?"toggle":"hold"})};
+  $("pc-speak").onchange=function(){pcSave({speak:this.checked})};
+  $("pc-callouts").onchange=function(){pcSave({callouts:this.checked})};
+  $("pc-headset").onchange=function(){pcSave({headset:this.checked})};
+  $("pc-voice").onchange=function(){pcSave({voiceName:this.value})};
+  $("pc-test").onclick=function(){pcErr("");api("/api/copilot/say-test",{}).catch(function(e){pcErr(e.message)})};
+})();
 function showNet(n){var h="";
   if(!n.adapters.length)h+=item("need",ICW,"No network found","Connect this PC to Wi-Fi or a cable. Your iPad can still use your account once it's online.");
   n.adapters.forEach(function(a,k){var nm=a.kind==="wifi"&&n.ssid?"Wi-Fi · "+n.ssid:(a.kind==="wifi"?"Wi-Fi":a.kind==="ethernet"?"Ethernet":a.name);h+=item("good",a.kind==="wifi"?ICW:ICP,nm,"This PC is "+a.address)});

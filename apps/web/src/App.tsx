@@ -1,7 +1,6 @@
 import { UiSounds } from "./components/UiSounds";
 import { Avatar } from "./components/Avatar";
 import { Overlay } from "./screens/Overlay";
-import { flushSync } from "react-dom";
 import { ApproachScreen } from "./screens/Approach";
 import { currentLook } from "./components/Look";
 import { Celebrate } from "./components/Celebrate";
@@ -9,7 +8,7 @@ import { Fragment, lazy, Suspense, type ComponentType } from "react";
 import { useWallpaper } from "./components/Wallpaper";
 import { FirstOfficer } from "./components/FirstOfficer";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { startTransition, useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon, Mark } from "./components/ui";
 import { activeBridge, BridgeClient, adoptLocalToken, consumePairingLink, detectBridgeUrl, isStandalone, setActiveBridge } from "./data/bridge";
 import { startPrefsSync } from "./data/prefsSync";
@@ -140,14 +139,9 @@ export function useRoute(): string[] {
   useEffect(() => {
     const on = () => {
       const next = location.hash;
-      const top = (h: string) => h.replace(/^#\/?/, "").split(/[/?]/)[0] || "home";
-      const doc = document as Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void>; ready: Promise<void>; updateCallbackDone: Promise<void> } };
-      // Cross-fade between screens (old one fades out while the new one rises in), where the browser can.
-      if (doc.startViewTransition && top(next) !== top(hashRef.current) && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        // Switching screens quickly skips the previous transition; that's expected, not an error.
-        const vt = doc.startViewTransition(() => flushSync(() => setHash(next)));
-        for (const p of [vt.finished, vt.ready, vt.updateCallbackDone]) p?.catch?.(() => undefined);
-      } else setHash(next);
+      // No full-page snapshot (that stalls on iPad with glass blur everywhere): keep the current
+      // screen up while the next one renders, then a light fade (CSS .page-enter) shows it.
+      startTransition(() => setHash(next));
       hashRef.current = next;
     };
     window.addEventListener("hashchange", on);
@@ -225,7 +219,7 @@ const NAV: Array<{ id: string; label: string; icon: () => ReactNode; mobile: boo
 
 export function App() {
   // A few seconds after start, fetch the screens that load on demand, so they open instantly and work offline.
-  useEffect(() => { const t = window.setTimeout(() => { const ric = (window as unknown as { requestIdleCallback?: (f: () => void) => void }).requestIdleCallback; if (ric) ric(preloadScreens); else preloadScreens(); }, 4000); return () => window.clearTimeout(t); }, []);
+  useEffect(() => { const t = window.setTimeout(() => { const ric = (window as unknown as { requestIdleCallback?: (f: () => void) => void }).requestIdleCallback; if (ric) ric(preloadScreens); else preloadScreens(); }, 1500); return () => window.clearTimeout(t); }, []);
   const route = useRoute();
   useEffect(() => startPlanSync(() => settingsStore.get().simbriefUser ?? "", () => activeBridge()), []);
   useEffect(() => onNewSimbriefPlan((p) => postFlightMessage("New SimBrief flight loaded", `${p.origin.icao} to ${p.destination.icao}${p.callsign ? `, ${p.callsign}` : ""}. It's on your map and Flight screen.`, "info", "#/flight")), []);

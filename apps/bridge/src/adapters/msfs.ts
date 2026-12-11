@@ -41,6 +41,8 @@ import { ALL_EVENTS, type Step } from "../remote.js";
 // AI traffic around the user (the sim's own AI, and traffic injected by tools like SayIntentions)
 /** Extra simulator requests (AI traffic, procedure lists). Off by default: start the Bridge with --sim-extras to try them. */
 const simExtras = () => process.env.GLIDEPATH_SIM_EXTRAS === "1";
+/** Procedure, chart and airport data from the sim: on unless turned off (GLIDEPATH_SIM_PROCS=0). Asked one airport at a time. */
+const simProcs = () => process.env.GLIDEPATH_SIM_PROCS !== "0";
 const DEF_AI = 20001, REQ_AI = 20002, AI_RADIUS_M = 120_000, AI_EVERY_MS = 10_000;
 /** Strings first, then numbers: the order is the data layout. */
 const AI_STRINGS: Array<[string, "s32" | "s256"]> = [["ATC ID", "s32"], ["ATC AIRLINE", "s32"], ["ATC FLIGHT NUMBER", "s32"], ["ATC MODEL", "s32"], ["TITLE", "s256"]];
@@ -172,6 +174,30 @@ export class MsfsAdapter extends EventEmitter implements SimAdapter {
   private layoutWaiting = new Map<number, { icao: string; records: LayoutRecord[]; done: (r: AirportLayout | null | Error) => void }>();
   /** When each facility request last received a record: big hubs stream thousands, so time out on silence, not on total time. */
   private facSeen = new Map<number, number>();
+  /** Sim data requests run one at a time, a moment apart, so a big airport never floods MSFS; the same request already waiting is shared. */
+  private facQueue: Array<{ key: string; first: boolean; go: () => void }> = [];
+  private facBusy = false;
+  private facPending = new Map<string, Promise<unknown>>();
+  private oneAtATime<T>(run: () => Promise<T>, key: string): Promise<T> {
+    const same = this.facPending.get(key);
+    if (same) return same as Promise<T>;
+    // SID/STAR/approach lists jump ahead of chart and taxi drawings, so the pickers fill quickly.
+    const first = key.startsWith("procs:");
+    const p = new Promise<T>((resolve, reject) => {
+      const job = { key, first, go: () => { run().then(resolve, reject).finally(() => { this.facBusy = false; setTimeout(() => this.facNext(), 150); }); } };
+      if (first) { const i = this.facQueue.findIndex((j) => !j.first); if (i < 0) this.facQueue.push(job); else this.facQueue.splice(i, 0, job); } else this.facQueue.push(job);
+    });
+    this.facPending.set(key, p);
+    void p.finally(() => this.facPending.delete(key)).catch(() => undefined);
+    this.facNext();
+    return p;
+  }
+  private facNext(): void {
+    if (this.facBusy) return;
+    const j = this.facQueue.shift();
+    if (!j) return;
+    this.facBusy = true; j.go();
+  }
   private facTimer(id: number, idleMs: number, capMs: number, fail: () => void): { clear: () => void } {
     const t0 = Date.now(); this.facSeen.set(id, t0);
     const iv = setInterval(() => {
@@ -309,7 +335,7 @@ export class MsfsAdapter extends EventEmitter implements SimAdapter {
 
   /** SIDs, STARs and approaches for an airport, from the simulator's own navigation data. */
   procedures(icao: string): Promise<AirportProcedures> {
-    if (!simExtras()) return Promise.reject(new Error("SID and STAR lists from the simulator are switched off to keep MSFS stable. Your SimBrief plan still shows its SID and STAR."));
+    if (!simProcs()) return Promise.reject(new Error("Reading procedures from the simulator is switched off in Glidepath Bridge settings."));
     const h = this.handle;
     if (!h) return Promise.reject(new Error("Procedure lists come from Microsoft Flight Simulator. Start the sim, then try again."));
     const code = icao.trim().toUpperCase();
@@ -320,17 +346,17 @@ export class MsfsAdapter extends EventEmitter implements SimAdapter {
       this.procDefined = true;
     }
     const id = ++this.procReq;
-    return new Promise<AirportProcedures>((resolve, reject) => {
+    return this.oneAtATime(() => new Promise<AirportProcedures>((resolve, reject) => {
       const timer = this.facTimer(id, 12_000, 60_000, () => { this.procWaiting.delete(id); reject(new Error(`The simulator didn't send procedures for ${code}.`)); });
       this.procWaiting.set(id, { icao: code, records: [], done: (r) => { timer.clear(); if (r instanceof Error) reject(r); else if (!r.departures.length && !r.arrivals.length && !r.approaches.length) reject(new Error(`The simulator has no procedures for ${code}.`)); else resolve(r); } });
       try { h.requestFacilityData(DEF as never, id as never, code); }
       catch (e) { timer.clear(); this.procWaiting.delete(id); reject(e as Error); }
-    });
+    }), `procs:${code}`);
   }
 
   /** Every SID and STAR with its legs, fix positions and restrictions (a separate request). */
   sidStarPaths(icao: string): Promise<ProcPath[]> {
-    if (!simExtras()) return Promise.reject(new Error("Procedure data from the simulator is switched off."));
+    if (!simProcs()) return Promise.reject(new Error("Procedure data from the simulator is switched off."));
     const h = this.handle;
     if (!h) return Promise.reject(new Error("Procedure charts come from Microsoft Flight Simulator. Start the sim, then try again."));
     const code = icao.trim().toUpperCase();
@@ -338,17 +364,17 @@ export class MsfsAdapter extends EventEmitter implements SimAdapter {
     const DEF = 9404;
     if (!this.ssDefined) { for (const f of SIDSTAR_PATH_DEFINITION) h.addToFacilityDefinition(DEF as never, f); this.ssDefined = true; }
     const id = ++this.procReq;
-    return new Promise<ProcPath[]>((resolve, reject) => {
+    return this.oneAtATime(() => new Promise<ProcPath[]>((resolve, reject) => {
       const timer = this.facTimer(id, 20_000, 120_000, () => { this.ssWaiting.delete(id); reject(new Error(`The simulator didn't send the SIDs and STARs of ${code}.`)); });
       this.ssWaiting.set(id, { records: [], done: (r) => { timer.clear(); if (r instanceof Error) reject(r); else resolve(r); } });
       try { h.requestFacilityData(DEF as never, id as never, code); }
       catch (e) { timer.clear(); this.ssWaiting.delete(id); reject(e as Error); }
-    });
+    }), `sidstar:${code}`);
   }
 
   /** The airport's runways, taxiways, hold-shorts and gates from the sim's scenery (a separate request). */
   airportLayout(icao: string): Promise<AirportLayout | null> {
-    if (!simExtras()) return Promise.reject(new Error("Airport data from the simulator is switched off."));
+    if (!simProcs()) return Promise.reject(new Error("Airport data from the simulator is switched off."));
     const h = this.handle;
     if (!h) return Promise.reject(new Error("Taxi charts come from Microsoft Flight Simulator. Start the sim, then try again."));
     const code = icao.trim().toUpperCase();
@@ -356,17 +382,17 @@ export class MsfsAdapter extends EventEmitter implements SimAdapter {
     const DEF = 9403;
     if (!this.layoutDefined) { for (const f of LAYOUT_DEFINITION) h.addToFacilityDefinition(DEF as never, f); this.layoutDefined = true; }
     const id = ++this.procReq;
-    return new Promise<AirportLayout | null>((resolve, reject) => {
+    return this.oneAtATime(() => new Promise<AirportLayout | null>((resolve, reject) => {
       const timer = this.facTimer(id, 20_000, 180_000, () => { this.layoutWaiting.delete(id); reject(new Error(`The simulator didn't send the layout of ${code}.`)); });
       this.layoutWaiting.set(id, { icao: code, records: [], done: (r) => { timer.clear(); if (r instanceof Error) reject(r); else resolve(r); } });
       try { h.requestFacilityData(DEF as never, id as never, code); }
       catch (e) { timer.clear(); this.layoutWaiting.delete(id); reject(e as Error); }
-    });
+    }), `layout:${code}`);
   }
 
   /** Each approach's fixes with positions, from the simulator's navigation data (a separate request). */
   approachPaths(icao: string): Promise<ApproachPath[]> {
-    if (!simExtras()) return Promise.reject(new Error("Procedure data from the simulator is switched off."));
+    if (!simProcs()) return Promise.reject(new Error("Procedure data from the simulator is switched off."));
     const h = this.handle;
     if (!h) return Promise.reject(new Error("Approach paths come from Microsoft Flight Simulator. Start the sim, then try again."));
     const code = icao.trim().toUpperCase();
@@ -377,12 +403,12 @@ export class MsfsAdapter extends EventEmitter implements SimAdapter {
       this.pathDefined = true;
     }
     const id = ++this.procReq;
-    return new Promise<ApproachPath[]>((resolve, reject) => {
+    return this.oneAtATime(() => new Promise<ApproachPath[]>((resolve, reject) => {
       const timer = this.facTimer(id, 12_000, 90_000, () => { this.pathWaiting.delete(id); reject(new Error(`The simulator didn't send approach paths for ${code}.`)); });
       this.pathWaiting.set(id, { records: [], done: (r) => { timer.clear(); if (r instanceof Error) reject(r); else resolve(r); } });
       try { h.requestFacilityData(DEF as never, id as never, code); }
       catch (e) { timer.clear(); this.pathWaiting.delete(id); reject(e as Error); }
-    });
+    }), `paths:${code}`);
   }
 
   private subscribe(h: SimConnectConnection): void {

@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 import { Icon } from "./ui";
 
-export const APP_VERSION = "1.21.1";
+export const APP_VERSION = "1.22.0";
 /** What people call this release. The number above is the build that updates follow. */
 export const LAUNCH_NAME = "1.0";
 export const versionLabel = (v: string) => (v === "1.7.0" ? `${LAUNCH_NAME} · launch` : v);
@@ -15,6 +15,7 @@ const KEY = "glidepath.seenVersion";
 export type WnIcon = "map" | "flight" | "remote" | "book" | "gear" | "spark" | "download" | "search" | "tower" | "cloud" | "layers" | "target" | "headset";
 export interface WnItem { v: string; ic: WnIcon; t: string; d: string }
 export const WHATS_NEW: WnItem[] = [
+  { v: "1.22.0", ic: "headset", t: "Pick every procedure, and smoother screens", d: "SIDs, STARs, approaches and their transitions now come straight from Microsoft Flight Simulator through Glidepath Bridge 3.1, listed by runway: tap to choose, no typing. The procedure and taxi charts work again while you fly. Switching screens is quicker and smoother, especially on iPad. And the copilot has its own page in Glidepath Bridge on your PC: set a joystick or yoke button for push-to-talk, choose his voice, and turn callouts on or off." },
   { v: "1.21.1", ic: "spark", t: "A proper Bridge app on your PC", d: "Glidepath Bridge 2.1 runs like a normal Windows app: no black console window, and opening it again brings its window back. After setup it has Overview with your live altitude, speeds, heading and wind, plus Devices (which iPad or phone is connected, and how), Network, Add-ons, Activity and Settings with updates." },
   { v: "1.21.0", ic: "tower", t: "Sign in once. No more codes", d: "Glidepath now finds your PC through your account. Sign in here and in the new Glidepath Bridge on your PC with the same account, and it connects by itself, on the same Wi-Fi or anywhere else. The codes and PC lists are gone; Home shows each step until you're connected. On iPad, the Command Centre now uses two columns in portrait and a compact labelled rail in landscape." },
   { v: "1.20.1", ic: "spark", t: "Fixes and polish", d: "Altitude, speed and distance on the flight card read on one line again instead of stacking letter by letter. In the light theme the active map buttons show their icons, the rank on Career is easier to read, and the note that appears when the map can't load no longer covers the radar controls." },

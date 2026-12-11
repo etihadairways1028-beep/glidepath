@@ -813,15 +813,11 @@ a.li:hover { background: rgba(255,255,255,.05); border-radius: 16px; }
 }
 :root[data-theme="light"] .glass::after { background: radial-gradient(420px circle at var(--mx, 12%) var(--my, -18%), rgba(255,255,255,.55), transparent 60%); }
 
-/* Page change: glide up out of a soft blur. */
-.page-enter { animation: gp-page-in .42s cubic-bezier(.2,.8,.2,1) both; }
-.page-enter > * > .glass, .page-enter > .stack > *, .page-enter > .grid > * { animation: gp-rise .5s cubic-bezier(.2,.8,.2,1) both; }
-.page-enter > .stack > *:nth-child(2) { animation-delay: .04s; }
-.page-enter > .stack > *:nth-child(3) { animation-delay: .08s; }
-.page-enter > .stack > *:nth-child(4) { animation-delay: .12s; }
-.page-enter > .stack > *:nth-child(n+5) { animation-delay: .16s; }
+/* Page change: a quick, light fade. Only opacity and transform animate (GPU-cheap); no blur
+   filter and no per-card stagger, which made switching screens stutter over the glass. */
+.page-enter { animation: gp-page-in .22s cubic-bezier(.2,.8,.2,1) both; }
 .page.full.page-enter { animation-name: gp-fade; }
-@keyframes gp-page-in { from { opacity: 0; transform: translateY(14px) scale(.985); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes gp-page-in { from { opacity: 0; transform: translate3d(0, 6px, 0); } to { opacity: 1; transform: none; } }
 @keyframes gp-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes gp-fade { from { opacity: 0; } to { opacity: 1; } }
 
@@ -1116,11 +1112,6 @@ li.on .cl-text { color: var(--mist); }
 /* Primary buttons: tinted glass, not flat paint */
 .btn.primary { background: radial-gradient(130% 120% at 50% 0%, rgba(140,200,255,.95), #0A84FF 55%, #0060D0) !important; box-shadow: inset 0 1px 0.5px rgba(255,255,255,.75), inset 0 -3px 8px -3px rgba(0,40,120,.45), 0 10px 26px -10px rgba(10,132,255,.7) !important; color: #fff !important; }
 
-/* Gentle spring on page enter */
-@media (prefers-reduced-motion: no-preference) {
-  .page-enter { animation: gpEnter .55s cubic-bezier(.22,1.2,.36,1) both; }
-  @keyframes gpEnter { from { opacity: 0; transform: translateY(10px) scale(.985); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
-}
 .ic-remote { --c1: #FF6B9A; --c2: #E0245E; }
 /* Remote */
 .rc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; }
@@ -1214,3 +1205,14 @@ li.on .cl-text { color: var(--mist); }
 .atc-badge i.d { background: #3B82F6; } .atc-badge i.g { background: #16A34A; } .atc-badge i.t { background: #DC2626; } .atc-badge i.a { background: #F59E0B; } .atc-badge i.i { background: #0EA5E9; }
 :root[data-theme="light"] .atc-badge b { background: rgba(255,255,255,.95); color: #0B1F3A; box-shadow: inset 0 0 0 1px rgba(10,80,180,.35), 0 2px 6px rgba(0,0,0,.2); }
 .atc-badge { transform: translateY(-12px); }
+
+/* On iPad and phones the background lights hold still: moving them behind the glass made
+   every blurred panel redraw each frame, which made scrolling and page changes stutter. */
+@media (hover: none) { .sky .light { animation: none; will-change: auto; } }
+
+/* Waiting for the sim's procedure list */
+.fs-reading { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border-radius: 12px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); }
+.fs-reading b { display: block; font-weight: 600; margin-bottom: 3px; }
+.fs-reading span { color: var(--muted, #9aa3ad); font-size: 13px; line-height: 1.4; }
+.fs-spin { flex: none; width: 18px; height: 18px; margin-top: 1px; border-radius: 50%; border: 2px solid rgba(255,255,255,.15); border-top-color: var(--accent, #6fb7ff); animation: fs-spin .8s linear infinite; }
+@keyframes fs-spin { to { transform: rotate(360deg); } }
