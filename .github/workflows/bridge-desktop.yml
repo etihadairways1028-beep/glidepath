@@ -61,4 +61,5 @@ jobs:
           cd site
           printf '{\n  "version": "%s",\n  "sha256": "%s",\n  "url": "https://github.com/${{ github.repository }}/releases/download/v%s/GlidepathBridge-Setup.exe",\n  "notes": "Glidepath Bridge is now a full Windows app: its own window, an icon by the clock, no admin prompts, silent updates. Sign in with your Glidepath account and your iPad connects by itself."\n}\n' "$V" "$SHA" "$V" > bridge.json
           cat bridge.json
-          git -c user.name="glidepath-bot" -c user.email="bot@users.noreply.github.com" commit -qam "Bridge $V is out" && git push -q origin gh-pages
+          sed -i -E "s/launch: \"[^\"]*\"/launch: \"${V%.*}\"/; s/version: \"[0-9.]+\"/version: \"$V\"/; s/sha256: \"[a-f0-9]{64}\"/sha256: \"$SHA\"/" config.js
+          git -c user.name="glidepath-bot" -c user.email="bot@users.noreply.github.com" commit -qam "Bridge $V is out (download page and update manifest)" && git push -q origin gh-pages
