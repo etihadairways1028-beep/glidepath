@@ -1,0 +1,130 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "name": "App built",
+      "pass": true,
+      "info": "D:\\a\\glidepath\\glidepath\\bridge-desktop\\release\\win-unpacked\\GlidepathBridge.exe"
+    },
+    {
+      "name": "No console window",
+      "pass": true
+    },
+    {
+      "name": "Engine starts inside the app",
+      "pass": true
+    },
+    {
+      "name": "Live flight data",
+      "pass": true,
+      "info": {
+        "sim": "connected",
+        "simName": "Replay: SYNTHETIC-EGLL-EGCC.ndjson",
+        "aircraft": "Synthetic test aircraft (A320-class)",
+        "fps": 6.2,
+        "flight": {
+          "phase": "PREFLIGHT",
+          "dep": "EGLL",
+          "arr": null,
+          "callsign": null
+        },
+        "uptimeSec": 1,
+        "frame": {
+          "altFt": 83,
+          "aglFt": 0,
+          "onGround": true,
+          "lat": 51.4741,
+          "lon": -0.4428,
+          "iasKt": 0,
+          "gsKt": 0,
+          "mach": 0,
+          "vsFpm": 0,
+          "hdg": 21,
+          "windDir": 250,
+          "windKt": 20,
+          "oatC": 14.8
+        }
+      }
+    },
+    {
+      "name": "No firewall pop-up (this PC only until you opt in)",
+      "pass": true,
+      "info": "TCP    127.0.0.1:4810         0.0.0.0:0              LISTENING       3920\r"
+    },
+    {
+      "name": "Window shows every page",
+      "pass": true
+    },
+    {
+      "name": "Quits cleanly (engine stopped too)",
+      "pass": true
+    },
+    {
+      "name": "Installer needs no admin prompt",
+      "pass": true,
+      "info": "level=\"asInvoker\""
+    },
+    {
+      "name": "Installs for this user",
+      "pass": true,
+      "info": "C:\\Users\\runneradmin\\AppData\\Local\\Programs\\glidepath-bridge-desktop\\GlidepathBridge.exe"
+    },
+    {
+      "name": "Start menu shortcut",
+      "pass": true
+    },
+    {
+      "name": "Desktop shortcut",
+      "pass": true,
+      "info": "C:\\Users\\runneradmin\\Desktop\\Glidepath Bridge.lnk"
+    },
+    {
+      "name": "Listed in Windows Settings > Apps",
+      "pass": true
+    },
+    {
+      "name": "Opens by itself after a silent install (how updates finish)",
+      "pass": true
+    },
+    {
+      "name": "Updates can install themselves",
+      "pass": true,
+      "info": {
+        "current": "3.2.0",
+        "latest": "3.1.1",
+        "state": "current",
+        "progress": 0,
+        "notes": "Glidepath Bridge is now a full Windows app: its own window, an icon by the clock, no admin prompts, silent updates. Sign in with your Glidepath account and your iPad connects by itself.",
+        "message": null,
+        "canInstall": true,
+        "checkedAt": 1797002046572
+      }
+    },
+    {
+      "name": "After an update: still installed",
+      "pass": true,
+      "info": "C:\\Users\\runneradmin\\AppData\\Local\\Programs\\glidepath-bridge-desktop\\GlidepathBridge.exe"
+    },
+    {
+      "name": "After an update: Start menu shortcut",
+      "pass": true
+    },
+    {
+      "name": "After an update: desktop shortcut",
+      "pass": true
+    },
+    {
+      "name": "After an update: listed in Apps",
+      "pass": true
+    },
+    {
+      "name": "After an update: opens again by itself",
+      "pass": true
+    },
+    {
+      "name": "Start-with-Windows entry points at the installed app (if set)",
+      "pass": true,
+      "info": ""
+    }
+  ]
+}
