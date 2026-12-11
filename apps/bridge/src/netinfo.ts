@@ -117,7 +117,7 @@ export async function startsWithWindows(): Promise<boolean | null> {
 }
 export async function setStartWithWindows(on: boolean): Promise<boolean | null> {
   if (!win) return null;
-  if (on) await run("reg", ["add", RUN_KEY, "/v", "GlidepathBridge", "/t", "REG_SZ", "/d", `cmd /c start "" /min "${process.execPath}" --background`, "/f"]);
+  if (on) await run("reg", ["add", RUN_KEY, "/v", "GlidepathBridge", "/t", "REG_SZ", "/d", `"${process.execPath}" --background`, "/f"]);
   else await run("reg", ["delete", RUN_KEY, "/v", "GlidepathBridge", "/f"]);
   return startsWithWindows();
 }

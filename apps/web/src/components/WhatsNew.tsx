@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 import { Icon } from "./ui";
 
-export const APP_VERSION = "1.21.0";
+export const APP_VERSION = "1.21.1";
 /** What people call this release. The number above is the build that updates follow. */
 export const LAUNCH_NAME = "1.0";
 export const versionLabel = (v: string) => (v === "1.7.0" ? `${LAUNCH_NAME} · launch` : v);
@@ -15,6 +15,7 @@ const KEY = "glidepath.seenVersion";
 export type WnIcon = "map" | "flight" | "remote" | "book" | "gear" | "spark" | "download" | "search" | "tower" | "cloud" | "layers" | "target" | "headset";
 export interface WnItem { v: string; ic: WnIcon; t: string; d: string }
 export const WHATS_NEW: WnItem[] = [
+  { v: "1.21.1", ic: "spark", t: "A proper Bridge app on your PC", d: "Glidepath Bridge 2.1 runs like a normal Windows app: no black console window, and opening it again brings its window back. After setup it has Overview with your live altitude, speeds, heading and wind, plus Devices (which iPad or phone is connected, and how), Network, Add-ons, Activity and Settings with updates." },
   { v: "1.21.0", ic: "tower", t: "Sign in once. No more codes", d: "Glidepath now finds your PC through your account. Sign in here and in the new Glidepath Bridge on your PC with the same account, and it connects by itself, on the same Wi-Fi or anywhere else. The codes and PC lists are gone; Home shows each step until you're connected. On iPad, the Command Centre now uses two columns in portrait and a compact labelled rail in landscape." },
   { v: "1.20.1", ic: "spark", t: "Fixes and polish", d: "Altitude, speed and distance on the flight card read on one line again instead of stacking letter by letter. In the light theme the active map buttons show their icons, the rank on Career is easier to read, and the note that appears when the map can't load no longer covers the radar controls." },
   { v: "1.20.0", ic: "spark", t: "A Command Centre that follows your flight", d: "The Command Centre now rearranges itself as you fly: the briefing and the weather where you are at the gate, checklists on departure, a new Arrival page in cruise and descent (runway, landing time, fuel on landing, the weather where you're going), and your landing grade when you're down. The live map has a calmer Focus mode that brings extras in only when they matter. The moon button now steps through night dim (a darker screen, no red) and the red night cockpit. And there are optional sounds: soft taps and chimes at top of descent and touchdown, in Settings." },

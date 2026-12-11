@@ -10,7 +10,7 @@ import { CloudLink } from "./cloudlink.js";
 import { Updater } from "./updater.js";
 import { PROTOCOL_VERSION, type AircraftInfo, type BridgeStatus, type SimConnectionState, type SimulatorInfo } from "@glidepath/protocol";
 import { BRIDGE_VERSION, HOSTNAME, loadConfig, loadIdentity } from "./config.js";
-import { exec, spawn } from "node:child_process";
+import { exec, execFile, spawn } from "node:child_process";
 import { platform, homedir } from "node:os";
 import { existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
@@ -52,6 +52,7 @@ async function main(): Promise<void> {
     cfg = loadConfig();
   } catch (e) {
     console.error(`\n  Settings problem: ${(e as Error).message}\n  Press Enter to close.\n`);
+    await errorBox(`Glidepath Bridge couldn't start: there's a problem with its settings.\n\n${(e as Error).message}`);
     await holdWindow(10 * 60 * 1000);
     process.exit(2);
   }
@@ -197,10 +198,14 @@ async function main(): Promise<void> {
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code === "EADDRINUSE") {
       // Most likely the Bridge is already open in another window.
-      console.log(`\n  Glidepath Bridge is already running on this PC (port ${cfg.port} is in use).\n  Opening the Glidepath window. You can close this one.\n`);
-      if (cfg.openBrowser) openAppWindow(`http://localhost:${cfg.port}/bridge`, BRIDGE_WINDOW);
-      await holdWindow(8000);
-      process.exit(0);
+      // Opened again while it's running (Start menu, desktop icon): just bring up its window.
+      const ours = await fetch(`http://localhost:${cfg.port}/healthz`, { signal: AbortSignal.timeout(3000) }).then((r) => r.ok).catch(() => false);
+      if (ours) {
+        if (cfg.openBrowser) openAppWindow(`http://localhost:${cfg.port}/bridge`, BRIDGE_WINDOW);
+        setTimeout(() => process.exit(0), 1500);
+        return;
+      }
+      throw new Error(`Another program is using port ${cfg.port}, which Glidepath Bridge needs. Close it, or restart the PC, then open the Bridge again.`);
     }
     throw e;
   }
@@ -232,6 +237,7 @@ async function main(): Promise<void> {
   process.on("unhandledRejection", (e) => log.error("Unhandled rejection (Bridge keeps running)", e));
 
   server.onOpenApp = () => openAppWindow(`http://localhost:${cfg.port}/app/`);
+  server.flightInfo = () => { const f = session.activeFlight; return { phase: String(session.phase), dep: apt(f, "dep"), arr: apt(f, "arr"), callsign: (f?.plan as { callsign?: string | null } | undefined)?.callsign ?? null }; };
   server.onQuit = () => void shutdown("quit");
   console.log([
     "",
@@ -316,6 +322,18 @@ main().catch(async (e) => {
     "  README-FIRST.txt for help. Press Enter to close.",
     "",
   ].join("\n"));
+  await errorBox(`Glidepath Bridge couldn't start.\n\n${err?.message ?? String(e)}\n\nOpen README-FIRST.txt in the Glidepath Bridge folder for help.`);
   await holdWindow(10 * 60 * 1000);
   process.exit(1);
 });
+
+/** The Bridge has no console window, so problems at start-up get a normal Windows message box. */
+function errorBox(text: string): Promise<void> {
+  if (platform() !== "win32") return Promise.resolve();
+  const q = text.replace(/'/g, "''");
+  return new Promise((resolve) => {
+    try {
+      execFile("powershell.exe", ["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", `Add-Type -AssemblyName PresentationFramework; [void][System.Windows.MessageBox]::Show('${q}', 'Glidepath Bridge', 'OK', 'Error')`], { windowsHide: true, timeout: 10 * 60 * 1000 }, () => resolve());
+    } catch { resolve(); }
+  });
+}

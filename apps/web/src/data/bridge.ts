@@ -179,7 +179,7 @@ export class BridgeClient {
       if (m.online) {
         // Paired by code: show the pairing key first; the PC ignores everything else until then.
         if (this.relay?.pc) this.ws?.send(JSON.stringify({ $: "auth", token: this.relay.pc.key }));
-        this.ws?.send(JSON.stringify({ type: "hello", protocolVersion: 1, client: "glidepath-app", lastSeq: this.lastSeq }));
+        this.ws?.send(JSON.stringify({ type: "hello", protocolVersion: 1, client: "glidepath-app", lastSeq: this.lastSeq, device: deviceName() }));
       } else {
         store.set({ conn: "unreachable", connMessage: "Your PC isn't online. Open Glidepath Bridge on the PC; it connects by itself once it's signed in to this account." });
         for (const [id, q] of this.reqs) { window.clearTimeout(q.timer); q.reject(new Error("Your PC went offline.")); this.reqs.delete(id); }
@@ -342,7 +342,7 @@ export class BridgeClient {
     ws.onopen = () => {
       opened = true;
       this.retry = 1000;
-      ws.send(JSON.stringify({ type: "hello", protocolVersion: 1, client: "glidepath-app", lastSeq: this.lastSeq }));
+      ws.send(JSON.stringify({ type: "hello", protocolVersion: 1, client: "glidepath-app", lastSeq: this.lastSeq, device: deviceName() }));
     };
     ws.onmessage = (ev) => this.onMessage(ev.data);
     ws.onclose = () => {
@@ -498,4 +498,17 @@ export function setActiveBridge(c: BridgeClient | null): void {
   active?.stop();
   active = c;
   c?.start();
+}
+
+
+/** What this device is, for the list of devices in the Bridge window on the PC. */
+export function deviceName(): string {
+  const ua = navigator.userAgent;
+  if (/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return "iPad";
+  if (/iPhone/.test(ua)) return "iPhone";
+  if (/Android/.test(ua)) return /Mobile/.test(ua) ? "Android phone" : "Android tablet";
+  if (/Macintosh/.test(ua)) return "Mac";
+  if (/Windows/.test(ua)) return "Windows PC";
+  if (/CrOS/.test(ua)) return "Chromebook";
+  return "Browser";
 }

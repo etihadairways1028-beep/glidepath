@@ -37,6 +37,8 @@ console.log("Embedding " + Object.keys(assets).length + " web app files");
 node --experimental-sea-config "$WORK/sea-config.json"
 python3 -I "$HERE/scripts/strip-signature.py" "$WORK/node/package/bin/node.exe" "$WORK/GlidepathBridge.exe"
 (cd "$WORK" && npm i --no-save --silent postject@1.0.0-alpha.6 >/dev/null && npx --no-install postject GlidepathBridge.exe NODE_SEA_BLOB sea-prep.blob --sentinel-fuse NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2)
+# No console window: the Bridge is a normal Windows app with its own window.
+python3 -I "$HERE/scripts/gui-subsystem.py" "$WORK/GlidepathBridge.exe"
 
 PKG="$WORK/Glidepath Bridge"
 mkdir -p "$PKG/demo"

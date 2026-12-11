@@ -28,6 +28,13 @@ const I = {
   dev: '<svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.2"/><circle cx="18" cy="6" r="2.2"/><circle cx="18" cy="18" r="2.2"/><path d="M8 11l8-4M8 13l8 4"/></svg>',
   open: '<svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
   power: '<svg viewBox="0 0 24 24"><path d="M12 3v8M6.3 6.8a8 8 0 1 0 11.4 0"/></svg>',
+  home: '<svg viewBox="0 0 24 24"><path d="M3.5 11L12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/></svg>',
+  puzzle: '<svg viewBox="0 0 24 24"><path d="M9 4.5a2 2 0 1 1 4 0V6h4a1 1 0 0 1 1 1v4h-1.5a2 2 0 1 0 0 4H18v4a1 1 0 0 1-1 1h-4v-1.5a2 2 0 1 0-4 0V20H5a1 1 0 0 1-1-1v-4h1.5a2 2 0 1 0 0-4H4V7a1 1 0 0 1 1-1h4z"/></svg>',
+  list: '<svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/></svg>',
+  gear: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+  phone: '<svg viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>',
+  laptop: '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></svg>',
+  down: '<svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
 };
 
 const CSS = `
@@ -49,7 +56,7 @@ input,button{font:inherit;color:inherit}
 .rail{display:flex;flex-direction:column;padding:22px 16px}
 .brand{display:flex;align-items:center;gap:12px;padding:4px 8px 26px}
 .brand svg{width:40px;height:40px;filter:drop-shadow(0 10px 18px rgba(10,108,255,.55))}
-.brand b{display:block;font-size:17px;letter-spacing:-.01em}.brand small{color:var(--ink3);font-size:12px}
+.brand b{display:block;font-size:16px;letter-spacing:-.01em;white-space:nowrap}.brand small{display:block;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.brand small{color:var(--ink3);font-size:12px}
 .steps{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .steps li{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:16px;color:var(--ink3);transition:background .25s,color .25s}
 .steps li .si{width:32px;height:32px;border-radius:11px;display:grid;place-items:center;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14);flex:none;transition:background .3s}
@@ -168,13 +175,70 @@ a{color:#8CC2FF}
 .dot.ok{background:var(--ok);box-shadow:0 0 10px var(--ok)}.dot.warn{background:var(--warn)}.dot.bad{background:var(--bad)}
 .actions{display:flex;gap:12px;align-items:center;margin-top:18px;flex-wrap:wrap}
 .ver{margin-left:auto;color:var(--ink3);font-size:12px}
+
+/* ---- app shell (after setup) ---- */
+.nav{list-style:none;margin:0;padding:0;display:none;gap:4px}
+.app.shell .nav{display:grid}.app.shell .steps{display:none}
+.nav button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border-radius:14px;color:var(--ink2);cursor:pointer;font-weight:550;transition:background .2s,color .2s}
+.nav button svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.nav button:hover{background:rgba(255,255,255,.06);color:var(--ink)}
+.nav button.on{background:rgba(47,140,255,.16);color:#fff;box-shadow:inset 0 0 0 .5px rgba(120,180,255,.4)}
+.nav button.on svg{color:#8CC2FF}
+.nav .badge{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:10px;display:grid;place-items:center;font-size:11px;font-weight:800;background:var(--blue);color:#fff}
+.nav .badge:empty{display:none}
+.app.shell{grid-template-columns:232px 1fr}
+.app.shell .main{display:grid;grid-template-rows:1fr auto}
+.app.shell .view{bottom:44px}
+.pg{padding:28px 34px 22px}
+.pghead{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.pghead h1{font-size:26px;margin:0}
+.pghead .grow{flex:1}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;font-size:13px;font-weight:600;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14);color:var(--ink2);white-space:nowrap}
+.statusbar{position:absolute;left:0;right:0;bottom:0;height:44px;display:none;align-items:center;gap:18px;padding:0 22px;font-size:12.5px;color:var(--ink3);border-top:1px solid rgba(255,255,255,.08);background:rgba(2,8,22,.28);border-radius:0 0 28px 28px}
+.app.shell .statusbar{display:flex}
+.statusbar b{color:var(--ink2);font-weight:600}
+.statusbar .sp{flex:1}
+.hero2{display:grid;grid-template-columns:auto 1fr auto;gap:22px;align-items:center;padding:22px 24px;margin-bottom:14px}
+.hero2 .orb{width:76px;height:76px}.hero2 .orb svg{width:34px;height:34px}
+.hero2 h2{font-size:24px;margin:2px 0 2px;letter-spacing:-.02em}
+.hero2 p{margin:0;color:var(--ink2);font-size:14px}
+.route{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;letter-spacing:.02em}
+.route i{width:44px;height:2px;background:linear-gradient(90deg,rgba(140,194,255,.2),#8CC2FF,rgba(140,194,255,.2));border-radius:2px;position:relative}
+.route i::after{content:"";position:absolute;right:-2px;top:-3px;border:4px solid transparent;border-left-color:#8CC2FF}
+.phase{display:inline-block;margin-top:4px;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#7DB8FF}
+.inst{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+.ro{padding:16px 18px 14px;border-radius:20px;position:relative;overflow:hidden}
+.ro .k{font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--ink3)}
+.ro .n{font-family:"Cascadia Mono","Segoe UI Variable Display",Consolas,ui-monospace,monospace;font-variant-numeric:tabular-nums;font-size:32px;font-weight:650;letter-spacing:-.02em;margin-top:6px;color:#fff;transition:color .3s;white-space:nowrap}
+.ro .u{font-size:12px;color:var(--ink3);margin-left:3px;font-family:inherit}
+.ro .s{font-size:12px;color:var(--ink3);margin-top:2px;min-height:16px}
+.ro.dim .n{color:var(--ink3)}
+.ro .bar{position:absolute;left:0;bottom:0;height:3px;background:linear-gradient(90deg,#2F8CFF,#7FD1FF);transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.tiles3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.rows{display:grid;gap:8px}
+.rowi{display:flex;align-items:center;gap:14px;padding:14px 16px}
+.rowi .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(47,140,255,.16);color:#9CCBFF;flex:none}
+.rowi .ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.rowi b{display:block}.rowi .small{display:block}
+.rowi .grow{flex:1;min-width:0}
+.empty{padding:34px;text-align:center;color:var(--ink2)}
+.empty .ic{width:56px;height:56px;margin:0 auto 12px;border-radius:18px;display:grid;place-items:center;background:rgba(47,140,255,.14);color:#9CCBFF}
+.empty .ic svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.7}
+.log{font:12.5px/1.55 "Cascadia Mono",Consolas,ui-monospace,monospace;padding:14px 16px;max-height:calc(100vh - 230px);overflow:auto;user-select:text;white-space:pre-wrap;word-break:break-word}
+.log .l{padding:2px 0;color:var(--ink2)}.log .w{color:var(--warn)}.log .e{color:var(--bad)}.log .t{color:var(--ink3)}
+.set{display:grid;gap:10px;max-width:760px}
+.sech{margin:18px 0 8px;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3)}
+.prog{height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:8px}.prog i{display:block;height:100%;background:linear-gradient(90deg,#2F8CFF,#7FD1FF);transition:width .4s}
+.fade-num{animation:fadeNum .35s}
+@keyframes fadeNum{from{opacity:.55}}
+
 @media (max-width:860px){.app{grid-template-columns:1fr}.rail{display:none}.tiles{grid-template-columns:repeat(2,1fr)}.netwrap{grid-template-columns:1fr}.view{padding:30px 26px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 `;
 
 export function bridgePage(): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Glidepath Bridge</title><style>${CSS}</style></head><body>
+<title>Glidepath Bridge</title><link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,${Buffer.from(MARK_SRC).toString("base64")}"><style>${CSS}</style></head><body>
 <div class="sky" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
 <div class="app" id="app">
   <aside class="rail glass" id="rail">
@@ -185,7 +249,15 @@ export function bridgePage(): string {
       <li data-s="how"><span class="si">${I.book}</span>How it works</li>
       <li data-s="extras"><span class="si">${I.plus}</span>Extras</li>
     </ol>
-    <div class="rail-foot">Version ${BRIDGE_VERSION}</div>
+    <ul class="nav" id="nav">
+      <li><button data-p="p-overview">${I.home}Overview</button></li>
+      <li><button data-p="p-devices">${I.dev}Devices<span class="badge" id="nb-dev"></span></button></li>
+      <li><button data-p="p-network">${I.wifi}Network</button></li>
+      <li><button data-p="p-addons">${I.puzzle}Add-ons</button></li>
+      <li><button data-p="p-activity">${I.list}Activity</button></li>
+      <li><button data-p="p-settings">${I.gear}Settings<span class="badge" id="nb-upd"></span></button></li>
+    </ul>
+    <div class="rail-foot" id="rail-foot">Version ${BRIDGE_VERSION}</div>
   </aside>
   <main class="main glass" id="main">
 
@@ -268,24 +340,68 @@ export function bridgePage(): string {
       <div class="foot"><button class="btn ghost" data-go="how">Back</button><span class="grow"></span><button class="btn primary big" id="finish">Finish</button></div>
     </section>
 
-    <section class="view homev" data-v="home">
-      <div class="top">${mark()}<div><b>Glidepath Bridge</b><span class="small" id="h-sub"></span></div></div>
-      <div class="status glass soft"><div class="orb idle" id="orb">${I.plane}</div><div class="grow"><div class="kicker" id="s-k">Status</div><h1 id="s-h">Starting…</h1><p id="s-p"></p></div></div>
-      <div class="tiles">
-        <div class="tile glass soft"><div class="h">${I.plane}Simulator</div><div class="v" id="t-sim">…</div><div class="d" id="t-sim2"></div></div>
-        <div class="tile glass soft"><div class="h">${I.user}Account</div><div class="v" id="t-acct">…</div><div class="d" id="t-acct2"></div></div>
-        <div class="tile glass soft"><div class="h">${I.dev}Devices</div><div class="v" id="t-dev">…</div><div class="d" id="t-dev2"></div></div>
-        <div class="tile glass soft"><div class="h">${I.wifi}Network</div><div class="v" id="t-net">…</div><div class="d" id="t-net2"></div></div>
+    <section class="view pg" data-v="p-overview">
+      <div class="pghead"><h1>Overview</h1><span class="grow"></span><span class="chip" id="o-chip"><span class="dot"></span>Starting…</span><button class="btn primary" id="h-open">${I.open} Open Glidepath</button></div>
+      <div class="hero2 glass soft"><div class="orb idle" id="orb">${I.plane}</div><div><div class="kicker" id="s-k">Status</div><h2 id="s-h">Starting…</h2><p id="s-p"></p></div><div id="o-route"></div></div>
+      <div class="inst" id="inst">
+        <div class="ro glass soft dim" id="r-alt"><div class="k">ALTITUDE</div><div class="n">—</div><div class="s"></div><i class="bar"></i></div>
+        <div class="ro glass soft dim" id="r-gs"><div class="k">GROUND SPEED</div><div class="n">—</div><div class="s"></div><i class="bar"></i></div>
+        <div class="ro glass soft dim" id="r-ias"><div class="k">AIRSPEED</div><div class="n">—</div><div class="s"></div><i class="bar"></i></div>
+        <div class="ro glass soft dim" id="r-vs"><div class="k">VERTICAL SPEED</div><div class="n">—</div><div class="s"></div><i class="bar"></i></div>
+        <div class="ro glass soft dim" id="r-hdg"><div class="k">HEADING</div><div class="n">—</div><div class="s"></div><i class="bar"></i></div>
+        <div class="ro glass soft dim" id="r-wind"><div class="k">WIND</div><div class="n">—</div><div class="s"></div><i class="bar"></i></div>
       </div>
-      <div class="tip glass soft" style="margin-top:14px"><div class="ic">${I.ipad.replace("<svg", '<svg fill="none" stroke="currentColor" stroke-width="1.8"')}</div><div><b>On your iPad:</b> open <a href="https://glidepath-ad9.pages.dev/app/" target="_blank" rel="noreferrer">glidepath-ad9.pages.dev/app</a> and sign in as <b id="h-email2">your account</b>. It connects by itself, on this Wi-Fi or anywhere else.</div></div>
-      <div class="actions">
-        <button class="btn primary" id="h-open">${I.open} Open Glidepath on this PC</button>
-        <button class="btn" id="h-setup">Settings</button>
-        <a class="btn ghost" href="/status">Diagnostics</a>
-        <span class="ver">Version ${BRIDGE_VERSION}</span>
-        <button class="btn ghost" id="h-quit" title="Stops the Bridge. Your iPad disconnects until you open it again.">${I.power} Quit</button>
+      <div class="tiles3">
+        <div class="tile glass soft"><div class="h">${I.user}Account</div><div class="v" id="t-acct">…</div><div class="d" id="t-acct2"></div></div>
+        <div class="tile glass soft" data-jump="p-devices" style="cursor:pointer"><div class="h">${I.dev}Devices</div><div class="v" id="t-dev">…</div><div class="d" id="t-dev2"></div></div>
+        <div class="tile glass soft" data-jump="p-network" style="cursor:pointer"><div class="h">${I.wifi}Network</div><div class="v" id="t-net">…</div><div class="d" id="t-net2"></div></div>
+      </div>
+      <div class="tip glass soft" id="o-tip" style="margin-top:12px"><div class="ic">${I.ipad.replace("<svg", '<svg fill="none" stroke="currentColor" stroke-width="1.8"')}</div><div><b>On your iPad:</b> open <a href="https://glidepath-ad9.pages.dev/app/" target="_blank" rel="noreferrer">glidepath-ad9.pages.dev/app</a> and sign in as <b id="h-email2">your account</b>. It connects by itself, on this Wi-Fi or anywhere else.</div></div>
+    </section>
+
+    <section class="view pg" data-v="p-devices">
+      <div class="pghead"><h1>Devices</h1><span class="grow"></span><span class="chip" id="d-chip">0 connected</span></div>
+      <div class="rows" id="d-list"></div>
+      <p class="small" style="margin-top:14px">Any iPad, iPhone or computer signed in to <b id="d-email">your account</b> connects by itself. Closing Glidepath on a device removes it from this list.</p>
+    </section>
+
+    <section class="view pg" data-v="p-network">
+      <div class="pghead"><h1>Network</h1><span class="grow"></span><button class="btn" id="pn-rescan">Scan again</button></div>
+      <div class="rows" id="pn-list"><div class="empty glass soft">Scanning…</div></div>
+      <div class="ask glass soft" id="pn-ask"><h2>Allow Glidepath on your network?</h2><p class="small" style="margin:0 0 12px">Windows will ask once. Choose <b>Yes</b>. Without it, your iPad still connects through your account.</p><div class="row"><button class="btn primary" id="pn-allow">${I.shield} Allow</button></div><div class="msg" id="pn-msg"></div></div>
+      <p class="small" style="margin-top:14px">On the same Wi-Fi, Glidepath opened from this PC's address talks to the Bridge directly. Everywhere else it goes through your account, encrypted.</p>
+    </section>
+
+    <section class="view pg" data-v="p-addons">
+      <div class="pghead"><h1>Add-ons</h1><span class="grow"></span><button class="btn" id="pa-rescan">Check again</button></div>
+      <div class="rows" id="pa-list"><div class="empty glass soft">Checking…</div></div>
+      <p class="small" style="margin-top:14px">Cockpit tablets and tools from other add-ons that Glidepath can show. They appear here while they're running on this PC.</p>
+    </section>
+
+    <section class="view pg" data-v="p-activity">
+      <div class="pghead"><h1>Activity</h1><span class="grow"></span><button class="btn" id="pl-copy">Copy</button><a class="btn ghost" href="/status">Diagnostics</a></div>
+      <div class="log glass soft" id="pl-log">Loading…</div>
+    </section>
+
+    <section class="view pg" data-v="p-settings">
+      <div class="pghead"><h1>Settings</h1></div>
+      <div class="set">
+        <div class="sech">Account</div>
+        <div class="signed glass soft" style="max-width:none"><div class="av" id="ps-av">G</div><div class="grow"><b id="ps-who"></b><div class="small" id="ps-link"></div></div><button class="btn ghost" id="ps-out">Sign out</button></div>
+        <div class="sech">Startup</div>
+        <label class="opt glass soft" id="ps-boot-row"><div class="t"><b>Start with Windows</b><span>Opens quietly when you sign in to Windows.</span></div><input type="checkbox" class="sw" id="ps-boot"></label>
+        <label class="opt glass soft"><div class="t"><b>Open Glidepath on this PC too</b><span>Opens the full app whenever the Bridge starts.</span></div><input type="checkbox" class="sw" id="ps-app"></label>
+        <div class="sech">Flight planning</div>
+        <div class="opt glass soft"><div class="t"><b>SimBrief username</b><span>Your latest plan loads by itself on every device.</span></div><input class="txt" id="ps-sb" placeholder="Optional" autocomplete="off" spellcheck="false"></div>
+        <div class="sech">Updates</div>
+        <div class="opt glass soft"><div class="t"><b id="pu-h">Glidepath Bridge ${BRIDGE_VERSION}</b><span id="pu-s">Checking…</span><div class="prog" id="pu-prog" hidden><i></i></div></div><button class="btn" id="pu-btn">Check now</button></div>
+        <div class="sech">More</div>
+        <div class="row"><button class="btn" id="ps-setup">Run setup again</button><button class="btn ghost" id="h-quit">${I.power} Quit Bridge</button></div>
+        <p class="small">Closing this window keeps the Bridge running, so your iPad stays connected. Open it again from the Start menu. Quit stops it.</p>
       </div>
     </section>
+
+    <div class="statusbar" id="sbar"><span id="sb-sim"></span><span id="sb-fps"></span><span id="sb-dev"></span><span class="sp"></span><span id="sb-up"></span><span>v${BRIDGE_VERSION}</span></div>
   </main>
 </div>
 <script>
@@ -295,16 +411,26 @@ var ORDER=["account","network","how","extras"];
 var st=null,view="",net=null,scanning=false,mode="in";
 function api(p,b){return fetch(p,b===undefined?{cache:"no-store"}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw new Error(j.error||"Something went wrong. Try again.");return j})})}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+var APP=["p-overview","p-devices","p-network","p-addons","p-activity","p-settings"];
 function go(v){
+  if(v==="home")v=lastPage||"p-overview";
   if(v===view)return;view=v;
+  var inApp=APP.indexOf(v)>=0;if(inApp){lastPage=v;try{sessionStorage.setItem("gpb.page",v)}catch(e){}}
   document.querySelectorAll(".view").forEach(function(e){e.classList.toggle("on",e.getAttribute("data-v")===v)});
-  $("app").classList.toggle("home",v==="home"||v==="welcome");$("rail").hidden=(v==="home"||v==="welcome");
+  $("app").classList.toggle("home",v==="welcome");$("app").classList.toggle("shell",inApp);$("rail").hidden=(v==="welcome");
+  document.querySelector(".brand small").textContent=inApp?(st&&st.cloud.email?st.cloud.email:"Ready"):"Setup";
+  document.querySelectorAll("#nav button").forEach(function(b){b.classList.toggle("on",b.getAttribute("data-p")===v)});
   var i=ORDER.indexOf(v);
   document.querySelectorAll("#steps li").forEach(function(li,k){li.classList.toggle("on",k===i);li.classList.toggle("done",i>k||(k===0&&st&&st.cloud.signedIn&&i!==0))});
   if(v==="network")scan();
   if(v==="extras")loadExtras();
   if(v==="account")setTimeout(function(){var e=$("a-email");if(e&&!st.cloud.signedIn)e.focus()},350);
+  if(v==="p-network")pnScan();if(v==="p-addons")paLoad();if(v==="p-activity")plLoad();if(v==="p-devices")pdLoad();if(v==="p-settings"){paintSettings();puLoad()}
+  if(v==="p-overview")live();
 }
+var lastPage=null;try{lastPage=sessionStorage.getItem("gpb.page")}catch(e){}
+document.querySelectorAll("#nav button").forEach(function(b){b.onclick=function(){go(b.getAttribute("data-p"))}});
+document.addEventListener("click",function(e){var t=e.target.closest("[data-jump]");if(t)go(t.getAttribute("data-jump"))});
 document.addEventListener("click",function(e){var b=e.target.closest("[data-go]");if(b){e.preventDefault();go(b.getAttribute("data-go"))}});
 
 /* ---- account ---- */
@@ -320,6 +446,7 @@ function paintAccount(){var c=st.cloud;$("acct-in").hidden=c.signedIn;$("acct-do
 
 /* ---- network ---- */
 function item(cls,icon,t,s){return '<div class="found glass soft '+cls+'"><div class="ic">'+icon+'</div><div><b>'+esc(t)+'</b><span>'+esc(s)+'</span></div></div>'}
+var I_PHONE='${I.phone}',I_LAPTOP='${I.laptop}',I_IPAD='${I.ipad}',ICC='${I.cloud}',ICZ='${I.puzzle}';
 var ICW='${I.wifi.replace(/'/g, "\\'")}',ICP='${I.pc.replace(/'/g, "\\'")}',ICD='${I.dev.replace(/'/g, "\\'")}',ICS='${I.shield.replace(/'/g, "\\'")}';
 function scan(){if(scanning)return;scanning=true;var r=$("radar");r.classList.remove("idle");$("founds").innerHTML="";$("ask").classList.remove("on");$("n-msg").textContent="";
   document.querySelectorAll(".blip").forEach(function(b){b.classList.remove("on")});
@@ -347,27 +474,94 @@ function loadExtras(){$("o-boot").checked=!!st.startWithWindows;$("o-boot").clos
 $("o-boot").onchange=function(){api("/api/bridge/options",{startWithWindows:this.checked}).then(function(r){st.startWithWindows=r.startWithWindows;$("o-boot").checked=!!r.startWithWindows})};
 $("o-app").onchange=function(){api("/api/bridge/options",{openAppOnStart:this.checked})};
 $("o-sb").onchange=function(){api("/api/bridge/options",{simbriefUser:this.value.trim()}).catch(function(e){alert(e.message)})};
-$("finish").onclick=function(){api("/api/bridge/options",{setupDone:true,simbriefUser:$("o-sb").value.trim()}).catch(function(){}).then(function(){st.setupDone=true;go("home");paintHome()})};
+$("finish").onclick=function(){api("/api/bridge/options",{setupDone:true,simbriefUser:$("o-sb").value.trim()}).catch(function(){}).then(function(){st.setupDone=true;go("p-overview");paintHome()})};
 
-/* ---- home ---- */
-function paintHome(){var s=st.sim,c=st.cloud,ok=s.state==="connected";
+/* ---- app ---- */
+function dot(c){return '<span class="dot '+c+'"></span>'}
+function netName(n){var w=n&&n.adapters[0];return w?(w.kind==="wifi"&&n.ssid?n.ssid:(w.kind==="wifi"?"Wi-Fi":w.kind==="ethernet"?"Ethernet":w.name)):"Offline"}
+function ago(t){var s=Math.max(0,Math.round((Date.now()-t)/1000));return s<60?"just now":(s<3600?Math.round(s/60)+" min":Math.floor(s/3600)+" h "+Math.round(s%3600/60)+" min")+" ago"}
+function dur(s){return s<60?s+" s":s<3600?Math.round(s/60)+" min":Math.floor(s/3600)+" h "+Math.round(s%3600/60)+" min"}
+function paintHome(){if(!st)return;var s=st.sim,c=st.cloud,ok=s.state==="connected";
   var orb=$("orb");orb.className="orb"+(ok&&c.online?" ok":ok||c.online?"":" idle");
   $("s-k").textContent=ok&&c.online?"Ready":"Status";
   $("s-h").textContent=ok&&s.flying?"Tracking your flight":ok?"Connected to "+(s.name||"the sim"):s.state==="searching"?"Waiting for the sim":"Sim not connected";
-  $("s-p").textContent=ok?(st.devices>0?"Your iPad is getting live data.":"Open Glidepath on your iPad and sign in as "+(c.email||"your account")+"."):"Start Microsoft Flight Simulator and load a flight. The Bridge connects by itself.";
-  $("t-sim").innerHTML=(ok?'<span class="dot ok"></span>':'<span class="dot warn"></span>')+esc(ok?(s.name||"Connected"):"Waiting");$("t-sim2").textContent=s.aircraft||(ok?"":"MSFS 2020 or 2024");
-  $("t-acct").innerHTML=(c.signedIn?(c.online?'<span class="dot ok"></span>':'<span class="dot warn"></span>'):'<span class="dot bad"></span>')+esc(c.signedIn?(c.name||c.email):"Not signed in");$("t-acct2").textContent=c.signedIn?(c.online?c.email:(c.error||"Connecting…")):"Sign in from Settings";
+  $("s-p").textContent=ok?(s.aircraft?s.aircraft+". ":"")+(st.devices>0?(st.devices===1?"1 device":st.devices+" devices")+" getting live data.":"Waiting for your iPad."):"Start Microsoft Flight Simulator and load a flight. The Bridge connects by itself.";
+  $("o-chip").innerHTML=dot(ok?"ok":"warn")+esc(ok?(s.name||"Simulator").replace("Microsoft Flight Simulator","MSFS"):"Waiting for the sim");
+  $("t-acct").innerHTML=(c.signedIn?(c.online?dot("ok"):dot("warn")):dot("bad"))+esc(c.signedIn?(c.name||c.email):"Not signed in");$("t-acct2").textContent=c.signedIn?(c.online?c.email:(c.error||"Connecting…")):"Sign in from Settings";
   $("t-dev").textContent=st.devices===0?"None yet":st.devices===1?"1 connected":st.devices+" connected";$("t-dev2").textContent=st.devices?"Live now":"iPad, phone or laptop";
-  if(net){var w=net.adapters[0];$("t-net").innerHTML=(net.firewall==="closed"?'<span class="dot warn"></span>':'<span class="dot ok"></span>')+esc(w?(w.kind==="wifi"&&net.ssid?net.ssid:(w.kind==="wifi"?"Wi-Fi":w.kind==="ethernet"?"Ethernet":w.name)):"Offline");$("t-net2").textContent=net.firewall==="closed"?"Same Wi-Fi blocked; account works":w?w.address:""}
-  $("h-sub").textContent=c.signedIn?"Signed in as "+c.email:"Not signed in";$("h-email2").textContent=c.email||"your account";}
+  if(net){$("t-net").innerHTML=(net.firewall==="closed"?dot("warn"):dot("ok"))+esc(netName(net));$("t-net2").textContent=net.firewall==="closed"?"Same Wi-Fi blocked; account works":(net.adapters[0]?net.adapters[0].address:"")}
+  $("h-email2").textContent=c.email||"your account";$("d-email").textContent=c.email||"your account";$("o-tip").hidden=st.devices>0;
+  $("nb-dev").textContent=st.devices?String(st.devices):"";
+  $("sb-sim").innerHTML=dot(ok?"ok":"warn")+"<b>"+esc(ok?"Sim connected":"Sim not connected")+"</b>";$("sb-dev").textContent=st.devices===1?"1 device":st.devices+" devices";
+  document.querySelector(".brand small").textContent=APP.indexOf(view)>=0?(c.email||"Not signed in"):"Setup";}
+function setRo(id,val,unit,sub,frac){var r=$(id);var n=r.querySelector(".n");var html=val==null?"—":esc(val)+(unit?'<span class="u">'+unit+"</span>":"");if(n.innerHTML!==html){n.innerHTML=html}r.querySelector(".s").textContent=sub||"";r.classList.toggle("dim",val==null);r.querySelector(".bar").style.width=(frac==null?0:Math.max(0,Math.min(1,frac))*100)+"%"}
+function fmt(n){return Math.round(n).toLocaleString("en-US")}
+function pad3(n){n=Math.round(((n%360)+360)%360)||360;return ("00"+n).slice(-3)}
+var PH={PREFLIGHT:"Preflight",PARKED:"At the gate",PUSHBACK:"Pushback",TAXI_OUT:"Taxi out",TAKEOFF:"Take-off",TAKEOFF_ROLL:"Take-off",INITIAL_CLIMB:"Climb",CLIMB:"Climb",CRUISE:"Cruise",DESCENT:"Descent",APPROACH:"Approach",FINAL:"Final",LANDING:"Landing",ROLLOUT:"Landing",TAXI_IN:"Taxi in",ARRIVED:"Arrived",SHUTDOWN:"Arrived"};
+function phName(p){return PH[p]||String(p).toLowerCase().replace(/_/g," ").replace(/^./,function(c){return c.toUpperCase()})}
+var liveT=null;
+function live(){clearTimeout(liveT);if(view!=="p-overview")return;api("/api/bridge/live").then(function(L){var f=L.frame;
+  $("sb-fps").textContent=L.fps?Math.round(L.fps)+" updates/s":"";$("sb-up").textContent="Running "+dur(L.uptimeSec);
+  if(f){setRo("r-alt",fmt(f.altFt),"ft",f.onGround?"On the ground":fmt(f.aglFt)+" ft above ground",f.altFt/41000);
+    setRo("r-gs",fmt(f.gsKt),"kt",f.mach>.4?"Mach "+f.mach.toFixed(2):"",f.gsKt/520);
+    setRo("r-ias",fmt(f.iasKt),"kt","Indicated",f.iasKt/340);
+    setRo("r-vs",(f.vsFpm>0?"+":"")+fmt(Math.round(f.vsFpm/10)*10),"fpm",Math.abs(f.vsFpm)<150?"Level":f.vsFpm>0?"Climbing":"Descending",Math.abs(f.vsFpm)/3000);
+    setRo("r-hdg",pad3(f.hdg),"°","Magnetic",f.hdg/360);
+    setRo("r-wind",f.windKt<1?"Calm":pad3(f.windDir)+"/"+Math.round(f.windKt),f.windKt<1?"":"kt",Math.round(f.oatC)+" °C outside",f.windKt/60)}
+  else ["r-alt","r-gs","r-ias","r-vs","r-hdg","r-wind"].forEach(function(id){setRo(id,null,"",id==="r-alt"?(L.sim==="connected"?"Load a flight":"No sim yet"):"",0)});
+  var fl=L.flight,r="";if(fl&&(fl.dep||fl.arr))r='<div class="route">'+esc(fl.dep||"····")+"<i></i>"+esc(fl.arr||"····")+'</div>';
+  if(fl&&f)r+='<div class="phase" style="text-align:right">'+esc(phName(fl.phase))+"</div>";$("o-route").innerHTML=r;
+}).catch(function(){}).then(function(){liveT=setTimeout(live,1000)})}
+function devIcon(d){return /iPhone|phone/i.test(d||"")?I_PHONE:/PC|Mac|Chromebook|Windows/i.test(d||"")?I_LAPTOP:I_IPAD}
+function pdLoad(){if(view!=="p-devices")return;api("/api/bridge/devices").then(function(list){var real=list.filter(function(d){return d.route!=="pc"});
+  $("d-chip").textContent=real.length===1?"1 connected":real.length+" connected";
+  $("d-list").innerHTML=list.length?list.map(function(d){var route=d.route==="pc"?"On this PC":d.route==="wifi"?"Same Wi-Fi, direct":"Through your account";
+    return '<div class="rowi glass soft"><div class="ic">'+devIcon(d.device)+'</div><div class="grow"><b>'+esc(d.device||"Glidepath")+(d.role==="fo"?" · First Officer":"")+'</b><span class="small">'+route+'</span></div><span class="chip">'+dot("ok")+"Connected "+ago(d.since)+"</span></div>"}).join(""):'<div class="empty glass soft"><div class="ic">'+I_IPAD+'</div><b>No devices yet</b><p class="small">Open Glidepath on your iPad and sign in as '+esc(st&&st.cloud.email||"your account")+". It appears here.</p></div>"
+}).catch(function(){}).then(function(){if(view==="p-devices")setTimeout(pdLoad,2500)})}
+function pnScan(){$("pn-list").innerHTML='<div class="empty glass soft">Scanning…</div>';$("pn-ask").classList.remove("on");
+  api("/api/bridge/network").then(function(n){net=n;var h="";
+    n.adapters.forEach(function(a){h+=item("good on",a.kind==="wifi"?ICW:ICP,a.kind==="wifi"&&n.ssid?"Wi-Fi · "+n.ssid:a.kind==="wifi"?"Wi-Fi":a.kind==="ethernet"?"Ethernet":a.name,"This PC is "+a.address)});
+    if(!n.adapters.length)h+=item("need on",ICW,"No network found","Connect this PC to Wi-Fi or a cable.");
+    if(n.devices!=null&&n.adapters.length)h+=item("on",ICD,n.devices===1?"1 other device nearby":n.devices+" other devices nearby","On the same network as this PC");
+    h+=n.firewall==="open"?item("good on",ICS,"Open to your network","Devices on your Wi-Fi can reach the Bridge"):n.firewall==="closed"?item("need on",ICS,"Blocked by Windows Firewall","Your iPad still connects through your account"):"";
+    h+=item(st&&st.cloud.online?"good on":"need on",ICC,st&&st.cloud.online?"Linked to your account":"Not linked to your account",st&&st.cloud.online?"Your iPad can find this PC from anywhere":"Sign in from Settings");
+    $("pn-list").innerHTML=h;if(n.firewall==="closed")$("pn-ask").classList.add("on");paintHome()}).catch(function(){$("pn-list").innerHTML='<div class="empty glass soft">Couldn\\'t read this PC\\'s networks.</div>'})}
+$("pn-rescan").onclick=pnScan;
+$("pn-allow").onclick=function(){var b=$("pn-allow"),m=$("pn-msg");b.classList.add("busy");m.className="msg";m.textContent="Choose Yes on the Windows prompt…";
+  api("/api/bridge/network/allow",{}).then(function(r){b.classList.remove("busy");if(r.firewall==="open"){m.className="msg ok";m.textContent="Done.";setTimeout(pnScan,700)}else m.textContent=r.error||"That didn't work. Try again."}).catch(function(e){b.classList.remove("busy");m.textContent=e.message})};
+function paLoad(){$("pa-list").innerHTML='<div class="empty glass soft">Checking…</div>';api("/api/addons").then(function(list){
+  $("pa-list").innerHTML=list.length?list.map(function(a){return '<div class="rowi glass soft"><div class="ic">'+ICZ+'</div><div class="grow"><b>'+esc(a.name)+'</b><span class="small">'+(a.up?"Running. Shows in Glidepath on your devices":"Not running on this PC right now")+'</span></div><span class="chip">'+dot(a.up?"ok":"")+(a.up?"Found":"Not running")+"</span></div>"}).join(""):'<div class="empty glass soft">No add-ons found.</div>'}).catch(function(){$("pa-list").innerHTML='<div class="empty glass soft">Couldn\\'t check add-ons.</div>'})}
+$("pa-rescan").onclick=paLoad;
+function plLoad(){if(view!=="p-activity")return;api("/api/bridge/activity").then(function(lines){var el=$("pl-log"),stick=el.scrollTop+el.clientHeight>=el.scrollHeight-30;
+  el.innerHTML=lines.length?lines.map(function(l){var m=/^(\\S+)\\s+(\\w+)\\s+(?:\\[[^\\]]+\\]\\s+)?(.*)$/.exec(l);var cls=/WARN/i.test(l)?" w":/ERROR/i.test(l)?" e":"";return '<div class="l'+cls+'">'+(m?'<span class="t">'+esc(m[1].replace(/^.*T/,"").slice(0,8))+"</span> "+esc(m[3]):esc(l))+"</div>"}).join(""):"Nothing yet.";
+  if(stick)el.scrollTop=el.scrollHeight}).catch(function(){}).then(function(){if(view==="p-activity")setTimeout(plLoad,3000)})}
+$("pl-copy").onclick=function(){var t=$("pl-log").innerText;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){$("pl-copy").textContent="Copied";setTimeout(function(){$("pl-copy").textContent="Copy"},1500)}).catch(function(){})};
+function paintSettings(){if(!st)return;var c=st.cloud;$("ps-who").textContent=c.signedIn?(c.name?c.name+" · "+c.email:c.email):"Not signed in";$("ps-av").textContent=(c.name||c.email||"G").trim().charAt(0).toUpperCase();
+  $("ps-link").innerHTML=c.signedIn?(c.online?dot("ok")+"Linked. Your devices can find this PC.":dot("warn")+esc(c.error||"Linking…")):dot("bad")+"Sign in so your iPad can find this PC.";
+  $("ps-out").textContent=c.signedIn?"Sign out":"Sign in";
+  $("ps-boot-row").hidden=st.startWithWindows===null;$("ps-boot").checked=!!st.startWithWindows;$("ps-app").checked=!!st.openAppOnStart;if(document.activeElement!==$("ps-sb"))$("ps-sb").value=st.simbriefUser||""}
+$("ps-out").onclick=function(){if(!st.cloud.signedIn){go("account");return}if(!confirm("Sign this PC out? Your devices won't find it until you sign in again."))return;api("/api/cloud/logout",{}).then(refresh).then(paintSettings)};
+$("ps-boot").onchange=function(){api("/api/bridge/options",{startWithWindows:this.checked}).then(function(r){st.startWithWindows=r.startWithWindows;paintSettings()})};
+$("ps-app").onchange=function(){api("/api/bridge/options",{openAppOnStart:this.checked})};
+$("ps-sb").onchange=function(){api("/api/bridge/options",{simbriefUser:this.value.trim()}).catch(function(e){alert(e.message)})};
+$("ps-setup").onclick=function(){go("account")};
+var upd=null,updT=null;
+function puPaint(u){upd=u;var b=$("pu-btn"),s=$("pu-s"),pg=$("pu-prog");pg.hidden=!(u.state==="downloading"||u.state==="verifying");pg.querySelector("i").style.width=Math.round((u.progress||0)*100)+"%";
+  var latest=u.latest||u.available||null;
+  s.textContent=u.state==="available"?"Version "+(latest||"new")+" is ready to install.":u.state==="downloading"?"Downloading… "+Math.round((u.progress||0)*100)+"%":u.state==="verifying"?"Checking the download…":u.state==="installing"?(u.message||"Installing. The Bridge restarts by itself."):u.state==="error"?(u.message||"Couldn't check for updates."):u.state==="checking"?"Checking…":u.state==="current"?"You're up to date."+(u.checkedAt?" Checked "+ago(u.checkedAt)+".":""):"Not checked yet.";
+  b.textContent=u.state==="available"?(u.canInstall?"Install update":"Download"):"Check now";b.disabled=["downloading","verifying","installing","checking"].indexOf(u.state)>=0;
+  $("nb-upd").textContent=u.state==="available"?"1":"";
+  clearTimeout(updT);if(["downloading","verifying","checking"].indexOf(u.state)>=0)updT=setTimeout(puLoad,800)}
+function puLoad(){api("/api/update").then(puPaint).catch(function(){$("pu-s").textContent="Updates aren't available in this copy.";$("pu-btn").disabled=true})}
+$("pu-btn").onclick=function(){if(upd&&upd.state==="available"&&!upd.canInstall){window.open("https://glidepath-ad9.pages.dev/#download","_blank");return}if(upd&&upd.state==="available"){if(!confirm("Install the update now? Windows will ask to allow it, and the Bridge restarts by itself."))return;api("/api/update/install",{}).then(puPaint)}else api("/api/update/check",{}).then(puPaint).catch(function(){})};
 $("h-open").onclick=function(){api("/api/bridge/open-app",{}).catch(function(){location.href="/app/"})};
-$("h-setup").onclick=function(){go("account")};
-$("h-quit").onclick=function(){if(!confirm("Quit Glidepath Bridge? Your iPad disconnects until you open it again."))return;api("/api/bridge/quit",{}).catch(function(){});document.body.innerHTML='<div style="display:grid;place-items:center;height:100%;color:#9FB4D8;font:16px Segoe UI,sans-serif">Glidepath Bridge has stopped. You can close this window.</div>'};
+$("h-quit").onclick=function(){if(!confirm("Quit Glidepath Bridge? Your devices disconnect until you open it again."))return;api("/api/bridge/quit",{}).catch(function(){});document.body.innerHTML='<div style="display:grid;place-items:center;height:100%;color:#9FB4D8;font:16px Segoe UI,sans-serif">Glidepath Bridge has stopped. You can close this window.</div>'};
 
-function refresh(){return api("/api/bridge/state").then(function(s){st=s;paintAccount();if(view==="home")paintHome();return s})}
-refresh().then(function(s){go(s.cloud.signedIn?"home":"welcome");if(view==="home")api("/api/bridge/network").then(function(n){net=n;paintHome()}).catch(function(){})}).catch(function(){document.body.innerHTML='<p style="padding:40px;color:#ccc;font-family:sans-serif">The Bridge isn\\'t answering. Close this window and open Glidepath Bridge again.</p>'});
+function refresh(){return api("/api/bridge/state").then(function(s){st=s;paintAccount();if(APP.indexOf(view)>=0)paintHome();if(view==="p-settings")paintSettings();return s})}
+refresh().then(function(s){go(s.cloud.signedIn?"home":"welcome");paintHome();api("/api/bridge/network").then(function(n){net=n;paintHome()}).catch(function(){});api("/api/update").then(puPaint).catch(function(){})}).catch(function(){document.body.innerHTML='<p style="padding:40px;color:#ccc;font-family:sans-serif">The Bridge isn\\'t answering. Close this window and open Glidepath Bridge again.</p>'});
 setInterval(function(){refresh().catch(function(){})},2500);
-setInterval(function(){if(view==="home")api("/api/bridge/network").then(function(n){net=n;paintHome()}).catch(function(){})},30000);
+setInterval(function(){if(APP.indexOf(view)>=0)api("/api/bridge/network").then(function(n){net=n;paintHome()}).catch(function(){})},30000);
+setInterval(function(){api("/api/update").then(function(u){if(view!=="p-settings")$("nb-upd").textContent=u.state==="available"?"1":"";else puPaint(u)}).catch(function(){})},600000);
 })();
 </script></body></html>`;
 }

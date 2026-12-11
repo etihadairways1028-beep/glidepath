@@ -87,7 +87,7 @@ export async function startSecure(opts: {
   upgrade: (req: IncomingMessage, socket: Duplex, head: Buffer) => void;
 }): Promise<Server | null> {
   const tls = await loadCert(join(opts.dataDir, "tls"), opts.log);
-  if (!tls) { opts.log.warn("Secure link is off: no certificate. The website can't reach this PC; use glidepath.local instead."); return null; }
+  if (!tls) { opts.log.warn("Direct Wi-Fi link is off (no certificate). Devices connect through your account instead."); return null; }
   const srv = createServer({ cert: tls.cert, key: tls.key }, opts.handler);
   srv.on("upgrade", opts.upgrade);
   try {

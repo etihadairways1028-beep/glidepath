@@ -12,14 +12,34 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const base = "http://localhost:4810";
 const data = join(OUT, "..", "bd");
 const demo = join(dirname(EXE), "demo", "SYNTHETIC-EGLL-EGCC.ndjson");
-const bridge = spawn(EXE, ["--adapter", "replay", "--replay", demo, "--speed", "20", "--no-open", "--data-dir", data], { env: { ...process.env, GLIDEPATH_UPDATES: "0", GLIDEPATH_APP_MIRROR: "0" }, stdio: ["ignore", "pipe", "pipe"] });
-bridge.on("error", (e) => { log += String(e); });
-let log = ""; bridge.stdout.on("data", (d) => { log += d; }); bridge.stderr.on("data", (d) => { log += d; });
+// Started the way Windows starts a program from the Start menu: no console, no standard handles.
+import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+let log = "";
+const pe = readFileSync(EXE); const peOff = pe.readUInt32LE(0x3c); const subsystem = pe.readUInt16LE(peOff + 24 + 68);
+const q = (s) => s.replace(/'/g, "''");
+const startArgs = ["--adapter", "replay", "--replay", demo, "--speed", "20", "--no-open", "--data-dir", data].map((a) => `'${q(a.includes(" ") ? `"${a}"` : a)}'`).join(",");
+const ps = (cmd) => execFileSync("powershell.exe", ["-NoProfile", "-Command", cmd], { encoding: "utf8", env: { ...process.env, GLIDEPATH_UPDATES: "0", GLIDEPATH_APP_MIRROR: "0" } }).trim();
+const pid1 = ps(`(Start-Process -FilePath '${q(EXE)}' -ArgumentList ${startArgs} -PassThru).Id`);
+const bridge = { kill: () => { try { ps(`Stop-Process -Id ${pid1} -Force`); } catch {} } };
 const j = async (p, body) => { const r = await fetch(base + p, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); return { status: r.status, body: await r.json().catch(() => null) }; };
 try {
   let up = false;
   for (let i = 0; i < 60 && !up; i++) { try { up = (await fetch(base + "/healthz")).ok; } catch { await sleep(1000); } }
-  check("Bridge starts on Windows", up);
+  check("No console window (Windows GUI program)", subsystem === 2, subsystem);
+  check("Bridge starts on Windows with no console", up);
+  // Opening it a second time brings up the running one instead of starting another copy.
+  const pid2 = ps(`(Start-Process -FilePath '${q(EXE)}' -ArgumentList ${startArgs} -PassThru).Id`);
+  await sleep(6000);
+  const second = ps(`if (Get-Process -Id ${pid2} -ErrorAction SilentlyContinue) { 'running' } else { 'exited' }`);
+  const first = ps(`if (Get-Process -Id ${pid1} -ErrorAction SilentlyContinue) { 'running' } else { 'exited' }`);
+  check("Opening it again doesn't start a second copy", second === "exited" && first === "running", { second, first });
+  const lv = await j("/api/bridge/live");
+  check("Live flight data in the window", lv.status === 200 && lv.body?.sim === "connected", lv.body);
+  const dv = await j("/api/bridge/devices");
+  check("Devices list", dv.status === 200 && Array.isArray(dv.body), dv.body);
+  const ac = await j("/api/bridge/activity");
+  check("Activity log", ac.status === 200 && Array.isArray(ac.body) && ac.body.length > 0, (ac.body ?? []).slice(-3));
   const st = await j("/api/bridge/state");
   check("Bridge window state", st.status === 200 && st.body?.sim, st.body);
   const t0 = Date.now(); const net = await j("/api/bridge/network");
@@ -44,12 +64,20 @@ try {
   // The network step is shown after sign-in; open it directly to see the real Windows readout.
   await pg.evaluate(() => { document.querySelectorAll(".view").forEach((v) => v.classList.toggle("on", v.getAttribute("data-v") === "network")); document.getElementById("n-rescan").click(); });
   await sleep(5000); await pg.screenshot({ path: join(OUT, "3-network-real-windows.png") });
+  await pg.setRequestInterception(true);
+  pg.on("request", (r) => {
+    if (!r.url().endsWith("/api/bridge/state")) return r.continue();
+    fetch(r.url()).then((x) => x.json()).then((st) => { st.cloud = { signedIn: true, email: "pilot@example.com", name: "Sample pilot", online: true, error: null, devices: 0 }; r.respond({ contentType: "application/json", body: JSON.stringify(st) }); }).catch(() => r.continue());
+  });
+  await pg.goto(base + "/bridge", { waitUntil: "networkidle2" }); await sleep(12000);
+  await pg.screenshot({ path: join(OUT, "4-overview.png") });
+  for (const [p, n] of [["p-devices", "5-devices"], ["p-network", "6-network"], ["p-addons", "7-addons"], ["p-activity", "8-activity"], ["p-settings", "9-settings"]]) { await pg.click(`[data-p="${p}"]`); await sleep(5000); await pg.screenshot({ path: join(OUT, `${n}.png`) }); }
   check("Bridge window has no script errors", errs.length === 0, errs);
   await b.close();
 } catch (e) { check("Run", false, String(e?.stack ?? e)); }
 finally {
   writeFileSync(join(OUT, "results.json"), JSON.stringify(R, null, 2));
-  writeFileSync(join(OUT, "bridge-log.txt"), log);
+  try { writeFileSync(join(OUT, "bridge-log.txt"), readFileSync(join(data, "logs", "bridge.log"), "utf8").slice(-20000)); } catch { writeFileSync(join(OUT, "bridge-log.txt"), log); }
   bridge.kill();
   process.exit(R.ok ? 0 : 1);
 }

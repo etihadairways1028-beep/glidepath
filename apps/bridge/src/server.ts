@@ -57,6 +57,17 @@ const ALLOWED_ORIGINS = [/^coui:\/\//, /^https:\/\/etihadairways1028-beep\.githu
 
 const HOSTED_APP = "https://glidepath-ad9.pages.dev/app/";
 
+/** A rough device name from a browser's user agent (Safari on iPad says "Macintosh"; the app's hello corrects it). */
+function deviceFromUa(ua: string): string | null {
+  if (/iPad/.test(ua)) return "iPad";
+  if (/iPhone/.test(ua)) return "iPhone";
+  if (/Android/.test(ua)) return /Mobile/.test(ua) ? "Android phone" : "Android tablet";
+  if (/Macintosh/.test(ua)) return "Mac or iPad";
+  if (/Windows/.test(ua)) return "Windows PC";
+  if (/CrOS/.test(ua)) return "Chromebook";
+  return null;
+}
+
 interface Client {
   ws: WebSocket;
   name: string;
@@ -70,6 +81,11 @@ interface Client {
   role: "captain" | "fo";
   /** Glidepath open on this PC itself (not an iPad or phone). */
   atPc: boolean;
+  /** How it reached the Bridge: this PC, straight over the Wi-Fi, or through the account. */
+  route: "pc" | "wifi" | "account";
+  since: number;
+  /** What the device says it is ("iPad"), when it says. */
+  device: string | null;
 }
 
 /**
@@ -158,6 +174,9 @@ export class LanServer {
   discord: DiscordPresence | null = null;
   /** The Bridge window's buttons: open the full app on this PC, and quit. Set by index.ts. */
   onOpenApp: (() => void) | null = null;
+  /** The flight in progress, for the Bridge window. Set by index.ts. */
+  flightInfo: (() => { phase: string; dep: string | null; arr: string | null; callsign: string | null }) | null = null;
+  private readonly startedAt = Date.now();
   onQuit: (() => void) | null = null;
   private uiFile(): string { return join(this.cfg.dataDir, "bridge-ui.json"); }
   uiPrefs(): { setupDone: boolean; openAppOnStart: boolean } {
@@ -183,7 +202,7 @@ export class LanServer {
         socket.destroy();
         return;
       }
-      this.wss.handleUpgrade(req, socket, head, (ws) => this.onConnection(ws, url.searchParams.get("client") ?? "unknown", role, isLocal(req) && !req.headers[RELAY_HEADER]));
+      this.wss.handleUpgrade(req, socket, head, (ws) => this.onConnection(ws, url.searchParams.get("client") ?? "unknown", role, isLocal(req) && !req.headers[RELAY_HEADER], !!req.headers[RELAY_HEADER], deviceFromUa(String(req.headers["user-agent"] ?? ""))));
   };
 
   async start(): Promise<void> {
@@ -262,8 +281,8 @@ export class LanServer {
 
   /* ---------------- WebSocket ---------------- */
 
-  private onConnection(ws: WebSocket, name: string, role: "captain" | "fo" = "captain", atPc = false): void {
-    const client: Client = { ws, name: name.slice(0, 64), lastFrameSent: 0, queued: null, msgCount: 0, id: randomInt(1e9, 9e9).toString(36), role, atPc };
+  private onConnection(ws: WebSocket, name: string, role: "captain" | "fo" = "captain", atPc = false, relayed = false, device: string | null = null): void {
+    const client: Client = { ws, name: name.slice(0, 64), lastFrameSent: 0, queued: null, msgCount: 0, id: randomInt(1e9, 9e9).toString(36), role, atPc, route: atPc ? "pc" : relayed ? "account" : "wifi", since: Date.now(), device: atPc ? "This PC" : device };
     if (role === "fo") this.log.info("First Officer joined (Second seat)");
     this.clients.add(client);
     this.log.info(`Client connected: ${client.name} (${this.clients.size} total)`);
@@ -296,6 +315,7 @@ export class LanServer {
   private onMessage(client: Client, msg: ClientMessage): void {
     switch (msg.type) {
       case "hello":
+        if (msg.device && !client.atPc) client.device = msg.device.slice(0, 32);
         if (msg.protocolVersion !== PROTOCOL_VERSION) {
           this.send(client, { type: "error", code: "protocol_mismatch", message: `Bridge speaks protocol v${PROTOCOL_VERSION}; please update the app` });
         }
@@ -555,6 +575,18 @@ export class LanServer {
         devices: this.deviceCount,
       });
     }
+    if (p === "/api/bridge/live" && req.method === "GET") {
+      const st = this.getStatus(), f = this.lastFrame, fresh = !!f && !!st.lastFrameAt && Date.now() - st.lastFrameAt < 5000;
+      return json(res, 200, {
+        sim: st.simState, simName: st.simulator?.name ?? null, aircraft: (st.aircraft as { title?: string | null } | null)?.title ?? null, fps: st.framesPerSecond,
+        flight: this.flightInfo?.() ?? null, uptimeSec: Math.round((Date.now() - this.startedAt) / 1000),
+        frame: fresh && f ? { altFt: f.position.altMslFt, aglFt: f.position.altAglFt, onGround: f.position.onGround, lat: f.position.lat, lon: f.position.lon, iasKt: f.speed.iasKt, gsKt: f.speed.gsKt, mach: f.speed.mach, vsFpm: f.speed.vsFpm, hdg: f.attitude.headingMagDeg ?? f.attitude.headingTrueDeg, windDir: f.environment.windDirDeg, windKt: f.environment.windKt, oatC: f.environment.oatC } : null,
+      });
+    }
+    if (p === "/api/bridge/devices" && req.method === "GET") {
+      return json(res, 200, [...this.clients].map((c) => ({ id: c.id, device: c.device, route: c.route, since: c.since, role: c.role })).sort((a, b) => a.since - b.since));
+    }
+    if (p === "/api/bridge/activity" && req.method === "GET") return json(res, 200, this.log.recent().slice(-200));
     if (p === "/api/bridge/network" && req.method === "GET") return json(res, 200, await netInfo());
     if (p === "/api/bridge/network/allow" && req.method === "POST") return json(res, 200, await openFirewall(this.cfg.dataDir, this.cfg.port));
     if (p === "/api/bridge/signup" && req.method === "POST") {

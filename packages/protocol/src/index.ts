@@ -495,7 +495,7 @@ export const RtcServer = z.object({
 
 /** Messages from a client (app) to the Bridge. */
 export const ClientMessage = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("hello"), protocolVersion: z.number().int(), client: z.string().max(64), lastSeq: z.number().int().nonnegative().nullable() }),
+  z.object({ type: z.literal("hello"), protocolVersion: z.number().int(), client: z.string().max(64), lastSeq: z.number().int().nonnegative().nullable(), /** "iPad", "iPhone", "Mac"… shown in the Bridge window. */ device: z.string().max(32).optional() }),
   z.object({ type: z.literal("resume"), fromSeq: z.number().int().nonnegative() }),
   z.object({ type: z.literal("ping"), t: z.number() }),
   CommandRequest,
