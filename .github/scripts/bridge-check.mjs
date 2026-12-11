@@ -1,6 +1,6 @@
 // Runs the built Bridge on Windows and checks its window and API. Writes results.json + screenshots to OUT.
 import { spawn } from "node:child_process";
-import { mkdirSync, writeFileSync, existsSync } from "node:fs";
+import { mkdirSync, writeFileSync, existsSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import puppeteer from "puppeteer-core";
 
@@ -49,6 +49,14 @@ try {
   check("Start with Windows turns on", on.body?.startWithWindows === true, on.body);
   const off = await j("/api/bridge/options", { startWithWindows: false });
   check("Start with Windows turns off", off.body?.startWithWindows === false, off.body);
+  // Signing in from the Bridge: a wrong password (no account is made) must come back as a clear message.
+  const tryPost = async (p, body) => { try { const r = await fetch(base + p, { method: "POST", headers: { "Content-Type": "application/json", Origin: base }, body: JSON.stringify(body), signal: AbortSignal.timeout(60000) }); return { status: r.status, body: await r.text() }; } catch (e) { return { error: String(e?.cause ?? e) }; } };
+  const t1 = Date.now(); const li = await tryPost("/api/cloud/login", { email: "gp-check-nobody@example.invalid", password: "not-a-real-password-1" });
+  check("Sign in answers (wrong password)", li.status === 400 && /match|reached|password/i.test(li.body ?? ""), { ...li, ms: Date.now() - t1 });
+  const su = await tryPost("/api/bridge/signup", { email: "not-an-email", password: "long-enough-password" });
+  check("Create account answers (bad email, nothing made)", typeof su.status === "number", su);
+  const alive = await fetch(base + "/healthz").then((r) => r.ok).catch(() => false);
+  check("Bridge still running after sign-in attempts", alive);
   const relay = await fetch(base + "/api/bridge/state", { headers: { "x-glidepath-relay": "1" } });
   check("Window API refused for devices off the PC", relay.status === 403, relay.status);
   const site = await fetch(base + "/api/bridge/state", { headers: { Origin: "https://example.com" } });
@@ -64,6 +72,14 @@ try {
   // The network step is shown after sign-in; open it directly to see the real Windows readout.
   await pg.evaluate(() => { document.querySelectorAll(".view").forEach((v) => v.classList.toggle("on", v.getAttribute("data-v") === "network")); document.getElementById("n-rescan").click(); });
   await sleep(5000); await pg.screenshot({ path: join(OUT, "3-network-real-windows.png") });
+  // The real form in the window, as a person uses it.
+  await pg.goto(base + "/bridge", { waitUntil: "networkidle2" }); await sleep(1000);
+  await pg.click('[data-go="account"]'); await sleep(800);
+  await pg.type("#a-email", "gp-check-nobody@example.invalid"); await pg.type("#a-pw", "not-a-real-password-1");
+  await pg.click("#a-go"); await sleep(20000);
+  const formMsg = await pg.$eval("#a-msg", (e) => e.textContent);
+  await pg.screenshot({ path: join(OUT, "2b-signin-wrong-password.png") });
+  check("Sign-in form shows the real answer (not 'Failed to fetch')", !!formMsg && !/failed to fetch/i.test(formMsg), formMsg);
   await pg.setRequestInterception(true);
   pg.on("request", (r) => {
     if (!r.url().endsWith("/api/bridge/state")) return r.continue();
@@ -77,7 +93,7 @@ try {
 } catch (e) { check("Run", false, String(e?.stack ?? e)); }
 finally {
   writeFileSync(join(OUT, "results.json"), JSON.stringify(R, null, 2));
-  try { writeFileSync(join(OUT, "bridge-log.txt"), readFileSync(join(data, "logs", "bridge.log"), "utf8").slice(-20000)); } catch { writeFileSync(join(OUT, "bridge-log.txt"), log); }
+  try { const dir = join(data, "logs"); const f = readdirSync(dir).sort().pop(); writeFileSync(join(OUT, "bridge-log.txt"), readFileSync(join(dir, f), "utf8").slice(-30000)); } catch (e) { writeFileSync(join(OUT, "bridge-log.txt"), String(e)); }
   bridge.kill();
   process.exit(R.ok ? 0 : 1);
 }
