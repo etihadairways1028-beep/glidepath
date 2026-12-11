@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 import { Icon } from "./ui";
 
-export const APP_VERSION = "1.22.1";
+export const APP_VERSION = "1.23.0";
 /** What people call this release. The number above is the build that updates follow. */
 export const LAUNCH_NAME = "1.0";
 export const versionLabel = (v: string) => (v === "1.7.0" ? `${LAUNCH_NAME} · launch` : v);
@@ -15,6 +15,7 @@ const KEY = "glidepath.seenVersion";
 export type WnIcon = "map" | "flight" | "remote" | "book" | "gear" | "spark" | "download" | "search" | "tower" | "cloud" | "layers" | "target" | "headset";
 export interface WnItem { v: string; ic: WnIcon; t: string; d: string }
 export const WHATS_NEW: WnItem[] = [
+  { v: "1.23.0", ic: "flight", t: "Your MCDU fills in your flight plan", d: "With Glidepath Bridge 3.2, the runways, SID, STAR, approach and transitions you put in your aircraft's MCDU go straight into Glidepath: the map, charts and Flight Setup show the same procedures as the aircraft. Works with the Fenix A320, the FlyByWire A32NX (with SimBridge running) and the PMDG 737 and 777 (switch it on once in Glidepath Bridge, under Add-ons). Glidepath only reads the MCDU; it never changes anything in the aircraft." },
   { v: "1.22.1", ic: "spark", t: "Much smoother on iPad", d: "Screens open straight away: maps now load a moment after the screen appears and close in the background, cards on iPad skip a costly background blur that looked the same, and the whole app no longer redraws every few seconds when your PC reports in." },
   { v: "1.22.0", ic: "headset", t: "Pick every procedure, and smoother screens", d: "SIDs, STARs, approaches and their transitions now come straight from Microsoft Flight Simulator through Glidepath Bridge 3.1, listed by runway: tap to choose, no typing. The procedure and taxi charts work again while you fly. Switching screens is quicker and smoother, especially on iPad. And the copilot has its own page in Glidepath Bridge on your PC: set a joystick or yoke button for push-to-talk, choose his voice, and turn callouts on or off." },
   { v: "1.21.1", ic: "spark", t: "A proper Bridge app on your PC", d: "Glidepath Bridge 2.1 runs like a normal Windows app: no black console window, and opening it again brings its window back. After setup it has Overview with your live altitude, speeds, heading and wind, plus Devices (which iPad or phone is connected, and how), Network, Add-ons, Activity and Settings with updates." },

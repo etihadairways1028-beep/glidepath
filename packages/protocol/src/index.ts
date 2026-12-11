@@ -449,6 +449,14 @@ export const BridgeStatus = z.object({
   clients: z.number().int().nonnegative(),
   activeFlightId: z.string().nullable(),
   message: z.string().nullable(),
+  /** What the pilot has in the aircraft's MCDU / CDU (Fenix, FlyByWire, PMDG), when the Bridge can read it. */
+  fms: z.object({
+    source: z.string(), at: z.number(),
+    origin: z.string().optional(), dest: z.string().optional(),
+    depRunway: z.string().optional(), sid: z.string().optional(), sidTrans: z.string().optional(),
+    arrRunway: z.string().optional(), star: z.string().optional(), starTrans: z.string().optional(),
+    approach: z.string().optional(), appTrans: z.string().optional(),
+  }).nullable().optional(),
 });
 export type BridgeStatus = z.infer<typeof BridgeStatus>;
 

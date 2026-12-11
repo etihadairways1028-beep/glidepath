@@ -17,6 +17,8 @@ export interface AdapterEvents {
   ptt: (down: boolean) => void;
   /** While learning, the first joystick button pressed. */
   pttLearned: (def: string) => void;
+  /** A PMDG CDU screen (raw SDK cells), when the aircraft shares it. */
+  cdu: (screen: Buffer) => void;
 }
 
 export interface SimAdapter extends EventEmitter {

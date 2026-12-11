@@ -22,6 +22,7 @@ import { useAppMirror } from "./assets.js";
 import { Recorder } from "./recorder.js";
 import { FlightSession } from "./session.js";
 import { SimPlanWatcher } from "./simplan.js";
+import { FmsReader } from "./fms.js";
 import { LanServer } from "./server.js";
 import { ExternalData } from "./external.js";
 import { AiService } from "./ai.js";
@@ -83,6 +84,7 @@ async function main(): Promise<void> {
     ? new ReplayAdapter(cfg.replayFile!, cfg.replaySpeed, log)
     : new MsfsAdapter({ interval: cfg.simconnectInterval, maxHz: 10, log });
 
+  let fmsReader: FmsReader | null = null;
   const status = (): BridgeStatus => {
     const now = Date.now();
     while (frameTimes.length && frameTimes[0]! < now - 5000) frameTimes.shift();
@@ -99,6 +101,7 @@ async function main(): Promise<void> {
       clients: server.clientCount,
       activeFlightId: session.activeFlight?.id ?? null,
       message: simMessage,
+      fms: fmsReader?.state.cur ?? null,
     };
   };
 
@@ -128,6 +131,12 @@ async function main(): Promise<void> {
   simPlan.onPlan = (plan) => { const cur = session.currentPlan; if (!cur || cur.source === "msfs") session.setPlan(plan); };
   adapter.on("planFile", (file: string) => simPlan.reported(file));
   simPlan.start();
+
+  // What the pilot puts in the aircraft's MCDU (Fenix, FlyByWire, PMDG) becomes the plan's procedures.
+  fmsReader = new FmsReader(log.child("fms"), () => server.broadcastStatus());
+  adapter.on("cdu", (buf: Buffer) => fmsReader?.pmdg(buf));
+  server.fms = fmsReader;
+  fmsReader.start();
 
   adapter.on("state", (s, m) => {
     if (s !== simState || m !== simMessage) {

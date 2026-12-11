@@ -45,6 +45,7 @@ import type { ExternalData } from "./external.js";
 import type { AirportDb } from "@glidepath/aviation-data";
 import { appAsset } from "./assets.js";
 import { copilotPage } from "./copilotpage.js";
+import { pmdgEnableCdu, describe as describeFms, type FmsReader } from "./fms.js";
 import { Callouts, CopilotVoice, pttLabel, type VoiceSettings } from "./voice.js";
 import { ScreenCapture } from "./screen.js";
 import { isProblem, parseAction } from "@glidepath/flight-engine";
@@ -159,6 +160,8 @@ export class LanServer {
     this.voice.onSpeech = (wav) => void this.heard(wav);
   }
 
+  /** The aircraft MCDU reader (set by index.ts). */
+  fms: FmsReader | null = null;
   /** Bridge updates (set by index.ts). */
   updater: Updater | null = null;
   /** Connect anywhere (set by index.ts). */
@@ -627,7 +630,7 @@ export class LanServer {
       if (!local) return json(res, 403, { error: "Only on the PC itself." });
       return json(res, 200, { code: this.newPairCode() });
     }
-    const POSTS = ["/api/copilot/say", "/api/copilot/voice", "/api/copilot/ptt", "/api/copilot/learn", "/api/copilot/say-test", "/api/command", "/api/seat/invite", "/api/seat/end", "/api/prefs", "/api/plan", "/api/plan/pln", "/api/ai/config", "/api/ai/chat", "/api/pair", "/api/discord", "/api/cloud/login", "/api/cloud/logout", "/api/update/check", "/api/update/install", "/api/flight/complete", "/api/flight/unload", "/api/bridge/signup", "/api/bridge/network/allow", "/api/bridge/options", "/api/bridge/open-app", "/api/bridge/quit"];
+    const POSTS = ["/api/copilot/say", "/api/copilot/voice", "/api/copilot/ptt", "/api/copilot/learn", "/api/copilot/say-test", "/api/fms/pmdg", "/api/command", "/api/seat/invite", "/api/seat/end", "/api/prefs", "/api/plan", "/api/plan/pln", "/api/ai/config", "/api/ai/chat", "/api/pair", "/api/discord", "/api/cloud/login", "/api/cloud/logout", "/api/update/check", "/api/update/install", "/api/flight/complete", "/api/flight/unload", "/api/bridge/signup", "/api/bridge/network/allow", "/api/bridge/options", "/api/bridge/open-app", "/api/bridge/quit"];
     const DELETABLE = /^\/api\/flights\/[0-9a-f-]{36}$/.test(p);
     if (req.method !== "GET" && !(req.method === "POST" && POSTS.includes(p)) && !(req.method === "DELETE" && DELETABLE)) return text(res, 405, "Method not allowed");
     // The Bridge window (setup and home): only for someone at this PC. Anyone else goes to the app, where they sign in.
@@ -746,6 +749,19 @@ export class LanServer {
       const b = (await readBody(req, 200)) as { down?: unknown } | null;
       this.voice.ptt(b?.down === true);
       return json(res, 200, { state: this.voice.state, error: this.voice.lastError });
+    }
+    if (p === "/api/fms" && req.method === "GET") {
+      const cur = this.fms?.state.cur ?? null;
+      return json(res, 200, { procs: cur, text: cur ? describeFms(cur) : null, live: this.fms?.live ?? { fenix: false, fbw: false, pmdg: false } });
+    }
+    if (p === "/api/fms/pmdg" && req.method === "POST") {
+      if (!atThisPc) return json(res, 403, { error: "Only on the PC itself." });
+      try {
+        const r = pmdgEnableCdu();
+        if (!r.found) return json(res, 404, { error: "No PMDG options file found yet. Fly the PMDG 737 or 777 once, then try again." });
+        this.log.info(`PMDG CDU sharing on in ${r.changed.length} of ${r.found} options files`);
+        return json(res, 200, { ...r, restart: r.changed.length > 0 });
+      } catch (e) { return json(res, 500, { error: `Couldn't change the PMDG options: ${(e as Error).message}` }); }
     }
     if (p === "/api/copilot/say-test" && req.method === "POST") {
       if (!atThisPc) return json(res, 403, { error: "Only on the PC itself." });

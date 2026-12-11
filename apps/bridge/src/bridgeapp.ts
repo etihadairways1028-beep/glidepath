@@ -417,6 +417,11 @@ export function bridgePage(): string {
       <div class="pghead"><h1>Add-ons</h1><span class="grow"></span><button class="btn" id="pa-rescan">Check again</button></div>
       <div class="rows" id="pa-list"><div class="empty glass soft">Checking…</div></div>
       <p class="small" style="margin-top:14px">Cockpit tablets and tools from other add-ons that Glidepath can show. They appear here while they're running on this PC.</p>
+      <div class="sech" style="margin-top:22px">Your aircraft's MCDU</div>
+      <p class="small" style="margin:0 0 10px">The runways, SID, STAR, approach and transitions you put in the MCDU go straight into your flight plan in Glidepath.</p>
+      <div class="rows" id="pf-list"></div>
+      <div class="opt glass soft" style="margin-top:8px" id="pf-now"><div class="t"><b>In the MCDU now</b><span id="pf-text">Nothing read yet. Open the DEPARTURE or ARRIVAL page as you set up the flight.</span></div></div>
+      <div class="msg" id="pf-msg"></div>
     </section>
 
     <section class="view pg" data-v="p-activity">
@@ -472,7 +477,7 @@ function go(v){
   if(v==="network")scan();
   if(v==="extras")loadExtras();
   if(v==="account")setTimeout(function(){var e=$("a-email");if(e&&!st.cloud.signedIn)e.focus()},350);
-  if(v==="p-copilot")pcLoad();if(v==="p-network")pnScan();if(v==="p-addons")paLoad();if(v==="p-activity")plLoad();if(v==="p-devices")pdLoad();if(v==="p-settings"){paintSettings();puLoad()}
+  if(v==="p-copilot")pcLoad();if(v==="p-network")pnScan();if(v==="p-addons"){paLoad();pfLoad()}if(v==="p-activity")plLoad();if(v==="p-devices")pdLoad();if(v==="p-settings"){paintSettings();puLoad()}
   if(v==="p-overview")live();
 }
 var lastPage=null;try{lastPage=sessionStorage.getItem("gpb.page")}catch(e){}
@@ -610,6 +615,12 @@ $("pn-allow").onclick=function(){var b=$("pn-allow"),m=$("pn-msg");b.classList.a
 function paLoad(){$("pa-list").innerHTML='<div class="empty glass soft">Checking…</div>';api("/api/addons").then(function(list){
   $("pa-list").innerHTML=list.length?list.map(function(a){return '<div class="rowi glass soft"><div class="ic">'+ICZ+'</div><div class="grow"><b>'+esc(a.name)+'</b><span class="small">'+(a.up?"Running. Shows in Glidepath on your devices":"Not running on this PC right now")+'</span></div><span class="chip">'+dot(a.up?"ok":"")+(a.up?"Found":"Not running")+"</span></div>"}).join(""):'<div class="empty glass soft">No add-ons found.</div>'}).catch(function(){$("pa-list").innerHTML='<div class="empty glass soft">Couldn\\'t check add-ons.</div>'})}
 $("pa-rescan").onclick=paLoad;
+function pfLoad(){api("/api/fms").then(function(j){var L=j.live||{};
+  var row=function(name,on,off,btn){return '<div class="rowi glass soft"><div class="ic">'+ICZ+'</div><div class="grow"><b>'+name+'</b><span class="small">'+(on?"Reading the MCDU":off)+'</span></div>'+(btn||'<span class="chip">'+dot(on?"ok":"")+(on?"Connected":"Not running")+"</span>")+"</div>"};
+  $("pf-list").innerHTML=row("Fenix A320",L.fenix,"Reads it while the Fenix A320 is loaded.")+row("FlyByWire A32NX",L.fbw,"Reads it through FlyByWire SimBridge while it's running.")+row("PMDG 737 / 777",L.pmdg,"PMDG shares its CDU once this is on. Then restart the sim.",L.pmdg?null:'<button class="btn" id="pf-pmdg">Turn on</button>');
+  $("pf-text").textContent=j.text?(j.procs.source+": "+j.text):"Nothing read yet. Open the DEPARTURE or ARRIVAL page as you set up the flight.";
+  var b=$("pf-pmdg");if(b)b.onclick=function(){$("pf-msg").textContent="";api("/api/fms/pmdg",{}).then(function(r){$("pf-msg").textContent=r.restart?"Done. Restart Microsoft Flight Simulator, then load the PMDG.":"Already on. Load the PMDG 737 or 777 and open the CDU."}).catch(function(e){$("pf-msg").textContent=e.message})};
+}).catch(function(){})}
 function plLoad(){if(view!=="p-activity")return;api("/api/bridge/activity").then(function(lines){var el=$("pl-log"),stick=el.scrollTop+el.clientHeight>=el.scrollHeight-30;
   el.innerHTML=lines.length?lines.map(function(l){var m=/^(\\S+)\\s+(\\w+)\\s+(?:\\[[^\\]]+\\]\\s+)?(.*)$/.exec(l);var cls=/WARN/i.test(l)?" w":/ERROR/i.test(l)?" e":"";return '<div class="l'+cls+'">'+(m?'<span class="t">'+esc(m[1].replace(/^.*T/,"").slice(0,8))+"</span> "+esc(m[3]):esc(l))+"</div>"}).join(""):"Nothing yet.";
   if(stick)el.scrollTop=el.scrollHeight}).catch(function(){}).then(function(){if(view==="p-activity")setTimeout(plLoad,3000)})}

@@ -269,6 +269,7 @@ export class MsfsAdapter extends EventEmitter implements SimAdapter {
       this.subscribe(handle);
       this.buildTelemetryDefinition(handle);
       this.requestIdent(handle);
+      this.watchPmdgCdu(handle);
       // Off unless switched on: asking MSFS for every AI aircraft is untested and may destabilise the sim.
       if (simExtras()) this.startAiTraffic(handle);
     } catch (err) {
@@ -276,6 +277,22 @@ export class MsfsAdapter extends EventEmitter implements SimAdapter {
       this.handle = null;
       this.scheduleRetry();
     }
+  }
+
+  /**
+   * PMDG 737 / 777 CDU screens (only sent once "EnableCDUBroadcast.0=1" is in the aircraft's
+   * options file). Read-only: 24 x 14 cells of symbol, colour and flags, plus a "powered" byte.
+   * The data area IDs are ours; only the names come from PMDG's SDK.
+   */
+  private watchPmdgCdu(h: SimConnectConnection): void {
+    const SIZE = 24 * 14 * 3 + 1;
+    [["PMDG_NG3_CDU_0", 0x47504431], ["PMDG_777X_CDU_0", 0x47504432]].forEach(([name, id], i) => {
+      try {
+        h.mapClientDataNameToID(name as string, id as never);
+        h.addToClientDataDefinition((0x47504441 + i) as never, 0, SIZE);
+        h.requestClientData(id as never, (0x47504451 + i) as never, (0x47504441 + i) as never, 3 /* ON_SET */, 1 /* CHANGED */);
+      } catch (e) { this.log.debug(`PMDG CDU (${name as string}) not available`, (e as Error).message); }
+    });
   }
 
   private wire(h: SimConnectConnection): void {
@@ -306,6 +323,10 @@ export class MsfsAdapter extends EventEmitter implements SimAdapter {
       }
     });
     h.on("simObjectData", (d: RecvSimObjectData) => this.onData(d));
+    h.on("clientData", (d: RecvSimObjectData) => {
+      const r = d.requestID as number;
+      if (r === 0x47504451 || r === 0x47504452) { try { this.emit("cdu", d.data.readBytes(24 * 14 * 3 + 1)); } catch { /* short packet */ } }
+    });
     h.on("simObjectDataByType", (d: RecvSimObjectData) => { if ((d.requestID as number) === REQ_AI) this.onAiData(d); });
     h.on("facilityData", (d) => {
       this.facSeen.set(d.userRequestId as number, Date.now());

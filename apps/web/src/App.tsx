@@ -32,6 +32,7 @@ const LAST = "glidepath.lastRoute";
 import { findBridgeOnNetwork, initCloud, saveBridge, syncFlights, useCloud } from "./data/cloud";
 import type { FlightSummary } from "@glidepath/protocol";
 import { activeDemo, startDemo, stopDemo } from "./data/demo";
+import { useFmsSync } from "./data/fmsSync";
 import { initAutoConnect, tryRelay } from "./data/connect";
 import { UpdateCenter } from "./components/UpdateCenter";
 import { FlightCompletePrompt } from "./components/FlightReview";
@@ -394,6 +395,7 @@ export function App() {
 
   return (
     <>
+      <FmsSync />
       <Sky />
       <GlideslopeBanners />
       <FoBanner />
@@ -456,6 +458,8 @@ export { store };
 const CLOUD = "M0 240 C 60 200 120 210 160 230 C 190 180 270 170 310 215 C 350 190 400 200 430 230 C 470 170 560 160 600 220 C 640 195 700 200 730 232 C 770 180 860 175 900 225 C 940 200 990 205 1020 232 C 1060 190 1140 185 1200 235 L 1200 300 L 0 300 Z";
 
 /** The sky behind the glass follows the flight: apron dusk, climb, high cruise, descent, day or night. */
+function FmsSync() { useFmsSync(); return null; }
+
 function Sky() {
   const phase = useApp((st) => st.phase);
   const hasFlight = useApp((st) => !!(st.lastFlight ?? st.flight));
