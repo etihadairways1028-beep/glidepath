@@ -1,7 +1,7 @@
 {
   "name": "glidepath-bridge-desktop",
   "productName": "Glidepath Bridge",
-  "version": "3.1.0",
+  "version": "3.1.1",
   "description": "Glidepath Bridge: sends your Microsoft Flight Simulator flight to Glidepath on your iPad.",
   "author": "Glidepath",
   "license": "MIT",

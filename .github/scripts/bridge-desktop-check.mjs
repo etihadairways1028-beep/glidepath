@@ -45,10 +45,28 @@ try {
   const inst = readdirSync(progs).map((d) => join(progs, d, "GlidepathBridge.exe")).find((f) => existsSync(f) && readdirSync(dirname(f)).some((x) => /^Uninstall .*\.exe$/i.test(x)));
   check("Installs for this user", !!inst, inst ?? readdirSync(progs));
   check("Start menu shortcut", existsSync(join(process.env.APPDATA, "Microsoft", "Windows", "Start Menu", "Programs", "Glidepath Bridge.lnk")));
+  const desktop = ps("[Environment]::GetFolderPath('Desktop')").trim();
+  const startLnk = join(process.env.APPDATA, "Microsoft", "Windows", "Start Menu", "Programs", "Glidepath Bridge.lnk");
+  const deskLnk = join(desktop, "Glidepath Bridge.lnk");
+  const listed = () => /Glidepath Bridge/.test(ps("Get-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*' -ErrorAction SilentlyContinue | ForEach-Object { $_.DisplayName } | Out-String"));
+  check("Desktop shortcut", existsSync(deskLnk), deskLnk);
+  check("Listed in Windows Settings > Apps", listed());
   let started = false; for (let i = 0; i < 40 && !started; i++) { started = await health(); if (!started) await sleep(1000); }
   check("Opens by itself after a silent install (how updates finish)", started);
   const ver = await fetch("http://localhost:4810/api/update").then((r) => r.json()).catch(() => null);
   check("Updates can install themselves", ver?.canInstall === true, ver);
+  // 3. An update, exactly as the Bridge runs it: the same installer, silent, while the Bridge is running.
+  ps(`$p = Start-Process -FilePath '${q(setup)}' -ArgumentList '/S','/UPDATE' -PassThru; [void]$p.WaitForExit(180000)`);
+  await sleep(3000);
+  check("After an update: still installed", !!inst && existsSync(inst), inst);
+  check("After an update: Start menu shortcut", existsSync(startLnk));
+  check("After an update: desktop shortcut", existsSync(deskLnk));
+  check("After an update: listed in Apps", listed());
+  let back = false; for (let i = 0; i < 40 && !back; i++) { back = await health(); if (!back) await sleep(1000); }
+  check("After an update: opens again by itself", back);
+  const run = ps("(Get-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run' -ErrorAction SilentlyContinue).'GlidepathBridge' | Out-String").trim();
+  const runExe = (run.match(/"([^"]+\.exe)"/) ?? [])[1];
+  check("Start-with-Windows entry points at the installed app (if set)", !run || (!!runExe && existsSync(runExe)), run);
   try { ps("Stop-Process -Name GlidepathBridge -Force -ErrorAction SilentlyContinue"); } catch { /* none */ }
 } catch (e) { check("Run", false, String(e?.stack ?? e)); }
 writeFileSync(join(OUT, "results.json"), JSON.stringify(R, null, 2));
