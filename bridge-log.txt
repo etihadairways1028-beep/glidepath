@@ -1,0 +1,23 @@
+2026-12-11T09:03:20.249Z INFO  [bridge] Glidepath Bridge 2.2.0 (protocol v1) starting {"dataDir":"D:\\a\\glidepath\\glidepath\\bd","adapter":"replay"}
+2026-12-11T09:03:20.306Z INFO  [bridge] Airport database: 48,066 airports (OurAirports)
+2026-12-11T09:03:20.977Z INFO  [bridge] Same-Wi-Fi direct link is off (Windows Firewall not opened for the Bridge). Devices connect through your account.
+2026-12-11T09:03:21.008Z INFO  [bridge:lan] Listening on 127.0.0.1:4810
+2026-12-11T09:03:21.012Z INFO  [bridge:lan]   LAN address: http://10.1.0.167:4810
+2026-12-11T09:03:21.369Z INFO  [bridge] Simulator: Connected to Replay: SYNTHETIC-EGLL-EGCC.ndjson
+2026-12-11T09:03:21.369Z INFO  [bridge:replay] Replaying 4816 frames from SYNTHETIC-EGLL-EGCC.ndjson at 20×
+2026-12-11T09:03:21.372Z INFO  [bridge:session] New flight 5af13dfe-3d8f-4f97-b8df-5048451a0c97 (Replay: SYNTHETIC-EGLL-EGCC.ndjson, REPLAY)
+2026-12-11T09:03:21.670Z INFO  [bridge:lan] Secure link on port 4811
+2026-12-11T09:03:21.671Z INFO  [bridge:lan] Secure address: https://10-1-0-167.local-ip.sh:4811
+2026-12-11T09:03:21.681Z INFO  [bridge:lan] Secure doors for add-ons: fenix 4812, fslabs 4813, gsx 4814, simbridge 4815
+2026-12-11T09:03:21.740Z INFO  [bridge] Glidepath Bridge 2.2.0 (protocol v1) starting {"dataDir":"D:\\a\\glidepath\\glidepath\\bd","adapter":"replay"}
+2026-12-11T09:03:21.792Z INFO  [bridge] Airport database: 48,066 airports (OurAirports)
+2026-12-11T09:03:21.793Z INFO  [bridge:session] Found unfinished flight 5af13dfe-3d8f-4f97-b8df-5048451a0c97 (phase PREFLIGHT); will resume if the aircraft is still nearby
+2026-12-11T09:03:21.876Z INFO  [bridge] Same-Wi-Fi direct link is off (Windows Firewall not opened for the Bridge). Devices connect through your account.
+2026-12-11T09:03:24.476Z INFO  [bridge:session] OFF_BLOCK (PREFLIGHT → PREFLIGHT)
+2026-12-11T09:03:24.477Z INFO  [bridge:session] PUSHBACK_START (PREFLIGHT → PUSHBACK)
+2026-12-11T09:03:28.531Z INFO  [bridge:session] TAXI_START (PUSHBACK → TAXI_OUT)
+2026-12-11T09:03:35.441Z INFO  [bridge:session] TAKEOFF_ROLL (TAXI_OUT → TAKEOFF)
+2026-12-11T09:03:36.852Z INFO  [bridge:session] WHEELS_UP (TAKEOFF → TAKEOFF)
+2026-12-11T09:03:38.907Z INFO  [bridge:session] Takeoff: Good takeoff (2.7°/s rotation, 15° max pitch)
+2026-12-11T09:04:17.353Z INFO  [bridge:session] TOP_OF_CLIMB (CLIMB → CRUISE)
+2026-12-11T09:04:28.746Z INFO  [bridge:session] TOP_OF_DESCENT (CRUISE → DESCENT)

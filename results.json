@@ -1,0 +1,190 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "name": "No console window (Windows GUI program)",
+      "pass": true,
+      "info": 2
+    },
+    {
+      "name": "Bridge starts on Windows with no console",
+      "pass": true
+    },
+    {
+      "name": "Opening it again doesn't start a second copy",
+      "pass": true,
+      "info": {
+        "second": "exited",
+        "first": "running"
+      }
+    },
+    {
+      "name": "Live flight data in the window",
+      "pass": true,
+      "info": {
+        "sim": "connected",
+        "simName": "Replay: SYNTHETIC-EGLL-EGCC.ndjson",
+        "aircraft": "Synthetic test aircraft (A320-class)",
+        "fps": 40.2,
+        "flight": {
+          "phase": "PUSHBACK",
+          "dep": "EGLL",
+          "arr": null,
+          "callsign": null
+        },
+        "uptimeSec": 7,
+        "frame": {
+          "altFt": 83,
+          "aglFt": 0,
+          "onGround": true,
+          "lat": 51.47331745051721,
+          "lon": -0.4432572752101578,
+          "iasKt": 0,
+          "gsKt": 0,
+          "mach": 0,
+          "vsFpm": 0,
+          "hdg": 21,
+          "windDir": 250,
+          "windKt": 20,
+          "oatC": 14.8
+        }
+      }
+    },
+    {
+      "name": "Devices list",
+      "pass": true,
+      "info": []
+    },
+    {
+      "name": "Activity log",
+      "pass": true,
+      "info": [
+        "2026-12-11T09:03:21.681Z INFO  [bridge:lan] Secure doors for add-ons: fenix 4812, fslabs 4813, gsx 4814, simbridge 4815",
+        "2026-12-11T09:03:24.476Z INFO  [bridge:session] OFF_BLOCK (PREFLIGHT → PREFLIGHT)",
+        "2026-12-11T09:03:24.477Z INFO  [bridge:session] PUSHBACK_START (PREFLIGHT → PUSHBACK)"
+      ]
+    },
+    {
+      "name": "Bridge window state",
+      "pass": true,
+      "info": {
+        "setupDone": false,
+        "openAppOnStart": false,
+        "startWithWindows": false,
+        "simbriefUser": "",
+        "cloud": {
+          "signedIn": false,
+          "email": null,
+          "name": null,
+          "online": false,
+          "error": null,
+          "devices": 0
+        },
+        "sim": {
+          "state": "connected",
+          "name": "Replay: SYNTHETIC-EGLL-EGCC.ndjson",
+          "aircraft": "Synthetic test aircraft (A320-class)",
+          "flying": true
+        },
+        "devices": 0
+      }
+    },
+    {
+      "name": "Network step reads this PC",
+      "pass": true,
+      "info": {
+        "adapters": [
+          {
+            "name": "Ethernet 3",
+            "address": "10.1.0.167",
+            "kind": "ethernet"
+          }
+        ],
+        "ssid": null,
+        "devices": 1,
+        "firewall": "closed",
+        "lanListening": false,
+        "ms": 91
+      }
+    },
+    {
+      "name": "Firewall state is known on Windows",
+      "pass": true,
+      "info": "closed"
+    },
+    {
+      "name": "Start with Windows turns on",
+      "pass": true,
+      "info": {
+        "setupDone": false,
+        "openAppOnStart": false,
+        "startWithWindows": true
+      }
+    },
+    {
+      "name": "Start with Windows turns off",
+      "pass": true,
+      "info": {
+        "setupDone": false,
+        "openAppOnStart": false,
+        "startWithWindows": false
+      }
+    },
+    {
+      "name": "Sign in answers (wrong password)",
+      "pass": true,
+      "info": {
+        "status": 400,
+        "body": "{\"error\":\"That email and password don't match an account.\"}",
+        "ms": 464
+      }
+    },
+    {
+      "name": "Create account answers (bad email, nothing made)",
+      "pass": true,
+      "info": {
+        "status": 400,
+        "body": "{\"error\":\"That email address doesn't look right.\"}"
+      }
+    },
+    {
+      "name": "Bridge still running after sign-in attempts",
+      "pass": true
+    },
+    {
+      "name": "No firewall pop-up: listens on this PC only until you opt in",
+      "pass": true,
+      "info": "TCP    127.0.0.1:4810         0.0.0.0:0              LISTENING       1108\r\n  TCP    127.0.0.1:4810         127.0.0.1:52785        ESTABLISHED     1108\r\n  TCP    127.0.0.1:4810         127.0.0.1:52787        ESTABLISHED     1108\r\n  TCP    127.0.0.1:52778        127.0.0.1:4810         TIME_WAIT       0\r\n  TCP    127.0.0.1:52785        127.0.0.1:4810         ESTABLISHED     1584\r\n  TCP    127.0.0.1:52787        127.0.0.1:4810         ESTABLISHED     1584"
+    },
+    {
+      "name": "Window API refused for devices off the PC",
+      "pass": true,
+      "info": 403
+    },
+    {
+      "name": "Window API refused for websites",
+      "pass": true,
+      "info": 403
+    },
+    {
+      "name": "Sign-in form shows the real answer (not 'Failed to fetch')",
+      "pass": true,
+      "info": "That email and password don't match an account."
+    },
+    {
+      "name": "Bridge window has no script errors",
+      "pass": true,
+      "info": []
+    },
+    {
+      "name": "Installer needs no admin prompt",
+      "pass": true,
+      "info": "level=\"asInvoker\""
+    },
+    {
+      "name": "Installs for this user (no Program Files)",
+      "pass": true,
+      "info": "C:\\Users\\runneradmin\\AppData\\Local\\Programs\\Glidepath Bridge\\GlidepathBridge.exe"
+    }
+  ]
+}
