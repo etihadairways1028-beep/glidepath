@@ -1,6 +1,6 @@
 {
-  "version": "3.1.1",
-  "sha256": "77badc31bb9d3e7adeabe984c004bddeedc0635cd7e6755943220d276da7741b",
-  "url": "https://github.com/etihadairways1028-beep/glidepath/releases/download/v3.1.1/GlidepathBridge-Setup.exe",
+  "version": "3.2.0",
+  "sha256": "940d319a21c6c623637e3994a58a5718ad91812a27e6c4217706534d26d84d8e",
+  "url": "https://github.com/etihadairways1028-beep/glidepath/releases/download/v3.2.0/GlidepathBridge-Setup.exe",
   "notes": "Glidepath Bridge is now a full Windows app: its own window, an icon by the clock, no admin prompts, silent updates. Sign in with your Glidepath account and your iPad connects by itself."
 }
