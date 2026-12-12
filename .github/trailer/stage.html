@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Glidepath trailer stage</title>
+<style>
+@font-face { font-family: "Inter"; src: url("/assets/fonts/inter-var.woff2") format("woff2"); font-weight: 100 900; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1600px; height: 900px; overflow: hidden; background: #000; font-family: "Inter", system-ui, sans-serif; color: #fff; -webkit-font-smoothing: antialiased; }
+#stage { position: absolute; inset: 0; overflow: hidden; background: radial-gradient(120% 90% at 50% 10%, #12233f 0%, #070c16 55%, #020409 100%); }
+.layer { position: absolute; inset: 0; }
+.hide { display: none !important; }
+
+/* real flight footage */
+#foot { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; object-fit: cover; transform-origin: 50% 50%; }
+#lbox::before, #lbox::after { content: ""; position: absolute; left: 0; right: 0; height: 112px; background: #000; }
+#lbox::before { top: 0; } #lbox::after { bottom: 0; }
+
+/* devices */
+#world { perspective: 2200px; perspective-origin: 50% 45%; }
+#dev { position: absolute; left: 50%; top: 50%; width: 1366px; height: 1024px; margin: -512px 0 0 -683px; transform-style: preserve-3d; }
+#dev .bezel { position: absolute; inset: -30px; border-radius: 64px; background: linear-gradient(145deg, #3a3f47, #15181d 40%, #0b0d10 60%, #2b3038); box-shadow: 0 0 0 2px #50565f inset, 0 80px 160px -30px rgba(0,0,0,.85), 0 30px 60px -20px rgba(0,0,0,.6); }
+#dev .bezel::after { content: ""; position: absolute; inset: 10px; border-radius: 56px; background: #000; }
+#dev .glare { position: absolute; inset: 0; border-radius: 34px; pointer-events: none; background: linear-gradient(115deg, rgba(255,255,255,.10) 0%, rgba(255,255,255,0) 35%); mix-blend-mode: screen; }
+#dev.full .bezel, #dev.full .glare { display: none; }
+#appwrap { position: absolute; inset: 0; border-radius: 34px; overflow: hidden; background: #0b1220; }
+#dev.full #appwrap { border-radius: 0; }
+#app { width: 1366px; height: 1024px; border: 0; display: block; }
+#shadow { position: absolute; left: 50%; top: 50%; width: 1100px; height: 160px; margin-left: -550px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.55), rgba(0,0,0,0)); filter: blur(10px); }
+
+/* PC */
+#pc { background: #05070c; }
+#pc .wall { position: absolute; inset: -40px; background: url("/assets/photos/bg-wing.webp") center/cover; filter: blur(18px) brightness(.45) saturate(1.1); }
+#pc .win { position: absolute; left: 50%; top: 50%; width: 1120px; height: 740px; margin: -370px 0 0 -560px; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px rgba(255,255,255,.12), 0 60px 120px -20px rgba(0,0,0,.85); background: #16191f; transform-style: preserve-3d; }
+#bridge { width: 1120px; height: 740px; border: 0; display: block; }
+#pcworld { perspective: 2400px; }
+
+/* type */
+.title { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; font-weight: 750; font-size: 84px; letter-spacing: -2px; line-height: 1.05; text-shadow: 0 6px 40px rgba(0,0,0,.55); }
+.title .w { display: inline-block; margin: 0 .12em; will-change: transform, opacity, filter; }
+.title small { display: block; margin-top: 22px; font-size: 26px; font-weight: 500; letter-spacing: 6px; text-transform: uppercase; opacity: .78; }
+#cap { position: absolute; left: 86px; bottom: 82px; max-width: 1100px; }
+#cap .scrim { position: absolute; left: -200px; bottom: -200px; width: 1500px; height: 560px; background: radial-gradient(60% 60% at 25% 75%, rgba(2,6,14,.86), rgba(2,6,14,0) 70%); }
+#cap .big { position: relative; font-size: 76px; font-weight: 780; letter-spacing: -2px; line-height: 1.02; }
+#cap .big .w { display: inline-block; margin-right: .22em; }
+#cap .sub { position: relative; margin-top: 16px; font-size: 27px; font-weight: 500; opacity: .85; letter-spacing: -.2px; }
+#cap .kick { position: relative; display: inline-block; margin-bottom: 18px; padding: 7px 14px; border-radius: 99px; font-size: 15px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; background: rgba(10,108,255,.85); }
+
+/* logo + end */
+#logo { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+#logo .row { display: flex; align-items: center; gap: 34px; }
+#logo img { width: 150px; height: 150px; filter: drop-shadow(0 10px 40px rgba(10,108,255,.55)); }
+#logo .word { position: relative; font-size: 132px; font-weight: 760; letter-spacing: -4px; }
+#logo .word .sweep { position: absolute; inset: 0; background: linear-gradient(100deg, transparent 0%, transparent 40%, rgba(255,255,255,.95) 50%, transparent 60%, transparent 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+#logo .tag { margin-top: 26px; font-size: 30px; font-weight: 500; opacity: .85; }
+#logo .meta { margin-top: 44px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+#logo .url { font-size: 34px; font-weight: 650; letter-spacing: .3px; padding: 14px 30px; border-radius: 99px; background: rgba(255,255,255,.1); box-shadow: 0 0 0 1px rgba(255,255,255,.22) inset; }
+#logo .plat { font-size: 21px; font-weight: 500; opacity: .75; letter-spacing: .5px; }
+#fine { position: absolute; inset: auto 0 34px 0; text-align: center; font-size: 14px; opacity: .45; letter-spacing: .3px; }
+
+#vig { pointer-events: none; background: radial-gradient(120% 100% at 50% 50%, rgba(0,0,0,0) 55%, rgba(0,0,0,.55) 100%); }
+#flash { background: #fff; pointer-events: none; opacity: 0; }
+#black { background: #000; pointer-events: none; opacity: 0; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="layer" id="footL"><img id="foot" alt=""><div class="layer" id="footShade"></div></div>
+  <div class="layer" id="world">
+    <div id="shadow"></div>
+    <div id="dev"><div class="bezel"></div><div id="appwrap"><iframe id="app" title="Glidepath"></iframe></div><div class="glare"></div></div>
+  </div>
+  <div class="layer" id="pc"><div class="wall"></div><div class="layer" id="pcworld"><div class="win"><iframe id="bridge" title="Glidepath Bridge"></iframe></div></div></div>
+  <div class="layer" id="lbox"></div>
+  <div class="layer" id="titleL"><div class="title" id="title"></div></div>
+  <div class="layer" id="logo"><div class="row"><img src="/assets/mark.svg" alt=""><div class="word">Glidepath<span class="sweep">Glidepath</span></div></div><div class="tag" id="tag"></div><div class="meta" id="meta"><div class="url">glidepath-ad9.pages.dev</div><div class="plat">Free · Microsoft Flight Simulator 2020 &amp; 2024 · iPad, phone or any browser · Glidepath Bridge for Windows</div></div></div>
+  <div class="layer" id="capL"><div id="cap"><div class="scrim"></div><div class="kick" id="kick"></div><div class="big" id="big"></div><div class="sub" id="sub"></div></div></div>
+  <div id="fine">Footage: Microsoft Flight Simulator and Glidepath's built-in demo flight.</div>
+  <div class="layer" id="vig"></div>
+  <div class="layer" id="black"></div>
+  <div class="layer" id="flash"></div>
+</div>
+<script>
+// ---------------- the cut (64 s, 120 BPM: a bar is 2 s) ----------------
+// foot: real flight footage frames (set, first frame, frames per second of playback)
+window.SHOTS = [
+  { id: "cold1", start: 0, dur: 4, kind: "title", foot: { set: "a" }, lbox: true, text: ["Every", "flight", "tells", "a", "story."] },
+  { id: "cold2", start: 4, dur: 4, kind: "title", foot: { set: "b" }, lbox: true, text: ["Now", "see", "all", "of", "it."] },
+  { id: "logo", start: 8, dur: 4, kind: "logo", foot: { set: "c", dim: .55, blur: 3 }, tag: "Your flight, on a second screen." },
+  { id: "ipad", start: 12, dur: 8, kind: "ipad", route: "home", seek: .16, speed: 6, kick: "Live", big: "Your flight, live on iPad.", sub: "Connected to Microsoft Flight Simulator through Glidepath Bridge." },
+  { id: "map", start: 20, dur: 4, kind: "full", route: "map", seek: .24, speed: 8, big: "Follow every mile.", sub: "Moving map, traffic, weather and your route." },
+  { id: "map3d", start: 24, dur: 4, kind: "full", route: "map", map3d: true, seek: .30, speed: 6, big: "Fly it in 3D.", sub: "A chase view of your aircraft over real terrain." },
+  { id: "flight", start: 28, dur: 4, kind: "full", route: "flight", seek: .38, speed: 6, big: "Every number, as you fly.", sub: "Altitude, speed, fuel and time to the gate." },
+  { id: "m1", start: 32, dur: 2, kind: "full", route: "weather", seek: .44, speed: 6, big: "Live weather." },
+  { id: "m2", start: 34, dur: 2, kind: "full", route: "remote", seek: .48, speed: 6, big: "Fly from the sofa." },
+  { id: "m3", start: 36, dur: 2, kind: "full", route: "checklists", seek: .52, speed: 6, big: "Checklists." },
+  { id: "m4", start: 38, dur: 2, kind: "full", route: "performance", seek: .56, speed: 6, big: "Landing numbers." },
+  { id: "m5", start: 40, dur: 2, kind: "full", route: "approach", seek: .84, speed: 4, big: "Approach coach." },
+  { id: "m6", start: 42, dur: 2, kind: "full", route: "flight", seek: .985, speed: 4, big: "Every landing, scored." },
+  { id: "pcin", start: 44, dur: 2, kind: "title", text: ["And", "on", "your", "PC…"] },
+  { id: "bridge", start: 46, dur: 4, kind: "pc", page: "p-overview", kick: "New", big: "Glidepath Bridge.", sub: "Sign in once. It finds your iPad by itself." },
+  { id: "copilot", start: 50, dur: 4, kind: "pc", page: "p-copilot", big: "A copilot who listens.", sub: "Push-to-talk from your yoke. Answers out loud." },
+  { id: "free", start: 54, dur: 2, kind: "title", text: ["Free."], small: "Microsoft Flight Simulator 2020 & 2024" },
+  { id: "end", start: 56, dur: 8, kind: "end", foot: { set: "d", dim: .62, blur: 2 }, tag: "Your flight, on a second screen." },
+];
+const FPS = 30, $ = (id) => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const ease = (x) => 1 - Math.pow(1 - clamp(x), 3);
+const easeIO = (x) => { x = clamp(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const lerp = (a, b, k) => a + (b - a) * k;
+let cur = null;
+
+function words(el, list) { el.innerHTML = list.map((w) => `<span class="w">${w}</span>`).join(""); return [...el.querySelectorAll(".w")]; }
+
+function setup(s) {
+  cur = s;
+  const show = (id, on) => $(id).classList.toggle("hide", !on);
+  show("footL", !!s.foot); show("world", s.kind === "ipad" || s.kind === "full"); show("pc", s.kind === "pc");
+  show("lbox", !!s.lbox); show("titleL", s.kind === "title"); show("logo", s.kind === "logo" || s.kind === "end");
+  show("capL", !!s.big); show("fine", s.kind === "end");
+  $("dev").classList.toggle("full", s.kind === "full");
+  // letterboxed footage fills the cinematic band instead of being cropped to 16:9
+  Object.assign($("foot").style, s.lbox ? { top: "112px", height: "676px" } : { top: "0px", height: "900px" });
+  $("shadow").classList.toggle("hide", s.kind !== "ipad");
+  if (s.kind === "title") { $("title").innerHTML = ""; s._w = words($("title"), s.text); if (s.small) { const sm = document.createElement("small"); sm.textContent = s.small; $("title").appendChild(sm); s._sm = sm; } }
+  if (s.big) { s._w = words($("big"), s.big.split(" ")); $("sub").textContent = s.sub || ""; $("kick").textContent = s.kick || ""; $("kick").classList.toggle("hide", !s.kick); }
+  if (s.kind === "logo" || s.kind === "end") { $("tag").textContent = s.tag; $("meta").classList.toggle("hide", s.kind !== "end"); }
+}
+
+/** Draw shot s at time t (seconds into the shot). Returns once footage frames have decoded. */
+window.T = {
+  async set(id, t) {
+    const s = SHOTS.find((x) => x.id === id);
+    if (cur !== s) setup(s);
+    const k = t / s.dur;
+    // footage
+    if (s.foot) {
+      const n = Math.min((window.FOOT?.[s.foot.set] ?? 1), Math.floor(t * FPS) + 1);
+      const img = $("foot"), src = `footage/${s.foot.set}/${String(n).padStart(4, "0")}.jpg`;
+      if (!img.src.endsWith(src)) { img.src = src; try { await img.decode(); } catch {} }
+      const z = 1.0 + .06 * k;
+      img.style.transform = `scale(${z})`;
+      img.style.filter = `${s.foot.blur ? `blur(${s.foot.blur}px) ` : ""}brightness(${1 - (s.foot.dim ?? (s.kind === "title" ? .28 : 0))}) saturate(1.08) contrast(1.06)`;
+    }
+    // titles: words rise out of a blur, one after another
+    if (s.kind === "title") {
+      s._w.forEach((w, i) => { const a = ease((t - .15 - i * .16) / .55); w.style.opacity = a; w.style.transform = `translateY(${(1 - a) * 34}px)`; w.style.filter = `blur(${(1 - a) * 12}px)`; });
+      if (s._sm) { const a = ease((t - .7) / .6); s._sm.style.opacity = a * .78; }
+      const out = clamp((t - (s.dur - .35)) / .35); $("title").style.opacity = 1 - out;
+      $("title").style.transform = `translateY(-50%) scale(${1 + .03 * k})`;
+    }
+    // logo / end card
+    if (s.kind === "logo" || s.kind === "end") {
+      const a = ease(t / .9), row = document.querySelector("#logo .row");
+      row.style.opacity = a; row.style.transform = `scale(${lerp(.86, 1, a) + .02 * k})`;
+      row.style.filter = `blur(${(1 - a) * 14}px)`;
+      const sw = document.querySelector("#logo .sweep"); const p = clamp((t - .5) / 1.3);
+      sw.style.backgroundPosition = `${lerp(160, -60, p)}% 0`; sw.style.backgroundSize = "250% 100%"; sw.style.opacity = p > 0 && p < 1 ? 1 : 0;
+      $("tag").style.opacity = ease((t - .9) / .7) * .85;
+      if (s.kind === "end") { $("meta").style.opacity = ease((t - 1.6) / .8); $("fine").style.opacity = ease((t - 2.4) / .8) * .45; }
+    }
+    // iPad: floats round towards you
+    if (s.kind === "ipad") {
+      const e = easeIO(k);
+      const ry = lerp(-28, -9, e), rx = lerp(12, 5, e), sc = lerp(.58, .66, e), ty = lerp(10, -14, e) + Math.sin(t * 1.3) * 4, tx = lerp(150, 120, e);
+      $("dev").style.transform = `translate3d(${tx}px, ${ty}px, 0) rotateY(${ry}deg) rotateX(${rx}deg) scale(${sc})`;
+      $("shadow").style.transform = `translate3d(${tx}px, ${400 * sc + 40}px, 0) scale(${sc * 1.1}, 1)`;
+      $("shadow").style.opacity = .9;
+    }
+    // full screen: a slow push, with a little punch on the cut
+    if (s.kind === "full") {
+      const punch = 1 + .035 * (1 - ease(t / .35));
+      const sc = (1600 / 1366) * (1.0 + .05 * k) * punch;
+      $("dev").style.transform = `translate3d(${lerp(14, -14, k)}px, ${lerp(120, 96, k)}px, 0) scale(${sc})`;
+    }
+    // PC: the Bridge window settles in
+    if (s.kind === "pc") {
+      const e = easeIO(clamp(t / s.dur));
+      const win = document.querySelector("#pc .win");
+      const first = s.id === "bridge";
+      win.style.transform = first ? `translateY(${lerp(30, 0, ease(t / 1.2))}px) rotateX(${lerp(8, 2, e)}deg) rotateY(${lerp(-10, -3, e)}deg) scale(${lerp(1.0, 1.06, e)})` : `rotateY(${lerp(-3, 4, e)}deg) rotateX(2deg) scale(${lerp(1.08, 1.16, e)})`;
+      win.style.opacity = first ? ease(t / .5) : 1;
+    }
+    // captions: words come up from below, the line underneath after them
+    if (s.big) {
+      s._w.forEach((w, i) => { const a = ease((t - .12 - i * .07) / .45); w.style.opacity = a; w.style.transform = `translateY(${(1 - a) * 40}px)`; });
+      $("sub").style.opacity = ease((t - .45) / .5) * .85; $("sub").style.transform = `translateY(${(1 - ease((t - .45) / .5)) * 16}px)`;
+      $("kick").style.opacity = ease(t / .4);
+      const out = clamp((t - (s.dur - .25)) / .25); $("cap").style.opacity = 1 - out;
+    }
+    // flashes on the big hits, fade to black at the end
+    const g = s.start + t;
+    const hit = (at, len = .35) => (g >= at && g < at + len ? 1 - (g - at) / len : 0);
+    $("flash").style.opacity = Math.max(hit(8) * .9, hit(46) * .6, hit(56) * .9, hit(20, .2) * .25);
+    $("black").style.opacity = Math.max(clamp((g - 62.4) / 1.6), clamp(1 - g / .8));
+    return true;
+  },
+};
+</script>
+</body>
+</html>

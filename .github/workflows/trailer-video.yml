@@ -1,0 +1,97 @@
+# The Glidepath trailer: 64 s, 4K, original score. Real flight-sim footage, the real app (its demo
+# flight) and the real Glidepath Bridge window, filmed frame by frame. Run by changing
+# .github/trailer.txt (or by hand). Published as a prerelease "trailer" (never the latest download)
+# and on the branch "trailer-video" with stills to check.
+name: Trailer video
+on:
+  push:
+    branches: [main]
+    paths: [".github/trailer.txt"]
+  workflow_dispatch:
+permissions:
+  contents: write
+env: { OUT: /tmp/tr, CHROME: /usr/bin/google-chrome, SITE: "http://localhost:8142", BRIDGE: "http://localhost:4810" }
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ["cold1,cold2,logo,pcin,free,end", "ipad", "map,map3d,flight", "m1,m2,m3", "m4,m5,m6", "bridge,copilot"]
+    env: { ONLY: "${{ matrix.part }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: gh-pages, path: site }
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: Build the app, start the Bridge and the stage
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg >/dev/null
+          (cd apps/web && npx vite build --logLevel warn)
+          rm -rf site/app && cp -r apps/web/dist site/app
+          mkdir -p site/trailer && cp .github/trailer/stage.html site/trailer/
+          bash .github/trailer/footage.sh site site/trailer/footage
+          mkdir -p $OUT && cp -r site/trailer/footage $OUT/footage
+          (cd apps/bridge && GLIDEPATH_APP_DIR=$GITHUB_WORKSPACE/apps/web/dist GLIDEPATH_UPDATES=0 GLIDEPATH_APP_MIRROR=0 nohup npx tsx src/index.ts --adapter replay --replay fixtures/SYNTHETIC-EGLL-EGCC.ndjson --speed 4 --no-open --port 4810 --data-dir /tmp/bd --no-mdns > /tmp/bridge.log 2>&1 &)
+          (cd site && nohup python3 -m http.server 8142 > /dev/null 2>&1 &)
+          mkdir -p /tmp/pp && cd /tmp/pp && npm init -y >/dev/null && npm i puppeteer-core@23 >/dev/null
+          cp $GITHUB_WORKSPACE/.github/trailer/record.mjs /tmp/pp/
+          sleep 30
+      - name: Film these shots (4K, 30 fps)
+        run: cd /tmp/pp && node record.mjs
+      - name: Encode each shot
+        run: |
+          mkdir -p $OUT/seg
+          for d in $OUT/frames/*/; do
+            id=$(basename $d)
+            ffmpeg -hide_banner -loglevel error -y -framerate 30 -i "$d/%05d.jpg" -c:v libx264 -preset medium -crf 16 -pix_fmt yuv420p -r 30 -video_track_timescale 30000 "$OUT/seg/$id.tmp.mp4"
+            mv "$OUT/seg/$id.tmp.mp4" "$OUT/seg/$id.mp4"
+          done
+          for p in 0.5 1.5; do for f in $OUT/seg/*.mp4; do ffmpeg -hide_banner -loglevel error -y -ss $p -i $f -frames:v 1 -vf scale=1280:-2 -q:v 4 "$OUT/seg/$(basename $f .mp4)-$p.jpg"; done; done
+          ls -la $OUT/seg
+      - uses: actions/upload-artifact@v4
+        with: { name: "shots-${{ strategy.job-index }}", path: /tmp/tr/seg, retention-days: 3 }
+  finish:
+    needs: record
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "shots-*", path: /tmp/tr/parts, merge-multiple: true }
+      - name: Score, join and mix
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg >/dev/null
+          pip install -q numpy scipy
+          python3 .github/trailer/music.py /tmp/tr/music.wav
+          cd /tmp/tr
+          : > list.txt
+          for id in cold1 cold2 logo ipad map map3d flight m1 m2 m3 m4 m5 m6 pcin bridge copilot free end; do
+            test -f parts/$id.mp4 || { echo "missing shot $id"; exit 1; }
+            echo "file 'parts/$id.mp4'" >> list.txt
+          done
+          ffmpeg -hide_banner -loglevel error -y -f concat -safe 0 -i list.txt -c copy video.mp4
+          ffmpeg -hide_banner -loglevel error -y -i video.mp4 -i music.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 320k -shortest -movflags +faststart glidepath-trailer-4k.mp4
+          ffmpeg -hide_banner -loglevel error -y -i glidepath-trailer-4k.mp4 -vf scale=1920:-2:flags=lanczos -c:v libx264 -preset slow -crf 19 -c:a aac -b:a 256k -movflags +faststart glidepath-trailer-1080p.mp4
+          ffprobe -v error -show_entries format=duration:stream=width,height,codec_name -of compact glidepath-trailer-4k.mp4
+          ls -la *.mp4
+      - name: Stills and 1080p preview (branch trailer-video)
+        run: |
+          mkdir -p /tmp/pub/stills && cd /tmp/pub
+          cp /tmp/tr/glidepath-trailer-1080p.mp4 .
+          cp /tmp/tr/parts/*.jpg stills/ 2>/dev/null || true
+          for p in 2 6 10 14 18 22 26 30 33 35 37 39 41 43 45 48 52 55 58 62; do ffmpeg -hide_banner -loglevel error -y -ss $p -i /tmp/tr/glidepath-trailer-4k.mp4 -frames:v 1 -vf scale=1600:-2 -q:v 3 stills/t$(printf %02d $p).jpg; done
+          git init -q -b trailer-video && git add -A
+          git -c user.name="glidepath-bot" -c user.email="bot@users.noreply.github.com" commit -qm "Trailer ${{ github.sha }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" trailer-video
+      - name: Publish (prerelease, never the latest download)
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release delete trailer --repo "${{ github.repository }}" --yes --cleanup-tag 2>/dev/null || true
+          gh release create trailer /tmp/tr/glidepath-trailer-4k.mp4 /tmp/tr/glidepath-trailer-1080p.mp4 --repo "${{ github.repository }}" --prerelease --latest=false --title "Glidepath trailer" --notes "The Glidepath trailer: 64 seconds, 4K and 1080p, with an original score."
