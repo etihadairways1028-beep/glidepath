@@ -219,7 +219,23 @@ const NAV: Array<{ id: string; label: string; icon: () => ReactNode; mobile: boo
   { id: "settings", label: "Settings", icon: Icon.gear, mobile: false },
 ];
 
+/**
+ * Background helpers that follow the live flight (spoken callouts, flight messages, approach coach,
+ * wallpaper). They live in their own component so a live update redraws only them, not the whole app.
+ */
+function FlightWatchers() {
+  useCallouts();
+  useFlightMessages();
+  useApproachCoach();
+  useWallpaper();
+  return null;
+}
+
 export function App() {
+  return (<><FlightWatchers /><AppShell /></>);
+}
+
+function AppShell() {
   // A few seconds after start, fetch the screens that load on demand, so they open instantly and work offline.
   useEffect(() => { const t = window.setTimeout(() => { const ric = (window as unknown as { requestIdleCallback?: (f: () => void) => void }).requestIdleCallback; if (ric) ric(preloadScreens); else preloadScreens(); }, 1500); return () => window.clearTimeout(t); }, []);
   const route = useRoute();
@@ -232,9 +248,6 @@ export function App() {
   const statusBridgeId = useApp((st) => st.status?.bridgeId ?? null);
   const statusHost = useApp((st) => st.status?.hostname ?? null);
   const statusBridgeV = useApp((st) => st.status?.bridgeVersion ?? null);
-  useCallouts();
-  useFlightMessages();
-  useApproachCoach();
 
   useEffect(() => {
     consumePairingLink();
@@ -284,7 +297,6 @@ export function App() {
   // Liquid Glass strength (Settings → Appearance). 95 = clear glass with bright, thick edges.
   useEffect(() => applyGlass(s.glassLevel ?? 95), [s.glassLevel]);
 
-  useWallpaper();
 
   // Light / dark / follow the device.
   useEffect(() => {

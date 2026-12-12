@@ -214,6 +214,11 @@ function labelBox(light: boolean): ImageData {
 
 /** Close a map without forcing its WebGL context shut (the slowest part of closing, on iPad most of all);
  *  the browser frees the context with the canvas. */
+/** iPad and phones: maps redraw at most ~20 times a second while following the aircraft (smooth enough
+ *  for a moving map, a third of the work); a mouse-driven screen keeps full rate. */
+const COARSE = typeof matchMedia !== "undefined" && matchMedia("(hover: none)").matches;
+const MIN_FRAME = COARSE ? 50 : 0;
+
 function freeMap(m: maplibregl.Map): void {
   try {
     const gl = (m as unknown as { painter?: { context?: { gl?: WebGLRenderingContext } } }).painter?.context?.gl;
@@ -235,6 +240,7 @@ export function MapView({ trail, plan, aircraft, airports = [], traffic = [], bu
   const atcMarkers = useRef<maplibregl.Marker[]>([]);
   const acAnim = useRef<{ t0: number; end: number; at: (t: number) => [number, number, number] } | null>(null);
   const acRaf = useRef(0);
+  const acDraw = useRef(0);
   const fitted = useRef(false);
   const [tilesOk, setTilesOk] = useState(true);
   const [trailShown, setTrailShown] = useState(false);
@@ -269,7 +275,7 @@ export function MapView({ trail, plan, aircraft, airports = [], traffic = [], bu
     const start = performance.now();
     // Only redraw when the view would visibly move (half a pixel or more): at cruise the plane crosses a
     // pixel or two a second, and redrawing the whole map (and the glass over it) 60 times for that is wasted work.
-    let last = { lng: c0.lng, lat: c0.lat, z: z0, p: p0, b: b0, t: t0 };
+    let last = { lng: c0.lng, lat: c0.lat, z: z0, p: p0, b: b0, t: t0 }, lastDraw = 0;
     const step = () => {
       if (map.current !== m) return;
       const k = Math.min(1, (performance.now() - start) / ms);
@@ -280,7 +286,8 @@ export function MapView({ trail, plan, aircraft, airports = [], traffic = [], bu
         const a = m.project([last.lng, last.lat]), b = m.project([n.lng, n.lat]);
         px = Math.hypot(b.x - a.x, b.y - a.y) + Math.abs(n.z - last.z) * 400 + (Math.abs(n.b - last.b) + Math.abs(n.p - last.p)) * 6 + Math.abs(n.t - last.t);
       } catch { /* not ready: just draw */ }
-      if (k >= 1 || px >= 0.5) {
+      if (k >= 1 || (px >= 0.5 && performance.now() - lastDraw >= MIN_FRAME)) {
+        lastDraw = performance.now();
         m.jumpTo({ center: [n.lng, n.lat], zoom: n.z, pitch: n.p, bearing: n.b, padding: { top: n.t, bottom: 0, left: 0, right: 0 } });
         last = n;
       }
@@ -427,7 +434,8 @@ export function MapView({ trail, plan, aircraft, airports = [], traffic = [], bu
         container: el.current!, style: styleFor(wanted), center: aircraft ? [aircraft.lon, aircraft.lat] : center ?? [0, 30], zoom: aircraft ? 7 : startZoom ?? (center ? 14 : 1.6),
         attributionControl: { compact: true }, interactive, dragRotate: false, pitchWithRotate: false, fadeDuration: 150,
         // 3x phone screens: draw at 2x. About half the pixels every frame, and no visible difference at map scale.
-        pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+        // iPad: a little under full resolution, a big saving for the graphics chip with no visible loss.
+        pixelRatio: Math.min(window.devicePixelRatio || 1, COARSE ? 1.5 : 2),
       });
       map.current = m; if (location.search.includes("gpdebug")) (window as unknown as { __gpMap?: unknown }).__gpMap = m;
       let failures = 0;
@@ -938,8 +946,9 @@ export function MapView({ trail, plan, aircraft, airports = [], traffic = [], bu
           const pr = acLast.current, mm = map.current;
           let moved = true;
           if (pr) { try { const a = mm.project([pr[0], pr[1]]), b = mm.project([lo, la]); moved = Math.hypot(b.x - a.x, b.y - a.y) >= 0.33 || Math.abs(((h - pr[2] + 540) % 360) - 180) >= 0.25; } catch { /* draw */ } }
-          if (moved || performance.now() >= an.end) { mk.setLngLat([lo, la]).setRotation(h); acLast.current = [lo, la, h]; }
-          draw3d(lo, la, h);
+          const due = performance.now() - acDraw.current >= MIN_FRAME || performance.now() >= an.end;
+          if (due && (moved || performance.now() >= an.end)) { mk.setLngLat([lo, la]).setRotation(h); acLast.current = [lo, la, h]; }
+          if (due) { acDraw.current = performance.now(); draw3d(lo, la, h); }
           // Stop when the glide is done, so nothing runs between updates (saves battery on iPad).
           acRaf.current = performance.now() < an.end + 32 ? requestAnimationFrame(step) : 0;
         };

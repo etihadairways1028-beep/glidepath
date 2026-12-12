@@ -1225,3 +1225,17 @@ li.on .cl-text { color: var(--mist); }
   .page .glass { background-color: rgba(16, 22, 34, .78); }
   :root[data-theme="light"] .page .glass { background-color: rgba(255, 255, 255, .82); }
 }
+
+/* iPad and phones: nothing decorative animates forever. The sky's drifting layers, orbs, clouds,
+   stars and sun sat behind every screen and forced full-screen redraws all the time; route lines,
+   halos and floating art did the same inside pages. Warnings, the copilot's listening wave and
+   loading spinners still move. */
+@media (hover: none) {
+  .sky::before, .sky::after, .sky .light, .ss-orb, .ss-clouds, .ss-stars, .ss-sun, .ss-shoot,
+  .flight-hero .ac-art, .own-ac-pulse, .td-halo, .cam-live i, .rc-sharing i, .pill.live .dot,
+  .live-dot, .cr-live i, .obd-line i, .fp-pulse, .wn-plane, .wn-star, .uh-ring, .uh-plane,
+  .ul-time > li:first-child .ul-dot, .epaulette2 .ep-shine, .lbw-path, .lbw-plane, .pre-radar i,
+  .be-halo, html:root .rp-halo, html:root .rp-bob, html:root .rp-ahead, .crew-flying i,
+  .tc-route polyline, .around .ar-dot, .tm-row.next .tm-dot, .gate-mark, .gp-radar i,
+  .gp-find-steps li.now::before, .chat-orb { animation: none !important; }
+}

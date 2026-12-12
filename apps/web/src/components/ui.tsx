@@ -72,10 +72,15 @@ export function Roll({ text, ms = 450 }: { text: string; ms?: number }) {
   const [shown, setShown] = useState(target);
   const from = useRef(target);
   const raf = useRef(0);
+  const lastChange = useRef(0);
   useEffect(() => {
     if (!Number.isFinite(target)) return;
     const start = performance.now(), a = Number.isFinite(from.current) ? from.current : target;
-    if (a === target || (typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches)) { from.current = target; setShown(target); return; }
+    // Live numbers change several times a second: they just update. Rolling each of them, every
+    // time, kept dozens of animations running non-stop and made the iPad stutter.
+    const now = Date.now(), quick = now - lastChange.current < 1500;
+    lastChange.current = now;
+    if (a === target || quick || (typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches)) { cancelAnimationFrame(raf.current); from.current = target; setShown(target); return; }
     cancelAnimationFrame(raf.current);
     const step = (t: number) => {
       const k = Math.min(1, (t - start) / ms), e = 1 - Math.pow(1 - k, 3);

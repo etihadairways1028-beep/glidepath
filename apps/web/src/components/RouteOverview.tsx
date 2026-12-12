@@ -4,7 +4,7 @@
  * SimBrief import, so you never need Settings to load a plan.
  */
 import { FlightSetup, type RunwayLine } from "./FlightSetup";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { FlightPlan, TelemetryFrame } from "@glidepath/protocol";
 import { distanceNm, routeProgress } from "@glidepath/flight-engine";
 import { MapView } from "./MapView";
@@ -119,7 +119,18 @@ export function MapRoutePanel({ plan, nextFix, onPick, onClose, onFit, onLines, 
  * The vertical profile: climb, cruise and descent along the route, with top of climb and top of
  * descent where your plan puts them (or estimated from the cruise level), and where you are now.
  */
+/** Every use of the profile gets the once-a-second hold on iPad, and skips redrawing in between. */
 export function RouteProfile({ plan, frame, live }: { plan: FlightPlan; frame: TelemetryFrame | null; live: boolean }) {
+  return <RouteProfileMemo plan={plan} frame={useHeldFrame(frame)} live={live} />;
+}
+/** On iPad the profile follows the aircraft once a second rather than on every live update. */
+function useHeldFrame(frame: TelemetryFrame | null): TelemetryFrame | null {
+  const held = useRef<{ at: number; f: TelemetryFrame | null }>({ at: 0, f: null });
+  const coarse = typeof matchMedia !== "undefined" && matchMedia("(hover: none)").matches;
+  if (!coarse || !frame || !held.current.f || Date.now() - held.current.at >= 1000) held.current = { at: Date.now(), f: frame };
+  return held.current.f;
+}
+function RouteProfileView({ plan, frame, live }: { plan: FlightPlan; frame: TelemetryFrame | null; live: boolean }) {
   const pts = [{ lat: plan.origin.lat, lon: plan.origin.lon, ident: plan.origin.icao }, ...plan.fixes, { lat: plan.destination.lat, lon: plan.destination.lon, ident: plan.destination.icao }];
   const cum: number[] = [0];
   for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1]! + distanceNm(pts[i - 1]!, pts[i]!));
@@ -279,7 +290,13 @@ export function RouteOverview({ plan, frame, live }: { plan: FlightPlan; frame: 
   const dist = plan.distanceNm ?? Math.round(distanceNm(plan.origin, plan.destination));
   const center = { lat: (plan.origin.lat + plan.destination.lat) / 2, lon: (plan.origin.lon + plan.destination.lon) / 2 };
   const zoom = Math.max(3, Math.min(8.5, 8.6 - Math.log2(Math.max(20, dist) / 25)));
-  const aircraft = frame && frame.attitude.headingTrueDeg !== null ? { lat: frame.position.lat, lon: frame.position.lon, hdg: frame.attitude.headingTrueDeg, alt: frame.position.altMslFt } : null;
+  const live0 = frame && frame.attitude.headingTrueDeg !== null ? { lat: frame.position.lat, lon: frame.position.lon, hdg: frame.attitude.headingTrueDeg, alt: frame.position.altMslFt } : null;
+  // The overview map is zoomed out to the whole route: on iPad its aircraft moves every few seconds,
+  // not on every update, so this second map on Home isn't redrawing all the time.
+  const held = useRef<{ at: number; v: typeof live0 }>({ at: 0, v: null });
+  const coarse = typeof matchMedia !== "undefined" && matchMedia("(hover: none)").matches;
+  if (!coarse || !held.current.v || !live0 || Date.now() - held.current.at > 4000) held.current = { at: Date.now(), v: live0 };
+  const aircraft = held.current.v;
 
   const chip = (f: FlightPlan["fixes"][number], i: number, kind: "sid" | "star" | "en") => {
     const k = f.ident + f.lat;
@@ -363,3 +380,7 @@ export function RouteOverview({ plan, frame, live }: { plan: FlightPlan; frame: 
     </section>
   );
 }
+
+/** Same plan if it has the same route (it can arrive as a new object with every update). */
+const samePlan = (a: FlightPlan, b: FlightPlan) => a === b || (a.source === b.source && a.origin.icao === b.origin.icao && a.destination.icao === b.destination.icao && a.fixes.length === b.fixes.length && a.fixes.every((f, i) => f.ident === b.fixes[i]!.ident && f.lat === b.fixes[i]!.lat && (f as { altFt?: number }).altFt === (b.fixes[i] as { altFt?: number }).altFt) && JSON.stringify(a.destination) === JSON.stringify(b.destination) && JSON.stringify(a.origin) === JSON.stringify(b.origin));
+const RouteProfileMemo = memo(RouteProfileView, (a, b) => samePlan(a.plan, b.plan) && a.live === b.live && a.frame === b.frame);

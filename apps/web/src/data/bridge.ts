@@ -456,6 +456,10 @@ export class BridgeClient {
 
   private setFlight(f: FlightSummary): void {
     const s = store.get();
+    // The summary arrives every 10 s with a fresh copy of the same plan: keep the plan already
+    // held, so maps and route views don't redraw the whole route each time.
+    const had = (s.flight ?? s.lastFlight)?.plan;
+    if (had && f.plan && had !== f.plan && JSON.stringify(had) === JSON.stringify(f.plan)) f = { ...f, plan: had };
     if (f.status === "completed") {
       store.set({ flight: f, lastFlight: f, landing: f.landings.at(-1) ?? s.landing });
       return;
