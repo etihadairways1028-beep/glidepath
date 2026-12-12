@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ["cold1,cold2,logo,pcin,free,end", "ipad", "map,map3d,flight", "m1,m2,m3", "m4,m5,m6", "bridge,copilot"]
+        part: ["cold1,cold2,logo,pcin,free,end", "ipad", "map,glance,flight", "m1,m2,m3", "m4,m5,m6", "bridge,copilot"]
     env: { ONLY: "${{ matrix.part }}" }
     steps:
       - uses: actions/checkout@v4
@@ -72,7 +72,7 @@ jobs:
           python3 .github/trailer/music.py /tmp/tr/music.wav
           cd /tmp/tr
           : > list.txt
-          for id in cold1 cold2 logo ipad map map3d flight m1 m2 m3 m4 m5 m6 pcin bridge copilot free end; do
+          for id in cold1 cold2 logo ipad map glance flight m1 m2 m3 m4 m5 m6 pcin bridge copilot free end; do
             test -f parts/$id.mp4 || { echo "missing shot $id"; exit 1; }
             echo "file 'parts/$id.mp4'" >> list.txt
           done
