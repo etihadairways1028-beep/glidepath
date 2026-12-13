@@ -67,17 +67,25 @@
     if (r.width < 4 || r.height < 4) return;
     const calm = reduce.matches;
     const small = Math.max(r.width, r.height) < 120;
+    // A finger: the button must not move or shrink under it. On an iPad a tap only counts if the
+    // finger lifts inside the button, so squashing it made taps near the edge miss (buttons had to be
+    // pressed again and again). Touch gets the glass ripple only, drawn in the overlay layer.
+    const touch = e.pointerType === "touch" || e.pointerType === "pen";
+    if (touch) { if (!calm) ripple(el, e, r, small, false); return; }
 
-    // 1. squash under the finger (scale is separate from transform, so layouts that use transform are untouched)
-    const sx = small ? 0.88 : 0.95, sy = small ? 1.07 : 1.025;
-    const to = calm ? "0.97 0.97" : `${sx} ${sy}`;
+    // 1. a gentle squash under the mouse (small enough that a click near the edge still lands)
+    const to = calm ? "0.98 0.98" : (small ? "0.96 1.02" : "0.98 1.01");
     if (el.__lqSq) el.__lqSq.anim.cancel();
     const anim = el.animate([{ scale: "1 1" }, { scale: to }], { duration: 110, easing: "ease-out", fill: "forwards" });
     el.__lqSq = { anim, to };
     setTimeout(() => { if (el.__lqSq && el.__lqSq.anim === anim) release(el); }, 2500); // never stay squashed
     if ("vibrate" in navigator) try { navigator.vibrate(6); } catch (_) { /* not allowed */ }
     if (calm) return;
+    ripple(el, e, r, small, true);
+  }
 
+  /** The ripple, rim light and (mouse only) a few droplets, all in the overlay so the button itself is untouched. */
+  function ripple(el, e, r, small, mouse) {
     const rad = radiusOf(el, r.width, r.height);
     const x = (e.clientX || r.left + r.width / 2) - r.left, y = (e.clientY || r.top + r.height / 2) - r.top;
 
@@ -94,8 +102,11 @@
     clip.appendChild(glow);
     glow.animate([{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 0 }], { duration: 600, easing: "ease-out", fill: "forwards" });
 
-    // 3. droplets splash out past the edge, arc and fall
-    const n = small ? 7 : 10;
+    el.__lqp = { clip, r, rad };
+    setTimeout(() => clip.remove(), 1400);
+    if (!mouse) return;
+    // 3. a few droplets splash out past the edge, arc and fall
+    const n = small ? 3 : 4;
     const cx = r.left + x, cy = r.top + y;
     for (let i = 0; i < n; i++) {
       const d = document.createElement("span");
@@ -113,19 +124,6 @@
         { transform: `translate(${dx}px, ${dy + 40}px) scale(.5, .75)`, opacity: 0 },
       ], { duration: 700 + Math.random() * 250, easing: "cubic-bezier(.15,.7,.35,1)", fill: "forwards" }).onfinish = () => d.remove();
     }
-    // a thin glass shock ring that pops outward around the button
-    const burst = document.createElement("span");
-    burst.className = "lqp-burst";
-    const bs = Math.max(r.width, r.height);
-    burst.style.cssText = `width:${bs}px;height:${bs}px;left:${r.left + r.width / 2 - bs / 2}px;top:${r.top + r.height / 2 - bs / 2}px;border-radius:${Math.min(rad * (bs / Math.min(r.width, r.height)), bs / 2)}px`;
-    getLayer().appendChild(burst);
-    burst.animate([
-      { transform: `scale(${r.width / bs}, ${r.height / bs})`, opacity: 0.9 },
-      { transform: `scale(${(r.width + 46) / bs}, ${(r.height + 46) / bs})`, opacity: 0 },
-    ], { duration: 520, easing: ease.out, fill: "forwards" }).onfinish = () => burst.remove();
-
-    el.__lqp = { clip, r, rad };
-    setTimeout(() => clip.remove(), 1400);
   }
 
   function release(el) {
@@ -134,6 +132,8 @@
     el.__lqSq = null;
     const from = sq ? sq.to : "1 1";
     if (sq) sq.anim.cancel();
+    // No squash (a finger tap): the button never wobbles, so nothing moves while the tap lands.
+    if (!sq) { el.__lqp = null; return; }
     // spring back with a wobble, like jelly settling
     el.animate(calm ? [{ scale: from }, { scale: "1 1" }] : [
       { scale: from },
