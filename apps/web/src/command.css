@@ -271,10 +271,10 @@ html:root[data-look="command"][data-theme="light"] .tabbar .tab.tab.on { color: 
   html:root[data-look="command"] .page-enter .map-tools { animation: gpFromRight .5s var(--gp-ease) .05s both; }
   html:root[data-look="command"] .page-enter .around { animation: gpFromRight .5s var(--gp-ease) .1s both; }
   /* sheets, pop-ups and the layers menu scale in */
-  html:root[data-look="command"] :is(.layers-pop, .lp-sheet, .map-sheet > .glass, .wn-sheet, dialog[open]) { animation: gpPop .32s var(--gp-ease) both; }
+  html:root[data-look="command"] :is(.layers-pop, .lp-sheet, .map-sheet > .glass, .wn-sheet, dialog[open]) { animation: gpCmdPop .32s var(--gp-ease) both; }
   @keyframes gpFromLeft { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
   @keyframes gpFromRight { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
-  @keyframes gpPop { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
+  @keyframes gpCmdPop { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
 }
 
 /* ---- Audit fixes (v1.20.1) ---- */

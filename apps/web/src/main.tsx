@@ -93,7 +93,11 @@ function keepCurrent(): void {
       [".tabbar", { bezel: 22, strength: 56, extra: "blur(1px) saturate(150%) brightness(1.05)" }],
       [".v2-pill, .v2-top .side-clock", { bezel: 18, strength: 46, extra: "blur(1px) saturate(150%) brightness(1.05)" }],
     ];
-    if (fine) {
+    // Every button and card used to bend the background too on computers: dozens of heavy filters,
+    // redrawn whenever anything behind them moved, which made laptops lag. Now bars only, everywhere;
+    // cards and buttons keep their frosted glass. (Set localStorage glidepath.richGlass=1 for the old look.)
+    let rich = false; try { rich = localStorage.getItem("glidepath.richGlass") === "1"; } catch { /* private mode */ }
+    if (fine && rich) {
       rules.push([".btn, .chip, .ts-chip, .radar-btn, .seg", { bezel: 14, strength: 34, extra: "blur(1px) saturate(140%) brightness(1.04)" }]);
       rules.push([".b-card, .b-tile, .more-tile, .glass.pad, .glass.strong:not(.launch):not(.gs-msg), .live-card", { bezel: 30, strength: 80, extra: "blur(5px) saturate(150%) brightness(1.04)" }]);
       rules.push([".launch.glass, .gs-msg", { bezel: 26, strength: 60, extra: "blur(6px) saturate(160%) brightness(1.05)" }]);

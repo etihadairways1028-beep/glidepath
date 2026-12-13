@@ -69,7 +69,7 @@ export function installPop(): void {
     void b.offsetWidth; // restart the animation on quick repeat presses
     b.setAttribute("data-pop", "");
     const done = (ev: AnimationEvent) => {
-      if (ev.target !== b || ev.animationName !== "gpRing") return;
+      if (ev.target !== b || ev.animationName !== "gpTapRing") return;
       b.removeAttribute("data-pop"); b.removeEventListener("animationend", done);
     };
     b.addEventListener("animationend", done);

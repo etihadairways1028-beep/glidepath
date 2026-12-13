@@ -42,16 +42,16 @@
 .gp-find.compact { grid-template-columns: 84px 1fr; gap: 16px; padding: 16px 18px; border-radius: 20px; }
 .gp-radar { position: relative; width: 150px; aspect-ratio: 1; }
 .gp-find.compact .gp-radar { width: 84px; }
-.gp-radar i { position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid rgba(120, 180, 255, .45); opacity: 0; animation: gpRing 2.8s ease-out infinite; }
+.gp-radar i { position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid rgba(120, 180, 255, .45); opacity: 0; animation: gpFindRing 2.8s ease-out infinite; }
 .gp-radar i:nth-child(2) { animation-delay: .93s; }
 .gp-radar i:nth-child(3) { animation-delay: 1.86s; }
-@keyframes gpRing { 0% { transform: scale(.3); opacity: .9; } 100% { transform: scale(1); opacity: 0; } }
+@keyframes gpFindRing { 0% { transform: scale(.3); opacity: .9; } 100% { transform: scale(1); opacity: 0; } }
 .gp-radar-core { position: absolute; left: 50%; top: 50%; width: 46%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 30%; display: grid; place-items: center; background: linear-gradient(160deg, #4FA6FF, #0A55E0); box-shadow: inset 0 1px .5px rgba(255, 255, 255, .6), 0 16px 34px -12px rgba(10, 108, 255, .9); }
 .gp-radar-core svg { width: 56%; height: 56%; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .gp-radar.done i { animation: none; opacity: .35; transform: scale(.82); border-color: rgba(52, 211, 153, .5); }
 .gp-radar.done i:nth-child(n+2) { display: none; }
-.gp-radar.done .gp-radar-core { border-radius: 50%; background: linear-gradient(160deg, #5BE3A8, #12A26C); box-shadow: inset 0 1px .5px rgba(255, 255, 255, .6), 0 16px 34px -12px rgba(18, 162, 108, .85); animation: gpPop .5s cubic-bezier(.2, .9, .3, 1.4); }
-@keyframes gpPop { from { transform: translate(-50%, -50%) scale(.6); } }
+.gp-radar.done .gp-radar-core { border-radius: 50%; background: linear-gradient(160deg, #5BE3A8, #12A26C); box-shadow: inset 0 1px .5px rgba(255, 255, 255, .6), 0 16px 34px -12px rgba(18, 162, 108, .85); animation: gpFindPop .5s cubic-bezier(.2, .9, .3, 1.4); }
+@keyframes gpFindPop { from { transform: translate(-50%, -50%) scale(.6); } }
 .gp-find-k { font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--gp-blue-3, #9CCBFF); }
 .gp-find.ok .gp-find-k { color: var(--gp-green, #34D399); }
 .gp-find-h { margin: 6px 0 6px; font-size: 26px; letter-spacing: -.02em; }

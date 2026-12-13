@@ -325,7 +325,7 @@ function AppShell() {
     const MAGNET = ".btn, .chip, .v2-pill";
     const reset = (el: HTMLElement) => { el.style.removeProperty("transform"); el.style.removeProperty("translate"); };
     const on = (e: PointerEvent) => {
-      if (e.pointerType === "touch" && e.type === "pointermove") return;
+      if (e.pointerType === "touch") return; // fingers: nothing moves or restyles under a tap
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
         const t = e.target as Element | null;

@@ -1226,11 +1226,11 @@ li.on .cl-text { color: var(--mist); }
   :root[data-theme="light"] .page .glass { background-color: rgba(255, 255, 255, .82); }
 }
 
-/* iPad and phones: nothing decorative animates forever. The sky's drifting layers, orbs, clouds,
+/* No device: nothing decorative animates forever (it made iPads stutter and laptops lag). The sky's drifting layers, orbs, clouds,
    stars and sun sat behind every screen and forced full-screen redraws all the time; route lines,
    halos and floating art did the same inside pages. Warnings, the copilot's listening wave and
    loading spinners still move. */
-@media (hover: none) {
+@media all {
   .sky::before, .sky::after, .sky .light, .ss-orb, .ss-clouds, .ss-stars, .ss-sun, .ss-shoot,
   .flight-hero .ac-art, .own-ac-pulse, .td-halo, .cam-live i, .rc-sharing i, .pill.live .dot,
   .live-dot, .cr-live i, .obd-line i, .fp-pulse, .wn-plane, .wn-star, .uh-ring, .uh-plane,
@@ -1238,4 +1238,18 @@ li.on .cl-text { color: var(--mist); }
   .be-halo, html:root .rp-halo, html:root .rp-bob, html:root .rp-ahead, .crew-flying i,
   .tc-route polyline, .around .ar-dot, .tm-row.next .tm-dot, .gate-mark, .gp-radar i,
   .gp-find-steps li.now::before, .chat-orb { animation: none !important; }
+}
+
+/* Touch screens: a pressed button lights up instead of shrinking. A tap only counts if the finger
+   lifts inside the button, and 39 different "pressed" rules scaled buttons down to 85-97% under the
+   finger, so taps near an edge missed and buttons had to be pressed again and again on iPad.
+   (:not(#gp-x) lifts this above every other pressed rule.) */
+@media (hover: none) {
+  html:root body :is(button, a, [role=button], .btn, .chip-btn, .chip, .nav-a, .tab, .seg button, .basemap, .cl-link, .radar-play,
+    .cl-items button, .rc-steps button, .rc-tog, .efb-app, .launch-app, .fo-mic, .wall-sw, .quick-a, .set-tile, .gp-btn,
+    .ar-row, .more-tile, .ch-list button, .radar-btn, .radar-str, .cr-tile, .wn-go, a.glass, a.tile):active:not(#gp-x) {
+    transform: none !important; scale: none !important; translate: none !important; filter: brightness(1.22) !important;
+  }
+  html:root body :is(.nav-a, .tabbar .tab):active :is(.nav-ic, svg, .tab-ic):not(#gp-x) { transform: none !important; }
+  html:root body .map-recentre:active:not(#gp-x) { transform: translateX(-50%) !important; }
 }

@@ -435,7 +435,7 @@ export function FlightSetup({ plan, onLines, onFocus, onFit, onWaypoints }: {
             <div className="fs-rwgrp" key={i}>
               <div className="fs-gh">{r.ends.map((e) => e.ident).join(" / ")}<span>{r.lengthFt ? `${Math.round(r.lengthFt).toLocaleString()} ft · ${Math.round(r.lengthFt * 0.3048).toLocaleString()} m` : ""}{r.surface ? ` · ${r.surface}` : ""}</span></div>
               {r.ends.map((e) => (
-                <div key={e.ident} className={`fs-row${e.ident === cur ? " cur" : ""}`} onMouseEnter={() => setHot(e.ident)} onMouseLeave={() => setHot(null)} onFocus={() => setHot(e.ident)}>
+                <div key={e.ident} className={`fs-row${e.ident === cur ? " cur" : ""}`} onPointerEnter={(ev) => { if (ev.pointerType === "mouse") setHot(e.ident); }} onPointerLeave={(ev) => { if (ev.pointerType === "mouse") setHot(null); }} onFocus={() => setHot(e.ident)}>
                   <span className="fs-rwid">{e.ident}</span>
                   <span className="fs-rmid"><Wind end={e} metar={A.metar} />{!isDep && Q.data && <span className="fs-sub">{Q.data.approaches.filter((a) => a.runway === e.ident).map((a) => a.name).join(" · ") || "No approaches in the sim"}</span>}</span>
                   {e.ident === cur ? <span className="fs-in">Selected</span> : <button className="btn small primary" onClick={() => (isDep ? pickDepRwy(e.ident) : pickArrRwy(e.ident))}>Change to</button>}
@@ -473,7 +473,7 @@ export function FlightSetup({ plan, onLines, onFocus, onFit, onWaypoints }: {
       ) : order.map((rw) => {
         const e = endOf(D.airport, rw);
         return (
-          <div className="fs-rwgrp" key={rw} onMouseEnter={() => setHot(rw)} onMouseLeave={() => setHot(null)}>
+          <div className="fs-rwgrp" key={rw} onPointerEnter={(ev) => { if (ev.pointerType === "mouse") setHot(rw); }} onPointerLeave={(ev) => { if (ev.pointerType === "mouse") setHot(null); }}>
             <div className="fs-gh">Runway {rw}{rw === arrRwy ? <em>planned</em> : null}<Wind end={e} metar={D.metar} /></div>
             {byRw.get(rw)!.map((a) => <ProcRow key={a.name} onHover={(on) => setHotApp(on ? a.name : null)} p={{ name: a.name, runways: [a.runway], transitions: a.transitions }} badge={a.type} cur={a.name === approach} curTrans={ch.appTrans} plan={plan} tone="app" none="Vectors" onFocus={() => setHot(rw)} onAdd={(t) => pickApp(a, t)} />)}
           </div>
@@ -567,7 +567,7 @@ function openChart(icao: string, kind: "app" | "sid" | "star", name: string) {
 function ProcRow({ p, cur, curTrans, plan, tone, onAdd, badge, none = "None", onFocus, onHover }: { p: Proc; cur: boolean; curTrans: string | undefined; plan: FlightPlan; tone: string; onAdd: (t: string | undefined) => void; badge?: string; none?: string; onFocus?: () => void; onHover?: (on: boolean) => void }) {
   const [t, setT] = useState<string | undefined>(() => (cur ? curTrans : undefined) ?? planTrans(p, plan) ?? (p.transitions.length === 1 && none === "None" ? p.transitions[0] : undefined));
   return (
-    <div className={`fs-proc t-${tone}${cur ? " cur" : ""}`} onFocus={() => { onFocus?.(); onHover?.(true); }} onMouseEnter={() => onHover?.(true)} onMouseLeave={() => onHover?.(false)}>
+    <div className={`fs-proc t-${tone}${cur ? " cur" : ""}`} onFocus={() => { onFocus?.(); onHover?.(true); }} onPointerEnter={(ev) => { if (ev.pointerType === "mouse") onHover?.(true); }} onPointerLeave={(ev) => { if (ev.pointerType === "mouse") onHover?.(false); }}>
       <div className="fs-ph">
         <b>{p.name}</b>
         {badge && <span className="fs-badge">{badge === "GPS" ? "RNAV" : badge}</span>}

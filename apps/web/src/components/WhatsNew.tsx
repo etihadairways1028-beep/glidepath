@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 import { Icon } from "./ui";
 
-export const APP_VERSION = "1.23.1";
+export const APP_VERSION = "1.24.0";
 /** What people call this release. The number above is the build that updates follow. */
 export const LAUNCH_NAME = "1.0";
 export const versionLabel = (v: string) => (v === "1.7.0" ? `${LAUNCH_NAME} · launch` : v);
@@ -15,6 +15,7 @@ const KEY = "glidepath.seenVersion";
 export type WnIcon = "map" | "flight" | "remote" | "book" | "gear" | "spark" | "download" | "search" | "tower" | "cloud" | "layers" | "target" | "headset";
 export interface WnItem { v: string; ic: WnIcon; t: string; d: string }
 export const WHATS_NEW: WnItem[] = [
+  { v: "1.24.0", ic: "spark", t: "Every tap counts", d: "On iPad, buttons often needed pressing several times. Pressing a button used to shrink it under your finger and a release animation could even shift it away, so a tap near the edge landed beside it, and menu labels popping up on \"hover\" made Safari swallow the first tap. Buttons now stay put under your finger and light up instead, so one tap is enough. Glidepath is also much lighter on laptops and PCs: the heavy glass lens now stays on the floating bars, and nothing in the background animates forever." },
   { v: "1.23.1", ic: "spark", t: "Smooth on iPad, for real this time", d: "Glidepath was doing far too much work in the background on iPad: the sky behind every screen kept animating, every live number ran its own animation non-stop, live updates redrew the whole app instead of just the live parts, and maps redrew at full speed and full resolution. All of that is fixed, so scrolling, taps and screen changes stay smooth while you fly." },
   { v: "1.23.0", ic: "flight", t: "Your MCDU fills in your flight plan", d: "With Glidepath Bridge 3.2, the runways, SID, STAR, approach and transitions you put in your aircraft's MCDU go straight into Glidepath: the map, charts and Flight Setup show the same procedures as the aircraft. Works with the Fenix A320, the FlyByWire A32NX (with SimBridge running) and the PMDG 737 and 777 (switch it on once in Glidepath Bridge, under Add-ons). Glidepath only reads the MCDU; it never changes anything in the aircraft." },
   { v: "1.22.1", ic: "spark", t: "Much smoother on iPad", d: "Screens open straight away: maps now load a moment after the screen appears and close in the background, cards on iPad skip a costly background blur that looked the same, and the whole app no longer redraws every few seconds when your PC reports in." },
