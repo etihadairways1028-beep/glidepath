@@ -11,7 +11,8 @@ import { DebriefPanel, HandlingCard, TakeoffCard } from "../components/Debrief";
 import { Career } from "../components/Career";
 import { Badges } from "../components/Badges";
 import { cloudFlights, deleteCloudFlight, useCloud } from "../data/cloud";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { FlightEvent, FlightSummary, TelemetryFrame } from "@glidepath/protocol";
 import { MapView } from "../components/MapView";
 import { ProfileChart } from "../components/ProfileChart";
@@ -37,6 +38,99 @@ function writeLogCache(f: FlightSummary[]) {
   // Only the parts the list needs, so the saved copy stays small.
   const slim = f.map((x) => (x.plan ? { ...x, plan: { ...x.plan, fixes: [] } } : x));
   try { localStorage.setItem(LOG_CACHE, JSON.stringify({ at: Date.now(), f: slim })); } catch { /* storage full: fine */ }
+}
+
+/** Delete a flight everywhere it's kept: the recording on the PC, the account copy and this device. */
+async function deleteEverywhere(flight: FlightSummary): Promise<void> {
+  const b = activeBridge();
+  if (b) await b.del(`/api/flights/${flight.id}`).catch((e: Error) => { if (!/not found/i.test(e.message)) throw e; });
+  await deleteCloudFlight(flight.id).catch((e: Error) => { if (!b) throw e; });
+  try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.includes(flight.id)) localStorage.removeItem(k); } } catch { /* storage off */ }
+  try { for (let i = sessionStorage.length - 1; i >= 0; i--) { const k = sessionStorage.key(i); if (k && k.includes(flight.id)) sessionStorage.removeItem(k); } } catch { /* storage off */ }
+  const c = readLogCache(); if (c) writeLogCache(c.filter((x) => x.id !== flight.id));
+}
+
+/* ---- swipe to delete, with a few seconds to undo ---- */
+const gone = new Set<string>();                 // swiped away (waiting or deleted)
+let pending: { flight: FlightSummary; timer: ReturnType<typeof setTimeout> } | null = null;
+let delError: string | null = null;
+const delSubs = new Set<() => void>();
+const delNotify = () => delSubs.forEach((f) => f());
+function useDeletes() {
+  const [, bump] = useState(0);
+  useEffect(() => { const f = () => bump((n) => n + 1); delSubs.add(f); return () => { delSubs.delete(f); }; }, []);
+  return { gone, pending: pending?.flight ?? null, error: delError };
+}
+function commit(flight: FlightSummary) {
+  if (pending?.flight.id === flight.id) pending = null;
+  deleteEverywhere(flight).catch((e: Error) => { gone.delete(flight.id); delError = `Couldn't delete ${flight.departureIcao ?? "····"} → ${flight.arrivalIcao ?? "····"}: ${e.message}`; }).finally(delNotify);
+  delNotify();
+}
+function swipeDelete(flight: FlightSummary) {
+  if (pending) { clearTimeout(pending.timer); commit(pending.flight); }
+  delError = null;
+  gone.add(flight.id);
+  pending = { flight, timer: setTimeout(() => commit(flight), 5000) };
+  delNotify();
+}
+function undoDelete() {
+  if (!pending) return;
+  clearTimeout(pending.timer); gone.delete(pending.flight.id); pending = null; delNotify();
+}
+// Leaving the app with a deletion waiting: carry it out rather than lose it.
+if (typeof window !== "undefined") window.addEventListener("pagehide", () => { if (pending) { clearTimeout(pending.timer); commit(pending.flight); } });
+
+/**
+ * A logbook row you can swipe left (finger or mouse): a short swipe shows Delete, a long one deletes.
+ * Up-and-down movement is left to scrolling, and a swipe never opens the flight.
+ */
+function SwipeRow({ children, onDelete, enabled }: { children: React.ReactNode; onDelete: () => void; enabled: boolean }) {
+  const BTN = 96;
+  const ref = useRef<HTMLDivElement>(null);
+  const [x, setX] = useState(0);
+  const [drag, setDrag] = useState(false);
+  const st = useRef<{ x0: number; y0: number; base: number; dir: "" | "h" | "v"; id: number } | null>(null);
+  const swiped = useRef(false);
+  const width = () => ref.current?.getBoundingClientRect().width ?? 400;
+  const close = () => { setX(0); };
+  const down = (e: React.PointerEvent) => {
+    if (!enabled || (e.pointerType === "mouse" && e.button !== 0)) return;
+    st.current = { x0: e.clientX, y0: e.clientY, base: x, dir: "", id: e.pointerId };
+    swiped.current = false;
+  };
+  const move = (e: React.PointerEvent) => {
+    const s = st.current; if (!s || s.id !== e.pointerId) return;
+    const dx = e.clientX - s.x0, dy = e.clientY - s.y0;
+    if (!s.dir) {
+      if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.2) { s.dir = "h"; setDrag(true); try { (e.currentTarget as Element).setPointerCapture(e.pointerId); } catch { /* fine */ } }
+      else if (Math.abs(dy) > 8) { st.current = null; return; }
+      else return;
+    }
+    swiped.current = true;
+    setX(Math.min(0, Math.max(-width(), s.base + dx)));
+  };
+  const up = () => {
+    const s = st.current; st.current = null;
+    if (!s || s.dir !== "h") return;
+    setDrag(false);
+    const w = width();
+    if (x < -w * 0.5) { setX(-w); setTimeout(onDelete, 180); }      // long swipe: delete
+    else if (x < -BTN / 2) setX(-BTN);                                 // short swipe: show Delete
+    else close();
+  };
+  // A swipe (or tapping a row that's showing Delete) doesn't open the flight.
+  const click = (e: React.MouseEvent) => { if (swiped.current || x !== 0) { e.preventDefault(); e.stopPropagation(); swiped.current = false; if (x !== 0 && x > -BTN - 1) close(); } };
+  return (
+    <div className="lbc-swipe" ref={ref}>
+      <button className="lbc-del" type="button" aria-label="Delete this flight" tabIndex={x ? 0 : -1} style={{ width: Math.max(BTN, -x), visibility: x || drag ? "visible" : "hidden" }} onClick={onDelete}>
+        <span style={{ width: 18, height: 18 }}>{Icon.trash()}</span>Delete
+      </button>
+      <div className={`lbc-slide${drag ? " drag" : ""}`} style={{ transform: `translate3d(${x}px,0,0)` }}
+        onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClickCapture={click}>
+        {children}
+      </div>
+    </div>
+  );
 }
 
 export function useFlights(): { flights: FlightSummary[] | null; error: string | null; fromCloud: boolean } {
@@ -134,7 +228,10 @@ export function Logbook() {
     return l;
   }, [flights, q, status, sort]);
 
-  const done = (flights ?? []).filter((f) => f.status === "completed");
+  const dels = useDeletes();
+  const done = (flights ?? []).filter((f) => f.status === "completed" && !dels.gone.has(f.id));
+  const rows = list.filter((f) => !dels.gone.has(f.id));
+  const canDelete = mode !== "demo";
   return (
     <div className="stack">
       <div className="between wrap">
@@ -160,17 +257,20 @@ export function Logbook() {
           <div className="seg" role="group" aria-label="Status">{(["all", "completed", "incomplete"] as const).map((s) => <button key={s} className={status === s ? "on" : ""} onClick={() => setStatus(s)}>{s[0]!.toUpperCase() + s.slice(1)}</button>)}</div>
           <div className="seg" role="group" aria-label="Sort">{([["new", "Newest"], ["long", "Longest"], ["best", "Best landing"]] as const).map(([k, l]) => <button key={k} className={sort === k ? "on" : ""} onClick={() => setSort(k)}>{l}</button>)}</div>
         </div>
-        {flights === null && mode === "bridge" ? <div className="skeleton" style={{ height: 120 }} /> : list.length === 0 ? (
+        {flights === null && mode === "bridge" ? <div className="skeleton" style={{ height: 120 }} /> : rows.length === 0 ? (
           <div className="empty"><div className="h2">{q ? "No flights match" : "No flights yet"}</div><p className="muted">{q ? "Try another airport code or aircraft." : "Fly gate to gate and the flight is logged by itself."}</p></div>
         ) : (
+          <>
+          {canDelete && rows.length > 0 && <p className="faint lbc-hint">Swipe a flight left to delete it.</p>}
           <div className="lbc-list">
-            {list.slice(0, shown).map((f) => {
+            {rows.slice(0, shown).map((f) => {
               const l = f.landings.at(-1);
               const blockMs = (f.onBlockAt ?? f.endedAt ?? f.startedAt) - (f.offBlockAt ?? f.startedAt);
               const when = new Date(f.offBlockAt ?? f.startedAt);
               const sim = SIM_BADGE[f.simulator.id] ?? null;
               return (
-                <a className="lbc" key={f.id} href={`#/logbook/${f.id}`}>
+                <SwipeRow key={f.id} enabled={canDelete && f.status !== "active"} onDelete={() => swipeDelete(f)}>
+                <a className="lbc" href={`#/logbook/${f.id}`} draggable={false}>
                   <span className="lbc-top">
                     <b className="lbc-cs">{f.callsign ?? `${f.departureIcao ?? "····"} → ${f.arrivalIcao ?? "····"}`}</b>
                     <span className="lbc-when">{when.toLocaleDateString(undefined, { day: "numeric", month: "short", ...(when.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }) })} · {when.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}</span>
@@ -187,12 +287,21 @@ export function Logbook() {
                     {l && <Grade grade={l.grade} score={l.score} />}
                   </span>
                 </a>
+                </SwipeRow>
               );
             })}
           </div>
+          </>
         )}
-        {list.length > shown && <button className="btn" style={{ marginTop: 12, width: "100%" }} onClick={() => setShown((n) => n + 100)}>Show {Math.min(100, list.length - shown)} more of {list.length}</button>}
+        {rows.length > shown && <button className="btn" style={{ marginTop: 12, width: "100%" }} onClick={() => setShown((n) => n + 100)}>Show {Math.min(100, rows.length - shown)} more of {rows.length}</button>}
       </section>
+      {dels.error && <Notice>{dels.error}</Notice>}
+      {dels.pending && createPortal(
+        // On the page body, so it floats at the bottom of the screen whatever the page is doing.
+        <div className="glass lbc-undo" role="status">
+          <span>Deleted {dels.pending.departureIcao ?? "····"} → {dels.pending.arrivalIcao ?? "····"}</span>
+          <button className="btn small" onClick={undoDelete}>Undo</button>
+        </div>, document.body)}
     </div>
   );
 }
@@ -336,12 +445,8 @@ function DeleteFlight({ flight }: { flight: FlightSummary }) {
   const live = flight.status === "active";
   const go = async () => {
     setBusy(true); setErr(null);
-    const b = activeBridge();
     try {
-      if (b) await b.del(`/api/flights/${flight.id}`).catch((e: Error) => { if (!/not found/i.test(e.message)) throw e; });
-      await deleteCloudFlight(flight.id).catch((e: Error) => { if (!b) throw e; });
-      try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.includes(flight.id)) localStorage.removeItem(k); } } catch { /* storage off */ }
-      try { for (let i = sessionStorage.length - 1; i >= 0; i--) { const k = sessionStorage.key(i); if (k && k.includes(flight.id)) sessionStorage.removeItem(k); } } catch { /* storage off */ }
+      await deleteEverywhere(flight);
       location.hash = "#/logbook";
     } catch (e) { setErr((e as Error).message); setBusy(false); }
   };

@@ -33,6 +33,8 @@ import { findBridgeOnNetwork, initCloud, saveBridge, syncFlights, useCloud } fro
 import type { FlightSummary } from "@glidepath/protocol";
 import { activeDemo, startDemo, stopDemo } from "./data/demo";
 import { useFmsSync } from "./data/fmsSync";
+import { useProcPlanWatch } from "./data/procPlan";
+import { useLive } from "./data/derive";
 import { initAutoConnect, tryRelay } from "./data/connect";
 import { UpdateCenter } from "./components/UpdateCenter";
 import { FlightCompletePrompt } from "./components/FlightReview";
@@ -224,6 +226,8 @@ const NAV: Array<{ id: string; label: string; icon: () => ReactNode; mobile: boo
  * wallpaper). They live in their own component so a live update redraws only them, not the whole app.
  */
 function FlightWatchers() {
+  const L = useLive();
+  useProcPlanWatch(L.plan?.origin.icao.toUpperCase() ?? null, L.plan?.destination.icao.toUpperCase() ?? null);
   useCallouts();
   useFlightMessages();
   useApproachCoach();

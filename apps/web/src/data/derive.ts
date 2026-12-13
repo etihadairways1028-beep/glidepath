@@ -4,6 +4,7 @@
  */
 import { useSavedPlan } from "./plan";
 import { withDirects } from "./direct";
+import { planWithProcs, useProcOverride, type ProcOverride } from "./procPlan";
 import { useMemo } from "react";
 import type { FlightEvent, FlightPhase, FlightPlan, FlightSummary, TelemetryFrame } from "@glidepath/protocol";
 import { altWords, clockAt, computeTimings, computeTopOfDescent, distanceNm, routeProgress, type FlightTimings, type LatLon, type TodResult } from "@glidepath/flight-engine";
@@ -40,7 +41,8 @@ export function useLive(): Live {
   const mode = useApp((s) => s.mode);
   const events = useApp((s) => s.events);
   const saved = useSavedPlan();
-  return useMemo(() => shared(frame, flight, phase, mode === "demo", events, mode === "demo" ? null : saved), [frame, flight, phase, mode, events, saved]);
+  const ov = useProcOverride();
+  return useMemo(() => shared(frame, flight, phase, mode === "demo", events, mode === "demo" ? null : saved, ov), [frame, flight, phase, mode, events, saved, ov]);
 }
 
 /** One derive per telemetry frame for the whole app, however many cards use it (it was once per card per frame). */
@@ -115,9 +117,11 @@ export function pickPlan(flight: FlightSummary | null, saved: FlightPlan | null,
   return own;
 }
 
-export function derive(frame: TelemetryFrame | null, flight: FlightSummary | null, phase: FlightPhase, isDemo: boolean, events: FlightEvent[] = [], saved: FlightPlan | null = null): Live {
+export function derive(frame: TelemetryFrame | null, flight: FlightSummary | null, phase: FlightPhase, isDemo: boolean, events: FlightEvent[] = [], saved: FlightPlan | null = null, ov: ProcOverride | null = null): Live {
   const completed = flight?.status === "completed";
-  const plan0 = pickPlan(flight, saved, completed);
+  const picked = pickPlan(flight, saved, completed);
+  // Your chosen SID/STAR (from the MCDU or Flight Setup) replaces the plan's own.
+  const plan0 = picked && !completed ? planWithProcs(picked, ov) : picked;
   // A plan loaded after the last flight ended is for the next one.
   const forNext = completed && !!plan0 && plan0 === saved;
   // Waypoints you skipped with a direct-to are dropped, so every screen shows the route you're really flying.
