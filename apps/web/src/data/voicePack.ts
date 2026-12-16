@@ -6,7 +6,6 @@
  * This file is shared by the app (to find a recording for a line) and by the generator (to know
  * what to record), so the two always agree.
  */
-import { lists } from "./checklists";
 
 export interface VoiceInfo { id: string; name: string; accent: string; kokoro: string; lang: "a" | "b"; speed: number }
 /** The first officers you can pick. `kokoro` is the Kokoro voice, `lang` a = American, b = British. */
@@ -81,24 +80,15 @@ const FO_LINES = [
   "Expect runway", "Vertical speed", "feet per minute", "Mach point", "point", "kilos", "tonnes", "degrees", "on", "off", "checklist", "checklist complete", "items left open", "item left open",
 ];
 
-/** Every checklist line, for both Airbus and Boeing, the way the First Officer reads them. */
-function checklistLines(): string[] {
-  const out: string[] = [];
-  for (const fam of ["airbus", "boeing"] as const) for (const l of lists(fam)) {
-    out.push(`${l.title} checklist.`, `${l.title} checklist complete.`);
-    for (const it of l.items) out.push(it.text, it.value, `Check. ${it.text} doesn't show ${it.value.toLowerCase()}.`);
-  }
-  return out;
-}
 /** Numbers and letters, said the way pilots say them. */
 function wordLines(): string[] {
   return [...DIGITS, ...UNDER20, ...TENS.filter(Boolean), ...ALPHA, "nine"];
 }
 
-/** Everything to record for the first officers, without duplicates. */
-export function foLines(): string[] {
+/** Everything to record for the first officers, without duplicates. `extra`: the checklist lines (added by the generator). */
+export function foLines(extra: string[] = []): string[] {
   const seen = new Set<string>(), out: string[] = [];
-  for (const l of [...FO_LINES, ...checklistLines(), ...wordLines()]) { const k = norm(l); if (k && !seen.has(k)) { seen.add(k); out.push(l); } }
+  for (const l of [...FO_LINES, ...extra, ...wordLines()]) { const k = norm(l); if (k && !seen.has(k)) { seen.add(k); out.push(l); } }
   return out;
 }
 

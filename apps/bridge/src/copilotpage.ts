@@ -153,7 +153,7 @@ export function copilotPage(): string {
   }
 
   // ---- Push-to-talk and the copilot's voice ----
-  var vset = null, usingVoice = "", voices = [], seenTurn = -1, learnSince = 0, learnUntil = 0;
+  var vset = null, usingVoice = "", voices = [], labels = {}, seenTurn = -1, learnSince = 0, learnUntil = 0;
   var VS = { idle: "Ready", listening: "Listening", thinking: "Thinking", speaking: "Talking" };
   function el(id) { return document.getElementById(id); }
   function showVoice(j) {
@@ -163,7 +163,8 @@ export function copilotPage(): string {
     el("mode").textContent = vset.mode === "toggle" ? "Press to talk, press to send" : "Hold to talk";
     el("t-speak").className = "chip" + (vset.speak ? " on" : ""); el("t-callouts").className = "chip" + (vset.callouts ? " on" : ""); el("t-headset").className = "chip" + (vset.headset ? " on" : "");
     if (j.using !== undefined) usingVoice = j.using;
-    el("vname").textContent = (vset.voiceName || usingVoice || "Windows default").replace(/^Microsoft /, "").replace(/ Desktop$/, "");
+    if (j.labels) labels = j.labels;
+    el("vname").textContent = (labels[vset.voiceName] || vset.voiceName || usingVoice || "Windows default").replace(/^Microsoft /, "").replace(/ Desktop$/, "");
     if (j.supported === false) el("verr").textContent = "The copilot's voice and push-to-talk need the Bridge on Windows.";
   }
   function loadVoice() { req("GET", "/api/copilot/voice", null, function (st, j) { if (st === 200) showVoice(j); }); }
@@ -176,7 +177,7 @@ export function copilotPage(): string {
   el("t-headset").onclick = function () { if (vset) setVoice({ headset: !vset.headset }); };
   el("vnext").onclick = function () {
     if (!vset || !voices.length) { el("verr").textContent = "Windows didn't list any voices."; return; }
-    var i = voices.indexOf(vset.voiceName); setVoice({ voiceName: i + 1 >= voices.length ? "" : voices[i + 1] });
+    var i = voices.indexOf(vset.voiceName || voices[0]); setVoice({ voiceName: i + 1 >= voices.length ? "" : voices[i + 1] });
   };
   el("learn").onclick = function () {
     el("verr").textContent = "";

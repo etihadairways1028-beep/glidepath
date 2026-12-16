@@ -13,6 +13,7 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import type { TelemetryFrame } from "@glidepath/protocol";
 import type { Logger } from "./log.js";
+import { RECORDED_VOICES, recordedSamples } from "./recorded.js";
 
 export type PttMode = "hold" | "toggle";
 export interface VoiceSettings {
@@ -22,7 +23,7 @@ export interface VoiceSettings {
   callouts: boolean;
   /** Headset sound: a narrow radio-style band with a soft hiss. Off = plain Windows voice. */
   headset: boolean;
-  /** A Windows voice name, or "" for the first male voice installed. */
+  /** "rec:<id>" for a recorded first officer (the same voices as the app), a Windows voice name, or "" for Oliver, the recorded British first officer. */
   voiceName: string;
   /** SimConnect input definition, e.g. "joystick:0:button:3" or "shift+ctrl+t". "" = none bound. */
   ptt: string;
@@ -341,7 +342,7 @@ export class CopilotVoice {
   apply(p: Partial<VoiceSettings>): string | null {
     const s = { ...this.settings };
     for (const k of ["speak", "callouts", "headset"] as const) if (typeof p[k] === "boolean") s[k] = p[k];
-    if (typeof p.voiceName === "string") { if (p.voiceName.length > 80) return "That isn't a Windows voice."; s.voiceName = p.voiceName; }
+    if (typeof p.voiceName === "string") { if (p.voiceName.length > 80 || (p.voiceName.startsWith("rec:") && !RECORDED_VOICES.some((v) => `rec:${v.id}` === p.voiceName))) return "That isn't a voice Glidepath knows."; s.voiceName = p.voiceName; }
     if (p.mode === "hold" || p.mode === "toggle") s.mode = p.mode;
     if (typeof p.ptt === "string") { const d = p.ptt.trim().toLowerCase(); if (!validPtt(d)) return "Pick a joystick button, or a key with Ctrl, Shift or Alt."; s.ptt = d; }
     this.settings = s;
@@ -355,6 +356,12 @@ export class CopilotVoice {
     const raw = unb64(await this.speak.ask("voices"));
     this.voices = raw ? raw.split("|").map((v) => { const [name = "", gender = "", culture = ""] = v.split("~"); return { name, gender, culture }; }) : [];
     return this.voices;
+  }
+  /** The recorded voice in use, or null for a Windows voice. */
+  recordedVoice(): string | null {
+    const v = this.settings.voiceName;
+    if (!v) return RECORDED_VOICES[0]!.id;
+    return v.startsWith("rec:") ? v.slice(4) : null;
   }
   /** The voice to use: the chosen one, else an English male voice (a first officer), else whatever Windows has. */
   async voiceToUse(): Promise<string> {
@@ -422,7 +429,11 @@ export class CopilotVoice {
       if (gen !== this.sayGen) return;
       const n = Date.now() % 100_000, raw = join(this.dir, `say-${n}.wav`);
       try {
-        await this.speak.ask(`synth ${b64(await this.voiceToUse())} ${b64(raw)} ${b64(spoken(text))}`, 30_000);
+        // The recorded first officer when he has the line; the Windows voice otherwise.
+        const rec = this.recordedVoice();
+        const pcm = rec ? await recordedSamples(text, rec).catch(() => null) : null;
+        if (pcm) writeFileSync(raw, writeWav(pcm.rate, pcm.samples));
+        else await this.speak.ask(`synth ${b64(await this.voiceToUse())} ${b64(raw)} ${b64(spoken(text))}`, 30_000);
         let buf: Buffer = readFileSync(raw);
         if (this.settings.headset) { const w = readWav(buf); if (w) { buf = writeWav(w.rate, headset(w.rate, w.samples)); writeFileSync(raw, buf); } }
         if (gen !== this.sayGen) return;

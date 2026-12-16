@@ -11,6 +11,7 @@
  *  - Stage 3 replaces the shared token with per-device tokens tied to the
  *    user's account, revocable from Settings.
  */
+import { RECORDED_VOICES } from "./recorded.js";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { announce, secureHost, startAddonDoors, startSecure } from "./secure.js";
 import { ADDON_DOORS, ADDONS, addonStatus } from "./addons.js";
@@ -735,8 +736,10 @@ export class LanServer {
     // Push-to-talk and the copilot's voice, set from the panel in the cockpit.
     if (p === "/api/copilot/voice" && req.method === "GET") {
       const voices = await this.voice.listVoices().catch(() => []);
-      const using = this.voice.supported ? await this.voice.voiceToUse().catch(() => "") : "";
-      return json(res, 200, { using, supported: this.voice.supported, settings: this.voice.settings, pttLabel: pttLabel(this.voice.settings.ptt), voices: voices.map((v) => v.name), canBind: !!this.remoteAdapter?.setPtt, signedIn: !!this.cloud?.signedIn });
+      const rec = this.voice.recordedVoice();
+      const labels: Record<string, string> = Object.fromEntries(RECORDED_VOICES.map((v) => [`rec:${v.id}`, `${v.name}, recorded`]));
+      const using = rec ? labels[`rec:${rec}`] ?? rec : this.voice.supported ? await this.voice.voiceToUse().catch(() => "") : "";
+      return json(res, 200, { using, labels, supported: this.voice.supported, settings: this.voice.settings, pttLabel: pttLabel(this.voice.settings.ptt), voices: [...Object.keys(labels), ...voices.map((v) => v.name)], canBind: !!this.remoteAdapter?.setPtt, signedIn: !!this.cloud?.signedIn });
     }
     if (p === "/api/copilot/voice" && req.method === "POST") {
       const b = (await readBody(req, 2_000)) as Partial<VoiceSettings> | null;

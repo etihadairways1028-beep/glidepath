@@ -508,7 +508,7 @@ function scan(){if(scanning)return;scanning=true;var r=$("radar");r.classList.re
 var pcSet=null,pcSeen=-1,pcLearn=0,pcLearnSince=0,pcTimer=0,pcHold=false;
 function pcErr(t){$("pc-err").textContent=t||""}
 function pcPaint(j){pcSet=j.settings;$("pc-ptt").textContent=j.pttLabel&&pcSet.ptt?j.pttLabel:"Not set";$("pc-toggle").checked=pcSet.mode==="toggle";$("pc-speak").checked=!!pcSet.speak;$("pc-callouts").checked=!!pcSet.callouts;$("pc-headset").checked=!!pcSet.headset;$("pc-talk-t").textContent=pcSet.mode==="toggle"?"Click to talk":"Hold to talk";
-  if(j.voices){var sel=$("pc-voice"),h='<option value="">Automatic'+(j.using?" ("+j.using+")":"")+'</option>';j.voices.forEach(function(v){h+='<option'+(v===pcSet.voiceName?" selected":"")+'>'+v.replace(/</g,"&lt;")+'</option>'});sel.innerHTML=h;$("pc-vs").textContent=j.supported===false?"Voice needs Windows.":(j.voices.length+" Windows voices on this PC.")}
+  if(j.voices){var sel=$("pc-voice"),h='<option value="">Automatic'+(j.using?" ("+j.using+")":"")+'</option>';j.voices.forEach(function(v){var L=j.labels||{};h+='<option value="'+v.replace(/"/g,"&quot;")+'"'+(v===pcSet.voiceName?" selected":"")+'>'+(L[v]||v).replace(/</g,"&lt;")+'</option>'});sel.innerHTML=h;$("pc-vs").textContent=j.supported===false?"Voice needs Windows.":(j.voices.length+" Windows voices on this PC.")}
   if(j.canBind===false)$("pc-ptt-s").textContent="Joystick buttons work while Microsoft Flight Simulator is running. A Ctrl/Shift/Alt key works any time this window is in front.";
   $("nb-co").textContent=pcSet.ptt?"":"!"}
 function pcLoad(){api("/api/copilot/voice").then(pcPaint).catch(function(e){pcErr(e.message)});pcPoll()}
