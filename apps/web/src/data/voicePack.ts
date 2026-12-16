@@ -74,7 +74,7 @@ const FO_LINES = [
   "Checklist stopped.", "Checklist complete.", "Which checklist? For example, before start checklist.", "Your controls.", "My controls.", "I have control.", "You have control.",
   "I can't set that one from here. Set it, then say checked.", "I can do that once your PC is connected.", "I couldn't reach Glidepath AI just now.",
   "I can do checklists, fuel, top of descent, arrival time, weather, runway and your landing. Sign in to ask me anything else.",
-  "Glidepath callouts are on.", "Callouts on", "Callouts on.", "Copilot ready.", "Good morning, captain. Ready when you are.", "Hi captain, I'm your first officer today. Ready when you are.",
+  "Glidepath callouts are on.", "First Officer here. Tap the microphone to talk to me.", "This is your device's own voice.", "Callouts on", "Callouts on.", "Copilot ready.", "Good morning, captain. Ready when you are.", "Hi captain, I'm your first officer today. Ready when you are.",
   "One minute", "Two minutes", "Three minutes", "Four minutes", "Five minutes",
   // building blocks for lines with numbers
   "Flight level", "Heading", "Speed", "Altitude", "feet", "feet set", "set", "knots", "miles", "minutes", "Flaps", "QNH", "Runway", "left", "right", "centre", "thousand", "hundred", "and",

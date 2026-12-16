@@ -9,6 +9,11 @@ import { airportDetail } from "./airports";
 import { getMetar } from "./external";
 import { useLive } from "./derive";
 import { useApp, useSettings } from "./store";
+import { speak as speakRecorded, usesRecordedVoice } from "./voice";
+import { say } from "./firstOfficer";
+
+/** Radio-altitude lines are the aircraft's own synthetic voice; the rest is the first officer. */
+const RA_LINE = /^(Twenty five hundred|One thousand|Five hundred|One hundred|\d+)$/;
 
 /** Arrival weather (via the Bridge, every 5 min) and runways (from the airport database). */
 function useArrival(icao: string | null) {
@@ -94,10 +99,17 @@ export function useCallouts() {
   useEffect(() => {
     if (!L.frame) return;
     const next: CalloutState = { phase: L.phase, aglFt: L.frame.position.altAglFt, airborne: L.airborne, minutesToTod: L.tod && !L.tod.pastTod ? L.tod.minutesToTod : null };
-    // With Glideslope messages on, they speak the stages; only height calls stay here.
-    const lines = callouts(prev.current, next, said.current).filter((l) => !flightMessages || /^(Twenty five hundred|One thousand|Five hundred|One hundred|\d+)$/.test(l));
+    // With the recorded copilot, he calls the stages himself (Glideslope messages stay silent).
+    // With the device's voice and Glideslope messages on, they speak the stages; only height calls stay here.
+    const recorded = usesRecordedVoice();
+    const lines = callouts(prev.current, next, said.current).filter((l) => recorded || !flightMessages || RA_LINE.test(l));
     prev.current = next;
-    if (!voiceCallouts || !lines.length || !("speechSynthesis" in window)) return;
+    if (!voiceCallouts || !lines.length) return;
+    if (recorded) {
+      for (const line of lines) void (RA_LINE.test(line) ? speakRecorded(line, "aircraft") : speakRecorded(line)).then((ok) => { if (!ok) void say(line); });
+      return;
+    }
+    if (!("speechSynthesis" in window)) return;
     for (const line of lines) {
       const u = new SpeechSynthesisUtterance(line);
       u.rate = 1.05;
@@ -108,6 +120,7 @@ export function useCallouts() {
 }
 
 export function speakTest(text = "Glidepath callouts are on.") {
+  if (usesRecordedVoice()) { void say(text); return true; }
   if (!("speechSynthesis" in window)) return false;
   window.speechSynthesis.cancel();
   window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));

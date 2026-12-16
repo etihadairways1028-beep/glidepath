@@ -172,15 +172,20 @@ export function FirstOfficer() {
   }, [firstOfficer, foHandsFree]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Runway callouts.
-  const call = useRef({ eighty: false, v1: false, vr: false, posRate: false, seventy: false, wasAir: false, flight: "", gearUp: false, ldgOff: false, ldgOn: false, afterLanding: false, maxAlt: 0 });
+  const fresh = () => ({ eighty: false, v1: false, vr: false, posRate: false, seventy: false, wasAir: false, flight: "", gearUp: false, ldgOff: false, ldgOn: false, afterLanding: false, maxAlt: 0, thrust: false, spoilers: false, decel: false, td: 0, lastGs: 0, lastT: 0 });
+  const call = useRef(fresh());
   useEffect(() => {
     const f = L.frame; if (!firstOfficer || !f) return;
     const c = call.current, id = L.flight?.id ?? "";
-    if (c.flight !== id) Object.assign(c, { eighty: false, v1: false, vr: false, posRate: false, seventy: false, wasAir: false, flight: id, gearUp: false, ldgOff: false, ldgOn: false, afterLanding: false, maxAlt: 0 });
+    if (c.flight !== id) Object.assign(c, fresh(), { flight: id });
+    // Airbus and Boeing crews say it differently: "one hundred knots" / "eighty knots", "positive climb" / "positive rate".
+    const ab = family === "airbus";
     const ias = f.speed.iasKt ?? 0, gnd = f.position.onGround, alt = f.position.altMslFt ?? 0, vs = f.speed.vsFpm ?? 0;
     // V1 and rotate, from the takeoff speeds worked out in Performance (in the last 6 hours).
     const sp = toSpeeds();
-    if (gnd && !c.wasAir && !c.eighty && ias >= 80) { c.eighty = true; void speak("Eighty knots."); }
+    const n1 = f.engines.filter((e) => e.n1Pct != null).map((e) => e.n1Pct!);
+    if (gnd && !c.wasAir && !c.thrust && ias >= 30 && ias < 75 && n1.length && Math.min(...n1) > 72) { c.thrust = true; void speak("Thrust set."); }
+    if (gnd && !c.wasAir && !c.eighty && ias >= (ab ? 100 : 80)) { c.eighty = true; void speak(ab ? "One hundred knots." : "Eighty knots."); }
     if (gnd && !c.wasAir && sp && !c.v1 && ias >= sp.v1) { c.v1 = true; void speak(sp.vr - sp.v1 <= 2 ? "V1, rotate." : "V1."); if (sp.vr - sp.v1 <= 2) c.vr = true; }
     if (gnd && !c.wasAir && sp && c.v1 && !c.vr && ias >= sp.vr) { c.vr = true; void speak("Rotate."); }
     if (!gnd) c.wasAir = true;
@@ -188,10 +193,16 @@ export function FirstOfficer() {
     if (!gnd && !c.posRate && vs > 300 && (f.position.altAglFt ?? 9999) < 400) {
       c.posRate = true;
       // Like a real FO: "Positive rate, gear up" and he raises it.
-      if (foDuties && f.controls.gearDown !== false) { c.gearUp = true; void (async () => { await speak("Positive rate. Gear up."); await doAction({ capability: "gear", value: false, say: "Gear up." }).then((r) => { if (!r.ok) void speak(r.say); }); })(); }
-      else void speak("Positive rate.");
+      if (foDuties && f.controls.gearDown !== false) { c.gearUp = true; void (async () => { await speak(ab ? "Positive climb. Gear up." : "Positive rate. Gear up."); await doAction({ capability: "gear", value: false, say: "Gear up." }).then((r) => { if (!r.ok) void speak(r.say); }); })(); }
+      else void speak(ab ? "Positive climb." : "Positive rate.");
     }
-    if (gnd && c.wasAir && !c.seventy && ias > 0 && ias <= 70) { c.seventy = true; void speak("Seventy knots."); }
+    // The landing roll: spoilers out, deceleration felt, then seventy (Airbus) or sixty (Boeing) knots.
+    const gs = f.speed.gsKt ?? 0;
+    if (gnd && c.wasAir && !c.td) c.td = f.t;
+    if (gnd && c.wasAir && !c.spoilers && (f.controls.spoilersPct ?? 0) > 40 && f.t - c.td < 8000) { c.spoilers = true; void speak(ab ? "Spoilers." : "Speedbrakes up."); }
+    if (gnd && c.wasAir && !c.decel && c.lastT && f.t > c.lastT && gs > 50 && f.t - c.td < 15000 && (c.lastGs - gs) / ((f.t - c.lastT) / 1000) > 3) { c.decel = true; void speak("Decel."); }
+    c.lastGs = gs; c.lastT = f.t;
+    if (gnd && c.wasAir && !c.seventy && ias > 0 && ias <= (ab ? 70 : 60)) { c.seventy = true; void speak(ab ? "Seventy knots." : "Sixty knots."); }
     if (foDuties && !gnd) {
       // Landing lights off climbing through 10,000 ft, on again descending through it.
       if (!c.ldgOff && vs > 300 && alt > 10_000 && f.lights.landing === true) { c.ldgOff = true; void duty("Ten thousand. Landing lights off.", { capability: "lights.landing", value: false, say: "Landing lights off." }); }

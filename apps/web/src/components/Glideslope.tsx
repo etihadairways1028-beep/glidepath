@@ -4,6 +4,7 @@
  * blocks), built from live data. Spoken too when voice callouts are on.
  */
 import { say as foSay } from "../data/firstOfficer";
+import { usesRecordedVoice } from "../data/voice";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useLive } from "../data/derive";
 import { settingsStore, store, useSettings } from "../data/store";
@@ -23,7 +24,8 @@ export function postFlightMessage(title: string, body: string, tone: Msg["tone"]
   void systemNotify(title, body, href);
   // Read out loud with Callouts on, or by the First Officer when it's on (top of descent, cruise, landed…).
   const st = settingsStore.get();
-  if ((st.voiceCallouts || st.firstOfficer) && "speechSynthesis" in window) void foSay(`${title}. ${body}`);
+  // With the recorded copilot the banners stay quiet: he makes his own, real calls instead.
+  if ((st.voiceCallouts || st.firstOfficer) && "speechSynthesis" in window && !usesRecordedVoice()) void foSay(`${title}. ${body}`);
 }
 /** A system notification too, when allowed and the app isn't on screen. Tapping it opens the app. */
 async function systemNotify(title: string, body: string, href?: string) {

@@ -11,6 +11,8 @@
 import { handleRequest } from "../data/hands";
 import { canListen, listenOnce, voiceNeedsAccount } from "../data/firstOfficer";
 import { playChime } from "../data/chimes";
+import { previewVoice, voiceChoice, warmVoice } from "../data/voice";
+import { VOICES } from "../data/voicePack";
 import { useEffect, useRef, useState } from "react";
 import { copilotAnswer, QUICK_QUESTIONS, type QuickQuestion } from "@glidepath/flight-engine";
 import { Icon, Notice, Section } from "../components/ui";
@@ -358,6 +360,8 @@ export function CopilotScreen() {
             <p className="faint" style={{ fontSize: 12.5, margin: 0 }}>The cabin's "ding-dong" before take-off, at top of descent and at the gate, and a single chime passing 10,000 ft and on approach. Made on this device; keep it open (and not muted) to hear them.</p>
           </Section>
 
+          <VoicePicker />
+
           <Section title="Talking First Officer">
             <label className="between" style={{ padding: "2px 0 8px" }}>
               <span>Talk to your First Officer</span>
@@ -440,6 +444,46 @@ function AiSetup({ ai, setAi, bridge }: { ai: AiStatus | null; setAi: (s: AiStat
         {err ? <Notice>{err}</Notice> : ai?.message ? <Notice info>{ai.message}</Notice> : null}
         <p className="faint" style={{ fontSize: 12, margin: 0 }}>Your key is stored only on your simulator PC and is never sent back to this app. The model sees this flight's data, not your account.</p>
       </div>
+    </Section>
+  );
+}
+
+/** Who your first officer is: a recorded voice (real, natural speech) or this device's own voice. */
+function VoicePicker() {
+  const s = useSettings();
+  const cur = s.copilotVoice ?? voiceChoice();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [miss, setMiss] = useState(false);
+  const pick = async (id: string) => {
+    settingsStore.set({ copilotVoice: id });
+    if (id === "device") { speakTest("This is your device's own voice."); return; }
+    setBusy(id); setMiss(false);
+    const ok = await previewVoice(id);
+    setBusy(null); if (!ok) setMiss(true);
+    void warmVoice(id);
+  };
+  return (
+    <Section title="Copilot voice">
+      <div className="voice-pick">
+        {VOICES.map((v) => (
+          <button key={v.id} className={`voice-card${cur === v.id ? " on" : ""}`} aria-pressed={cur === v.id} onClick={() => void pick(v.id)}>
+            <span className="vc-ic" aria-hidden>{busy === v.id ? <span className="vc-wave"><i /><i /><i /><i /></span> : <Icon.headset />}</span>
+            <span className="vc-t"><b>{v.name}</b><span>{v.accent} first officer</span></span>
+          </button>
+        ))}
+        <button className={`voice-card${cur === "device" ? " on" : ""}`} aria-pressed={cur === "device"} onClick={() => void pick("device")}>
+          <span className="vc-ic" aria-hidden><Icon.speaker /></span>
+          <span className="vc-t"><b>This device</b><span>Your iPad or computer's voice</span></span>
+        </button>
+      </div>
+      {cur !== "device" && (
+        <label className="between" style={{ padding: "12px 0 6px" }}>
+          <span><b>Headset sound</b><br /><span className="faint" style={{ fontSize: 12.5 }}>His voice comes through the interphone, with the key click and a little hiss. Off: clean studio sound.</span></span>
+          <input className="switch" type="checkbox" checked={s.interphone !== false} onChange={(e) => { settingsStore.set({ interphone: e.target.checked }); void previewVoice(cur); }} />
+        </label>
+      )}
+      {miss && <p className="faint" style={{ fontSize: 12.5, margin: "6px 0 0" }}>Couldn't load his voice just now (it downloads once, then works offline). Check your internet and tap again.</p>}
+      <p className="faint" style={{ fontSize: 12.5, margin: "8px 0 0" }}>Tap a voice to hear it. Real recorded speech for every callout and checklist, plus the aircraft's own voice for radio altitude calls. Free, no account, and it works offline once loaded. Long answers he hasn't recorded use your device's voice.</p>
     </Section>
   );
 }

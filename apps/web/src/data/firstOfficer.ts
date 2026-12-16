@@ -6,6 +6,7 @@
 import { activeAccount, authedBytes } from "./cloud";
 import type { QuickQuestion } from "@glidepath/flight-engine";
 import type { List } from "./checklists";
+import { hushVoice, speak as speakRecorded, usesRecordedVoice } from "./voice";
 
 /* ------------------------------ understanding ------------------------------ */
 
@@ -79,7 +80,9 @@ function voice(): SpeechSynthesisVoice | null {
 if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.addEventListener?.("voiceschanged", () => { chosen = null; });
 
 /** Say something; resolves when it's finished (or after a safety timeout). */
-export function say(text: string): Promise<void> {
+export async function say(text: string): Promise<void> {
+  // His recorded voice when there's a recording for the line; this device's voice otherwise.
+  if (usesRecordedVoice() && await speakRecorded(text)) return;
   return new Promise((resolve) => {
     if (!("speechSynthesis" in window)) { resolve(); return; }
     const u = new SpeechSynthesisUtterance(text);
@@ -91,7 +94,7 @@ export function say(text: string): Promise<void> {
     window.speechSynthesis.speak(u);
   });
 }
-export const hush = () => { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); };
+export const hush = () => { hushVoice(); if ("speechSynthesis" in window) window.speechSynthesis.cancel(); };
 
 /* -------------------------------- listening -------------------------------- */
 
