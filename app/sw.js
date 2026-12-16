@@ -1,6 +1,6 @@
 // Offline shell for the hosted app. Live data always comes from the network;
 // only the app's own files are cached, so it opens instantly from the Home Screen.
-const CACHE = "glidepath-v115";
+const CACHE = "glidepath-v116";
 self.addEventListener("install", () => { self.skipWaiting(); });
 self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 
@@ -25,7 +25,7 @@ self.addEventListener("fetch", (e) => {
     return out;
   });
   // Built files have their content in the name, so a saved copy is always right: use it straight away.
-  if (/\/assets\/[^/]+-[\w-]{6,}\.\w+$/.test(url.pathname)) {
+  if (/\/assets\/[^/]+-[\w-]{6,}\.\w+$/.test(url.pathname) || (/\/voice\/[\w-]+\/[\w]+\.mp3$/.test(url.pathname) && url.searchParams.has("r"))) {
     e.respondWith(caches.match(e.request).then((hit) => hit || fromNet()).catch(fromCache));
     return;
   }
