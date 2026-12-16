@@ -66,6 +66,7 @@ async function resolve(text: string, voice: string): Promise<string[] | null> {
   const have = m?.voices[voice];
   if (!have) return null;
   const out: string[] = [];
+  if (have.has(clipId(text))) return [clipId(text)];
   for (const sentence of text.split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter(Boolean)) {
     const whole = clipId(sentence);
     if (have.has(whole)) { out.push(whole); continue; }

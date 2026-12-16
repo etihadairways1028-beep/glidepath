@@ -25,6 +25,7 @@ function have(voice: string): Set<string> | null {
 export function clipsFor(text: string, voice: string): string[] | null {
   const set = have(voice); if (!set) return null;
   const out: string[] = [];
+  if (set.has(clipId(text))) return [clipId(text)];
   for (const sentence of text.split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter(Boolean)) {
     const whole = clipId(sentence);
     if (set.has(whole)) { out.push(whole); continue; }

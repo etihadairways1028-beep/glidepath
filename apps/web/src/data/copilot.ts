@@ -9,7 +9,7 @@ import { airportDetail } from "./airports";
 import { getMetar } from "./external";
 import { useLive } from "./derive";
 import { useApp, useSettings } from "./store";
-import { speak as speakRecorded, usesRecordedVoice } from "./voice";
+import { speak as speakRecorded, usesRecordedVoice, warmVoice } from "./voice";
 import { say } from "./firstOfficer";
 
 /** Radio-altitude lines are the aircraft's own synthetic voice; the rest is the first officer. */
@@ -96,6 +96,13 @@ export function useCallouts() {
   const L = useLive();
   const prev = useRef<CalloutState | null>(null);
   const said = useRef(new Set<string>());
+  const { firstOfficer, copilotVoice } = useSettings();
+  // Load his voice in the background (once, then it's saved for offline), so the first call is instant.
+  useEffect(() => {
+    if (!(voiceCallouts || firstOfficer) || !usesRecordedVoice()) return;
+    const id = window.setTimeout(() => void warmVoice(), 6000);
+    return () => window.clearTimeout(id);
+  }, [voiceCallouts, firstOfficer, copilotVoice]);
   useEffect(() => {
     if (!L.frame) return;
     const next: CalloutState = { phase: L.phase, aglFt: L.frame.position.altAglFt, airborne: L.airborne, minutesToTod: L.tod && !L.tod.pastTod ? L.tod.minutesToTod : null };

@@ -367,7 +367,7 @@ export function CopilotScreen() {
               <span>Talk to your First Officer</span>
               <input className="switch" type="checkbox" checked={!!s.firstOfficer} onChange={(e) => { settingsStore.set({ firstOfficer: e.target.checked }); if (e.target.checked) speakTest("First Officer here. Tap the microphone to talk to me."); }} />
             </label>
-            <p className="faint" style={{ fontSize: 12.5, margin: 0 }}>A microphone button on every screen. Say "before start checklist" and it reads each item, you answer "set" or "checked", and it checks the sim agrees. Ask "when do we start down?", "fuel check" or "how was my landing?". It also calls "eighty knots", "positive rate" and "seventy knots", the approach (one thousand, stable, minimums, glidepath) and reads out top of descent and other flight messages. Speech is handled by your device's browser; on an iPad Home Screen app, where that's switched off, your words are written down by Glidepath AI (sign in, free; the recording isn't kept).</p>
+            <p className="faint" style={{ fontSize: 12.5, margin: 0 }}>A microphone button on every screen. Say "before start checklist" and it reads each item, you answer "set" or "checked", and it checks the sim agrees. Ask "when do we start down?", "fuel check" or "how was my landing?". It also makes the take-off and landing calls ("thrust set", "V1", "rotate", "positive climb", "spoilers", "decel", "seventy knots"), the approach (one thousand, stable, minimums, glidepath) and reads out top of descent and other flight messages. Listening is handled by your device's browser; on an iPad Home Screen app, where that's switched off, your words are written down by Glidepath AI (sign in, free; the recording isn't kept).</p>
             <p className="faint" style={{ fontSize: 12.5, margin: "8px 0 0" }}>He has hands too: say or type "flaps two", "gear up", "parking brake set", "landing lights on", "heading two seven zero" or "flight level three five zero", and in a checklist "you do it". He uses the sim's standard controls; default aircraft follow them all, study-level add-ons (PMDG, Fenix, FSLabs) may ignore some, and he tells you when the aircraft didn't react. With your takeoff numbers from Performance he also calls "V1" and "rotate".</p>
             {s.firstOfficer && (
               <label className="between" style={{ padding: "10px 0 4px", gap: 12 }}>
@@ -382,7 +382,7 @@ export function CopilotScreen() {
               <span>Speak callouts on this device</span>
               <input className="switch" type="checkbox" checked={s.voiceCallouts} onChange={(e) => { settingsStore.set({ voiceCallouts: e.target.checked }); if (e.target.checked) speakTest(); }} />
             </label>
-            <p className="faint" style={{ fontSize: 12.5, margin: 0 }}>Phase changes, two minutes to descent, and the radio altimeter calls from 2500 down to 10. Your device's voice, nothing leaves it.</p>
+            <p className="faint" style={{ fontSize: 12.5, margin: 0 }}>Phase changes, two minutes to descent, and the radio altimeter calls from 2500 down to 10 in the aircraft's own voice. Made on this device; nothing leaves it.</p>
           </Section>
 
           <AiSetup ai={ai} setAi={setAi} bridge={!!bridge} />
