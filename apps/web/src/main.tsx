@@ -19,6 +19,7 @@ import "./map.css";
 import "./cc.css";
 import "./gate.css";
 import "./ipad.css";
+import "./avionics.css";
 import { installHover, installPop, installRipple } from "./hover";
 import { startFuelWatch } from "./data/fuelReceipt";
 installHover();

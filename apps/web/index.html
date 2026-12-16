@@ -51,9 +51,16 @@
       setTimeout(function () { rescue(); }, 8000);
     })();
   </script>
-  <script src="./liquid.js" defer></script>
-  <script src="./press.js" defer></script>
-    <script src="./hoverpop.js" defer></script>
+  <script>
+    // Glass cockpit (the default look) is flat and calm: the liquid-glass effects load only for the older looks.
+    (function () {
+      var look = "avionics";
+      try { var v = localStorage.getItem("glidepath.look"); look = !v || (v === "command" && !localStorage.getItem("glidepath.look.v2")) ? "avionics" : v; } catch (e) {}
+      if (look !== "glass") document.documentElement.dataset.look = look;
+      if (look === "avionics") return;
+      ["./liquid.js", "./press.js", "./hoverpop.js"].forEach(function (src) { var s = document.createElement("script"); s.src = src; s.defer = true; document.head.appendChild(s); });
+    })();
+  </script>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

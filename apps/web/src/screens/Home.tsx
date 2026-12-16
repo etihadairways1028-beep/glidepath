@@ -1,3 +1,4 @@
+import { useLook } from "../components/Look";
 import { pendingUnload, queueUnload, unloadOnBridge } from "../data/unload";
 import { useEffect, useState } from "react";
 import { ClockPill } from "../components/Clock";
@@ -26,6 +27,7 @@ import { altText, dur, fmt, fuel, useLive } from "../data/derive";
 import { useApp, useSettings } from "../data/store";
 
 export function Home() {
+  const lean = useLook() === "avionics";
   const mode = useApp((s) => s.mode);
   const flight = useApp((s) => s.lastFlight ?? s.flight);
   const sim = useApp((s) => s.status?.simState);
@@ -43,17 +45,19 @@ export function Home() {
       {mode !== "none" && flight?.status === "completed" && <DebriefTeaser />}
       {/* One card for the flight: live status, the full profile, every time and the logbook in one place. */}
       {mode !== "none" && flight && flight.status !== "completed" && <HomeScene />}
-      {mode !== "none" && flight && <HomeFlightCard />}
+      {/* Glass cockpit: the Overview is only "where am I and what's next". The full flight card is Fly >
+          Instruments, shortcuts are the tabs, missions are Logbook > Career, the rest is in More. */}
+      {mode !== "none" && flight && !lean && <HomeFlightCard />}
       {mode !== "none" && flight && flight.status !== "completed" ? <Bento noMap /> : mode !== "none" && flight ? <FlightFeed /> : null}
-      {mode !== "none" && flight && <QuickActions />}
-      {mode !== "none" && <ThisWeek />}
-      {mode !== "none" && flight && <HomeAircraft />}
-      {mode !== "none" && flight && flight.status !== "completed" && <SoFar />}
-      {mode !== "none" && flight && <CopilotLine />}
+      {mode !== "none" && flight && !lean && <QuickActions />}
+      {mode !== "none" && !lean && <ThisWeek />}
+      {mode !== "none" && flight && !lean && <HomeAircraft />}
+      {mode !== "none" && flight && flight.status !== "completed" && !lean && <SoFar />}
+      {mode !== "none" && flight && !lean && <CopilotLine />}
       {mode !== "none" && !flight && <PreFlight />}
       {mode === "none" && <PlanSection />}
-      <Totals />
-      <InstallCard />
+      {!lean && <Totals />}
+      {!lean && <InstallCard />}
     </div>
   );
 }

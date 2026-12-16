@@ -44,7 +44,6 @@ import { initSync } from "./data/sync";
 import { settingsStore, store, useApp, useSettings } from "./data/store";
 import { onNewSimbriefPlan, startPlanSync } from "./data/plan";
 import { postFlightMessage } from "./components/Glideslope";
-import { Launcher } from "./components/Launcher";
 import { cloudBases } from "./data/cloud";
 import { GlideslopeBanners, useFlightMessages, useApproachCoach } from "./components/Glideslope";
 import { Account, ForgotPassword, ResetPassword } from "./screens/Account";
@@ -86,6 +85,7 @@ const load_Remote = later(() => import("./screens/Remote"));
 const RemoteScreen = lazyNamed(load_Remote, "RemoteScreen");
 const load_Tools = later(() => import("./screens/Tools"));
 const ToolsScreen = lazyNamed(load_Tools, "ToolsScreen");
+import { MoreScreen } from "./screens/More";
 const load_Checklists = later(() => import("./screens/Checklists"));
 const ChecklistsScreen = lazyNamed(load_Checklists, "ChecklistsScreen");
 const load_Briefing = later(() => import("./screens/Briefing"));
@@ -192,34 +192,22 @@ export function connectFromSettings(): void {
   if (url && token) setActiveBridge(new BridgeClient(url, token));
 }
 
-/** Sidebar sections, like the iPad's own apps: the flight first, then tools, then you. */
-const SECTION_BEFORE: Record<string, string> = { copilot: "Tools", career: "You" };
-
-const NAV: Array<{ id: string; label: string; icon: () => ReactNode; mobile: boolean }> = [
-  { id: "home", label: "Home", icon: Icon.home, mobile: true },
-  { id: "map", label: "Live map", icon: Icon.map, mobile: true },
-  { id: "flight", label: "Flight", icon: Icon.flight, mobile: true },
-  { id: "remote", label: "Remote", icon: Icon.remote, mobile: true },
-  { id: "logbook", label: "Logbook", icon: Icon.book, mobile: true },
-  { id: "copilot", label: "Copilot", icon: Icon.headset, mobile: false },
-  { id: "charts", label: "Charts", icon: Icon.chart, mobile: true },
-  { id: "performance", label: "Performance", icon: Icon.perf, mobile: false },
-  { id: "approach", label: "Landing helper", icon: Icon.approach, mobile: false },
-  { id: "briefing", label: "Briefing", icon: Icon.briefing, mobile: false },
-  { id: "checklists", label: "Checklists", icon: Icon.checklist, mobile: false },
-  { id: "tools", label: "Pilot tools", icon: Icon.calc, mobile: false },
-  { id: "cockpit", label: "EFB", icon: Icon.panel, mobile: false },
-  { id: "weather", label: "Weather", icon: Icon.cloud, mobile: false },
-  { id: "airports", label: "Airports", icon: Icon.tower, mobile: false },
-  { id: "glance", label: "Glance mode", icon: Icon.expand, mobile: false },
-  { id: "career", label: "Career", icon: Icon.career, mobile: false },
-  { id: "crews", label: "Crews", icon: Icon.crew, mobile: false },
-  { id: "scratchpad", label: "Scratchpad", icon: Icon.pencil, mobile: false },
-  { id: "year", label: "Year in review", icon: Icon.spark, mobile: false },
-  { id: "challenge", label: "Landing challenge", icon: Icon.trophy, mobile: false },
-  { id: "account", label: "Account", icon: Icon.person, mobile: false },
-  { id: "settings", label: "Settings", icon: Icon.gear, mobile: false },
+/**
+ * Five tabs, by phase of flight. Every screen belongs to one; the tab's own screens show as a strip
+ * at the top of the page. Nothing was removed: rarely used screens live in More.
+ */
+export const TABS: Array<{ id: string; label: string; icon: () => ReactNode; home: string; items: Array<[string, string]> }> = [
+  { id: "plan", label: "Plan", icon: Icon.briefing, home: "briefing", items: [["briefing", "Briefing"], ["weather", "Weather"], ["performance", "Performance"], ["charts", "Charts"], ["airports", "Airports"]] },
+  { id: "fly", label: "Fly", icon: Icon.flight, home: "home", items: [["home", "Overview"], ["flight", "Instruments"], ["checklists", "Checklists"], ["approach", "Landing"], ["remote", "Remote"], ["copilot", "Copilot"]] },
+  { id: "map", label: "Map", icon: Icon.map, home: "map", items: [] },
+  { id: "logbook", label: "Logbook", icon: Icon.book, home: "logbook", items: [["logbook", "Flights"], ["career", "Career"], ["challenge", "Challenge"], ["year", "Year"]] },
+  { id: "more", label: "More", icon: Icon.more, home: "more", items: [] },
 ];
+const tabOf = (screen: string) => TABS.find((t) => t.home === screen || t.items.some(([id]) => id === screen))?.id ?? (screen === "review" ? "logbook" : "more");
+const lastIn = (tab: string) => { try { return localStorage.getItem("glidepath.tab." + tab); } catch { return null; } };
+/** Where a tab takes you: the screen you last had open in it. */
+const tabHref = (t: (typeof TABS)[number]) => `#/${(t.items.some(([id]) => id === lastIn(t.id)) && lastIn(t.id)) || t.home}`;
+
 
 /**
  * Background helpers that follow the live flight (spoken callouts, flight messages, approach coach,
@@ -361,12 +349,10 @@ function AppShell() {
   useEffect(() => { const j = () => { joinSeatFromHash(); }; j(); addEventListener("hashchange", j); return () => removeEventListener("hashchange", j); }, []);
   const [screen, ...rest] = route;
   // Which tab the liquid highlight sits under (the last one is "More").
-  const [launch, setLaunch] = useState(false);
-  useEffect(() => setLaunch(false), [screen]);
-  const mobileTabs = NAV.filter((n) => n.mobile);
-  const onTab = mobileTabs.findIndex((n) => n.id === (screen || "home"));
-  const tabIndex = onTab >= 0 ? onTab : mobileTabs.length;
+  const mobileTabs = TABS;
   const full = screen === "map" || screen === "glance";
+  const tab = TABS.find((t) => t.id === tabOf(screen || "home"))!;
+  useEffect(() => { try { localStorage.setItem("glidepath.tab." + tab.id, screen || "home"); } catch { /* private */ } }, [tab.id, screen]);
   let body: ReactNode;
   switch (screen) {
     case "map": body = <MapScreen />; break;
@@ -396,6 +382,7 @@ function AppShell() {
     case "remote": body = <RemoteScreen />; break;
     case "charts": body = <ChartsScreen />; break;
     case "weather": body = <WeatherScreen />; break;
+    case "more": body = <MoreScreen />; break;
     default: body = <Home />;
   }
 
@@ -422,11 +409,8 @@ function AppShell() {
           <nav className="glass side" aria-label="Main">
             <a className="brand" href="#/home" aria-label="Glidepath home"><Mark /><span className="nav-l">Glidepath</span></a>
             <SideClock />
-            {NAV.map((n) => (
-              <Fragment key={n.id}>
-                {SECTION_BEFORE[n.id] && <div className="nav-sec">{SECTION_BEFORE[n.id]}</div>}
-                <a className={`nav-a${screen === n.id || (!screen && n.id === "home") ? " on" : ""}`} href={`#/${n.id}`} title={n.label}><span className={`nav-ic ic-${n.id}`}>{n.icon()}</span><span className="nav-l">{n.label}</span></a>
-              </Fragment>
+            {TABS.map((t) => (
+              <a key={t.id} className={`nav-a tab-${t.id}${tab.id === t.id ? " on" : ""}`} href={tabHref(t)} aria-current={tab.id === t.id ? "page" : undefined}><span className={`nav-ic ic-${t.id}`}>{t.icon()}</span><span className="nav-l">{t.label}</span></a>
             ))}
             <div className="side-foot faint">{mode === "demo" ? "Demo flight: synthetic data" : `Glidepath ${LAUNCH_NAME} · ${APP_VERSION}${statusBridgeV && statusBridgeV !== "demo" ? ` · Bridge ${statusBridgeV}` : ""}`}</div>
           </nav>
@@ -453,18 +437,23 @@ function AppShell() {
           <AirshowSwitch />
           <FlightCompletePrompt />
           <WhatsNew />
+          {tab.items.length > 1 && screen !== "glance" && (
+            <nav className="subnav" aria-label={tab.label}>
+              {tab.items.map(([id, label]) => (
+                <a key={id} href={`#/${id}`} className={(screen || "home") === id || (id === "logbook" && screen === "review") ? "on" : ""} aria-current={(screen || "home") === id ? "page" : undefined}>{label}</a>
+              ))}
+            </nav>
+          )}
           <div key={screen || "home"} className={`page page-enter${full ? " full" : ""}`}><ScreenGuard where={location.hash || "#/home"}><Suspense fallback={<div className="page-wait" aria-busy="true" />}>{body}</Suspense></ScreenGuard></div>
         </main>
       </div>
       {screen !== "glance" && (
-        <nav className="glass tabbar" aria-label="Main" style={{ ["--ti" as string]: tabIndex, ["--tn" as string]: mobileTabs.length + 1 } as React.CSSProperties}>
-          {NAV.filter((n) => n.mobile).map((n) => (
-            <a key={n.id} className={`tab${screen === n.id ? " on" : ""}`} href={`#/${n.id}`}>{n.icon()}{n.label === "Live map" ? "Map" : n.label}</a>
+        <nav className="glass tabbar" aria-label="Main" style={{ ["--ti" as string]: TABS.findIndex((t) => t.id === tabOf(screen || "home")), ["--tn" as string]: mobileTabs.length } as React.CSSProperties}>
+          {TABS.map((t) => (
+            <a key={t.id} className={`tab${tab.id === t.id ? " on" : ""}`} href={tabHref(t)}>{t.icon()}{t.label}</a>
           ))}
-          <a className={`tab${["airports", "settings", "glance", "account", "support", "updates", "forgot", "reset", "career", "challenge", "crews", "scratchpad", "year", "cockpit", "weather", "checklists", "performance", "approach", "tools", "copilot"].includes(screen ?? "") ? " on" : ""}`} href="#/settings" onClick={(e) => { e.preventDefault(); setLaunch((v) => !v); }} aria-expanded={launch}>{Icon.more()}More</a>
         </nav>
       )}
-      {launch && <Launcher onClose={() => setLaunch(false)} />}
     </>
   );
 }

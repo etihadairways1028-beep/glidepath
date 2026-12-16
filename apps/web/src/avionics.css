@@ -1,0 +1,243 @@
+/*
+ * Glass cockpit: the default look. Flat dark panels like a modern flight deck display, colour only
+ * where it means something (cyan = you can select it, green = active/good, magenta = your route,
+ * amber = caution, red = warning), big clear numbers in B612 (the Airbus cockpit typeface), and no
+ * decoration: no blur, no glow, nothing animating on its own. Loaded last; only applies with
+ * html[data-look="avionics"]:not(#av), so every other look is untouched.
+ */
+@import "@fontsource/b612-mono/400.css";
+@import "@fontsource/b612-mono/700.css";
+
+html[data-look="avionics"]:not(#av) {
+  --av-bg: #070A0E;
+  --av-panel: #0E141B;
+  --av-panel-2: #131B24;
+  --av-raise: #18222D;
+  --av-line: #1E2935;
+  --av-line-2: #2B3947;
+  --av-ink: #E9EEF3;
+  --av-ink-2: #A3AFBC;
+  --av-ink-3: #6B7886;
+  --av-cyan: #22D3EE;
+  --av-cyan-ink: #031218;
+  --av-green: #34D058;
+  --av-magenta: #E879F9;
+  --av-amber: #FFB020;
+  --av-red: #FF5A52;
+  --av-r: 12px;
+  --av-r-sm: 8px;
+  color-scheme: dark;
+
+  /* every older token family, pointed at the same calm palette */
+  --ds-bg-1: var(--av-bg); --ds-bg-2: var(--av-bg); --ds-card: var(--av-panel); --ds-card-2: var(--av-panel-2);
+  --ds-line: var(--av-line); --ds-line-2: var(--av-line-2); --ds-hi: transparent; --ds-ink: var(--av-ink); --ds-ink-2: var(--av-ink-2); --ds-ink-3: var(--av-ink-3);
+  --ds-field: #0A0F15; --ds-ctl: var(--av-raise); --ds-ctl-hover: #1F2B38; --ds-shadow: none; --ds-accent: var(--av-cyan); --ds-accent-2: #67E8F9;
+  --ds-good: var(--av-green); --ds-warn: var(--av-amber); --ds-bad: var(--av-red); --ds-r-card: var(--av-r); --ds-r-ctl: var(--av-r-sm);
+  --gp-bg-0: var(--av-bg); --gp-bg-1: var(--av-bg); --gp-panel: var(--av-panel); --gp-panel-2: var(--av-panel-2); --gp-panel-3: var(--av-raise);
+  --gp-line: var(--av-line); --gp-line-2: var(--av-line-2); --gp-line-3: var(--av-line-2); --gp-ink: var(--av-ink); --gp-ink-2: var(--av-ink-2); --gp-ink-3: var(--av-ink-3);
+  --gp-blue: var(--av-cyan); --gp-blue-2: #67E8F9; --gp-blue-3: #0891B2; --gp-blue-soft: rgba(34, 211, 238, .12); --gp-blue-glow: transparent;
+  --gp-cyan: var(--av-cyan); --gp-green: var(--av-green); --gp-amber: var(--av-amber); --gp-red: var(--av-red); --gp-magenta: var(--av-magenta);
+  --gp-shadow: none; --gp-shadow-lift: none; --gp-raise: none; --gp-r: var(--av-r); --gp-r-lg: var(--av-r); --gp-r-sm: var(--av-r-sm);
+  --a-bg: var(--av-bg); --a-card: var(--av-panel); --a-card2: var(--av-panel-2); --a-ink: var(--av-ink); --a-ink2: var(--av-ink-2); --a-ink3: var(--av-ink-3);
+  --a-sep: var(--av-line); --a-fill: var(--av-raise); --a-fill2: var(--av-panel-2); --a-blue: var(--av-cyan); --a-chrome: var(--av-panel); --a-chrome-rim: var(--av-line);
+  --lg-tint: var(--av-panel); --lg-tint2: var(--av-panel-2); --lg-rim: var(--av-line); --lg-rim2: var(--av-line); --lg-shadow: none; --lg-blur: 0px;
+  --g-tint: var(--av-panel); --g-tint-strong: var(--av-panel-2); --g-thin: var(--av-panel); --g-control: var(--av-raise); --g-blur: 0px; --g-blur-strong: 0px;
+  --g-shadow: none; --g-drop: none; --g-sheen: transparent; --g-rim-top: var(--av-line); --g-rim-bottom: var(--av-line); --g-hair: var(--av-line); --g-lens: none; --g-track: var(--av-raise);
+  --dk-glass: var(--av-panel); --dk-glass-2: var(--av-panel-2); --dk-line: var(--av-line); --dk-rim: var(--av-line); --dk-ink: var(--av-ink); --dk-ink-2: var(--av-ink-2); --dk-ink-3: var(--av-ink-3);
+  --dk-cyan: var(--av-cyan); --dk-green: var(--av-green); --dk-amber: var(--av-amber); --dk-magenta: var(--av-magenta); --dk-navy: var(--av-bg);
+  --tint-thin: var(--av-panel); --tint-regular: var(--av-panel); --tint-thick: var(--av-panel-2); --blur-thin: 0px; --blur-regular: 0px; --blur-thick: 0px; --blur: 0px;
+  --accent: var(--av-cyan); --glass: var(--av-panel); --rim: var(--av-line); --hair: var(--av-line); --edge: var(--av-line); --lift: none; --light-a: 0;
+  --route: var(--av-magenta); --go: var(--av-green); --v2-primary: var(--av-cyan); --v2-primary-ink: var(--av-cyan-ink); --lq-hl: transparent; --lqb-rim: var(--av-line); --lqb-shine: transparent; --gg-edge: var(--av-line);
+}
+
+/* Day mode: a bright flight-deck display, same rules */
+html[data-look="avionics"]:not(#av)[data-theme="light"] {
+  --av-bg: #E9EDF1; --av-panel: #FFFFFF; --av-panel-2: #F6F8FA; --av-raise: #EEF2F5; --av-line: #D6DDE4; --av-line-2: #C2CCD6;
+  --av-ink: #0B1117; --av-ink-2: #46525E; --av-ink-3: #74808C; --av-cyan: #0087A8; --av-cyan-ink: #FFFFFF; --av-green: #128A3A; --av-magenta: #B026C0; --av-amber: #B36B00; --av-red: #D2322B;
+  --ds-field: #FFFFFF; --ds-ctl-hover: #E3E9EE; --ds-accent-2: #0A9CC2; --gp-blue-2: #0A9CC2;
+  color-scheme: light;
+}
+
+/* ---------- no decoration ---------- */
+html[data-look="avionics"]:not(#av), html[data-look="avionics"]:not(#av) body { background: var(--av-bg) !important; color: var(--av-ink); }
+html[data-look="avionics"]:not(#av) body { background-image: none !important; }
+html[data-look="avionics"]:not(#av) .sky, html[data-look="avionics"]:not(#av) .gp-wall, html[data-look="avionics"]:not(#av) .wallpaper { display: none !important; }
+html[data-look="avionics"]:not(#av) *, html[data-look="avionics"]:not(#av) *::before, html[data-look="avionics"]:not(#av) *::after {
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important; text-shadow: none !important;
+}
+html[data-look="avionics"]:not(#av) .glass, html[data-look="avionics"]:not(#av) .card, html[data-look="avionics"]:not(#av) .b-card, html[data-look="avionics"]:not(#av) .lbc,
+html[data-look="avionics"]:not(#av) [class*="-card"]:not([class*="-card-"]):not(svg):not(path) {
+  background: var(--av-panel) !important; border: 1px solid var(--av-line) !important; box-shadow: none !important; border-radius: var(--av-r) !important;
+}
+html[data-look="avionics"]:not(#av) .glass::before, html[data-look="avionics"]:not(#av) .glass::after { background: none !important; box-shadow: none !important; opacity: 0 !important; }
+html[data-look="avionics"]:not(#av) *:not(.av-keep) { animation-duration: 0s !important; animation-iteration-count: 1 !important; transition-duration: .12s !important; }
+html[data-look="avionics"]:not(#av) .page-enter { animation: none !important; }
+html[data-look="avionics"]:not(#av) .spin, html[data-look="avionics"]:not(#av) .fs-spin, html[data-look="avionics"]:not(#av) [class*="spinner"], html[data-look="avionics"]:not(#av) .skeleton, html[data-look="avionics"]:not(#av) .uv-spin, html[data-look="avionics"]:not(#av) .fo-wave i, html[data-look="avionics"]:not(#av) .cp-wave i, html[data-look="avionics"]:not(#av) .ap-mins, html[data-look="avionics"]:not(#av) .apNudge {
+  animation-duration: revert !important; animation-iteration-count: revert !important;
+}
+
+/* ---------- type: clear, aviation-style labels and numbers ---------- */
+html[data-look="avionics"]:not(#av) body { font-family: "Inter", "InterVariable", -apple-system, system-ui, sans-serif; letter-spacing: 0; }
+html[data-look="avionics"]:not(#av) h1 { font-size: 26px !important; font-weight: 700 !important; letter-spacing: -.3px !important; }
+html[data-look="avionics"]:not(#av) h2 { font-size: 17px !important; font-weight: 650 !important; letter-spacing: -.1px !important; }
+html[data-look="avionics"]:not(#av) .num, html[data-look="avionics"]:not(#av) [class*="-num"], html[data-look="avionics"]:not(#av) .stat b, html[data-look="avionics"]:not(#av) .big-num, html[data-look="avionics"]:not(#av) .v, html[data-look="avionics"]:not(#av) .val,
+html[data-look="avionics"]:not(#av) .drum, html[data-look="avionics"]:not(#av) .roll { font-family: "B612 Mono", ui-monospace, monospace !important; font-variant-numeric: tabular-nums; letter-spacing: 0 !important; }
+html[data-look="avionics"]:not(#av) .k, html[data-look="avionics"]:not(#av) .lbl, html[data-look="avionics"]:not(#av) .label, html[data-look="avionics"]:not(#av) .eyebrow, html[data-look="avionics"]:not(#av) .kicker, html[data-look="avionics"]:not(#av) .stat small {
+  text-transform: uppercase; letter-spacing: .08em !important; font-size: 11px !important; font-weight: 650 !important; color: var(--av-ink-3) !important;
+}
+
+/* ---------- controls: flat, cyan means "you can choose this" ---------- */
+html[data-look="avionics"]:not(#av) .btn {
+  background: var(--av-raise) !important; color: var(--av-ink) !important; border: 1px solid var(--av-line-2) !important; box-shadow: none !important;
+  border-radius: var(--av-r-sm) !important; font-weight: 600 !important; background-image: none !important;
+}
+html[data-look="avionics"]:not(#av) .btn:hover { background: #1F2B38 !important; }
+html[data-look="avionics"]:not(#av)[data-theme="light"] .btn:hover { background: #E3E9EE !important; }
+html[data-look="avionics"]:not(#av) .btn.primary, html[data-look="avionics"]:not(#av) .btn-primary, html[data-look="avionics"]:not(#av) .btn.go {
+  background: var(--av-cyan) !important; color: var(--av-cyan-ink) !important; border-color: var(--av-cyan) !important;
+}
+html[data-look="avionics"]:not(#av) .btn.danger, html[data-look="avionics"]:not(#av) .btn-danger { background: transparent !important; color: var(--av-red) !important; border-color: color-mix(in srgb, var(--av-red) 45%, transparent) !important; }
+html[data-look="avionics"]:not(#av) .seg, html[data-look="avionics"]:not(#av) .segmented {
+  background: var(--av-panel-2) !important; border: 1px solid var(--av-line) !important; border-radius: var(--av-r-sm) !important; box-shadow: none !important; padding: 3px !important;
+}
+html[data-look="avionics"]:not(#av) .seg button, html[data-look="avionics"]:not(#av) .segmented button { border-radius: 6px !important; color: var(--av-ink-2) !important; background: transparent !important; box-shadow: none !important; font-weight: 600 !important; }
+html[data-look="avionics"]:not(#av) .seg button.on, html[data-look="avionics"]:not(#av) .seg button[aria-pressed="true"], html[data-look="avionics"]:not(#av) .seg button[aria-checked="true"], html[data-look="avionics"]:not(#av) .segmented button.on {
+  background: var(--av-raise) !important; color: var(--av-cyan) !important; box-shadow: inset 0 0 0 1px var(--av-line-2) !important;
+}
+html[data-look="avionics"]:not(#av) input:not([type=checkbox]):not([type=radio]):not([type=range]), html[data-look="avionics"]:not(#av) select, html[data-look="avionics"]:not(#av) textarea {
+  background: #0A0F15 !important; color: var(--av-ink) !important; border: 1px solid var(--av-line-2) !important; border-radius: var(--av-r-sm) !important; box-shadow: none !important;
+}
+html[data-look="avionics"]:not(#av)[data-theme="light"] input:not([type=checkbox]):not([type=radio]):not([type=range]), html[data-look="avionics"]:not(#av)[data-theme="light"] select, html[data-look="avionics"]:not(#av)[data-theme="light"] textarea { background: #fff !important; }
+html[data-look="avionics"]:not(#av) input:focus, html[data-look="avionics"]:not(#av) select:focus, html[data-look="avionics"]:not(#av) textarea:focus, html[data-look="avionics"]:not(#av) :focus-visible { outline: 2px solid var(--av-cyan) !important; outline-offset: 1px; }
+html[data-look="avionics"]:not(#av) .chip, html[data-look="avionics"]:not(#av) .pill:not(.v2-pill) { background: var(--av-panel-2) !important; border: 1px solid var(--av-line) !important; box-shadow: none !important; }
+html[data-look="avionics"]:not(#av) a { color: var(--av-cyan); }
+html[data-look="avionics"]:not(#av) a.lbc, html[data-look="avionics"]:not(#av) a.more-row, html[data-look="avionics"]:not(#av) .nav-a, html[data-look="avionics"]:not(#av) .tab, html[data-look="avionics"]:not(#av) .subnav a { color: inherit; }
+
+/* ---------- layout: rail of five + a strip of this tab's screens ---------- */
+html[data-look="avionics"]:not(#av) .shell {
+  display: grid !important; grid-template-columns: 92px minmax(0, 1fr) !important; grid-template-rows: auto minmax(0, 1fr) !important; height: 100dvh !important; overflow: hidden;
+}
+html[data-look="avionics"]:not(#av) .shell > nav.side { grid-column: 1 !important; grid-row: 1 / span 2 !important; }
+html[data-look="avionics"]:not(#av) .shell > .v2-top { grid-column: 2 !important; grid-row: 1 !important; }
+html[data-look="avionics"]:not(#av) .shell > .main { grid-column: 2 !important; grid-row: 2 !important; overflow-y: auto !important; overflow-x: hidden; height: auto !important; min-height: 0; padding: 0 !important; margin: 0 !important; }
+html[data-look="avionics"]:not(#av) nav.side {
+  display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 4px !important;
+  position: sticky !important; top: 0; height: 100dvh !important; width: 92px !important; margin: 0 !important; padding: 14px 8px !important;
+  background: var(--av-panel) !important; border: 0 !important; border-right: 1px solid var(--av-line) !important; border-radius: 0 !important; overflow: visible !important;
+}
+html[data-look="avionics"]:not(#av) nav.side .brand { display: flex !important; justify-content: center; padding: 4px 0 16px !important; margin: 0 !important; }
+html[data-look="avionics"]:not(#av) nav.side .brand .nav-l, html[data-look="avionics"]:not(#av) nav.side .side-clock, html[data-look="avionics"]:not(#av) nav.side .nav-sec { display: none !important; }
+html[data-look="avionics"]:not(#av) nav.side .nav-a {
+  position: relative; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 5px !important;
+  width: 100% !important; height: 68px !important; padding: 0 !important; margin: 0 !important; border-radius: 10px !important;
+  color: var(--av-ink-2) !important; background: transparent !important; box-shadow: none !important; transform: none !important;
+}
+html[data-look="avionics"]:not(#av) nav.side .nav-a .nav-ic { width: 26px !important; height: 26px !important; background: none !important; box-shadow: none !important; border-radius: 0 !important; color: inherit !important; display: grid; place-items: center; }
+html[data-look="avionics"]:not(#av) nav.side .nav-a .nav-ic svg { width: 24px !important; height: 24px !important; }
+html[data-look="avionics"]:not(#av) nav.side .nav-a .nav-l { position: static !important; opacity: 1 !important; transform: none !important; font-size: 12px !important; font-weight: 650 !important; background: none !important; padding: 0 !important; box-shadow: none !important; color: inherit !important; pointer-events: none; white-space: nowrap; }
+html[data-look="avionics"]:not(#av) nav.side .nav-a:hover { background: var(--av-panel-2) !important; color: var(--av-ink) !important; }
+html[data-look="avionics"]:not(#av) nav.side .nav-a.on { background: var(--av-raise) !important; color: var(--av-cyan) !important; }
+html[data-look="avionics"]:not(#av) nav.side .nav-a.on::before { content: ""; position: absolute; left: -8px; top: 14px; bottom: 14px; width: 3px; border-radius: 0 3px 3px 0; background: var(--av-cyan); }
+html[data-look="avionics"]:not(#av) nav.side .side-foot { margin-top: auto !important; font-size: 10px !important; text-align: center; color: var(--av-ink-3) !important; line-height: 1.3; padding: 0 2px; }
+
+html[data-look="avionics"]:not(#av) .v2-top {
+  position: sticky !important; top: 0; z-index: 30; display: flex !important; align-items: center; gap: 10px; height: 60px !important; margin: 0 !important; padding: 0 20px !important;
+  background: var(--av-bg) !important; border-bottom: 1px solid var(--av-line) !important; box-shadow: none !important; left: auto !important; right: auto !important; width: auto !important;
+}
+html[data-look="avionics"]:not(#av) .v2-top .v2-brand { display: none !important; }
+html[data-look="avionics"]:not(#av) .v2-pill { background: var(--av-panel) !important; border: 1px solid var(--av-line) !important; box-shadow: none !important; color: var(--av-ink) !important; border-radius: 10px !important; height: 40px !important; }
+html[data-look="avionics"]:not(#av) .v2-search { min-width: 260px; color: var(--av-ink-2) !important; }
+html[data-look="avionics"]:not(#av) .main { display: flex; flex-direction: column; min-width: 0; }
+
+html[data-look="avionics"]:not(#av) .subnav {
+  display: flex; flex: none; gap: 2px; padding: 0 20px; height: 48px; align-items: stretch; overflow-x: auto; scrollbar-width: none;
+  border-bottom: 1px solid var(--av-line); background: var(--av-bg); position: sticky; top: 0; z-index: 25;
+}
+html[data-look="avionics"]:not(#av) .subnav::-webkit-scrollbar { display: none; }
+html[data-look="avionics"]:not(#av) .subnav a {
+  position: relative; display: flex; align-items: center; padding: 0 14px; font-size: 14.5px; font-weight: 600; color: var(--av-ink-2); text-decoration: none; white-space: nowrap;
+}
+html[data-look="avionics"]:not(#av) .subnav a:hover { color: var(--av-ink); }
+html[data-look="avionics"]:not(#av) .subnav a.on { color: var(--av-ink); }
+html[data-look="avionics"]:not(#av) .subnav a.on::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--av-cyan); }
+html[data-look="avionics"]:not(#av) .page { padding: 22px 24px 40px !important; max-width: 1400px; width: 100%; }
+html[data-look="avionics"]:not(#av) .page.full { padding: 0 !important; max-width: none; }
+
+/* phones: a bottom bar of five, no rail */
+html[data-look="avionics"]:not(#av) .tabbar { display: none !important; }
+@media (max-width: 700px) {
+  html[data-look="avionics"]:not(#av) .shell { grid-template-columns: minmax(0, 1fr) !important; }
+  html[data-look="avionics"]:not(#av) .shell > .v2-top, html[data-look="avionics"]:not(#av) .shell > .main { grid-column: 1 !important; }
+  html[data-look="avionics"]:not(#av) nav.side { display: none !important; }
+  html[data-look="avionics"]:not(#av) .v2-top { padding: 0 12px !important; height: 54px !important; }
+  html[data-look="avionics"]:not(#av) .v2-search { min-width: 0; flex: 1; }
+  html[data-look="avionics"]:not(#av) .v2-search span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html[data-look="avionics"]:not(#av) .subnav { padding: 0 8px; height: 44px; }
+  html[data-look="avionics"]:not(#av) .subnav a { padding: 0 11px; font-size: 14px; }
+  html[data-look="avionics"]:not(#av) .page { padding: 16px 14px calc(96px + env(safe-area-inset-bottom)) !important; }
+  html[data-look="avionics"]:not(#av) .tabbar {
+    display: grid !important; grid-template-columns: repeat(5, 1fr); position: fixed !important; left: 0 !important; right: 0 !important; bottom: 0 !important; top: auto !important;
+    width: auto !important; height: auto !important; margin: 0 !important; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)) !important; transform: none !important;
+    background: var(--av-panel) !important; border: 0 !important; border-top: 1px solid var(--av-line) !important; border-radius: 0 !important; box-shadow: none !important; z-index: 40;
+  }
+  html[data-look="avionics"]:not(#av) .tabbar::before, html[data-look="avionics"]:not(#av) .tabbar::after { display: none !important; }
+  html[data-look="avionics"]:not(#av) .tabbar .tab { display: flex !important; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0 !important; font-size: 11px !important; font-weight: 650; color: var(--av-ink-2) !important; background: none !important; }
+  html[data-look="avionics"]:not(#av) .tabbar .tab svg { width: 24px !important; height: 24px !important; }
+  html[data-look="avionics"]:not(#av) .tabbar .tab.on { color: var(--av-cyan) !important; }
+}
+
+/* ---------- More ---------- */
+.more-page { max-width: 760px; }
+.more-h { margin: 0 0 18px; }
+.more-group { margin-bottom: 22px; }
+.more-group h2 { margin: 0 0 8px 4px; font-size: 12px !important; text-transform: uppercase; letter-spacing: .08em; color: var(--ds-ink-3); font-weight: 650 !important; }
+.more-list { border: 1px solid var(--ds-line); border-radius: 12px; overflow: hidden; background: var(--ds-card); }
+.more-row { display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 10px 16px; text-decoration: none; color: var(--ds-ink); }
+.more-row + .more-row { border-top: 1px solid var(--ds-line); }
+a.more-row:hover { background: var(--ds-card-2); }
+.more-ic { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 8px; background: var(--ds-ctl); color: var(--ds-accent); flex: none; }
+.more-ic svg { width: 20px; height: 20px; }
+.more-t { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.more-t b { font-weight: 650; }
+.more-t small { color: var(--ds-ink-3); font-size: 13px; }
+.more-go { color: var(--ds-ink-3); font-size: 22px; line-height: 1; }
+.more-row.static { flex-wrap: wrap; }
+
+/* the section strip in the older looks */
+html:not([data-look="avionics"]) .subnav { display: flex; gap: 6px; padding: 10px 18px 0; overflow-x: auto; scrollbar-width: none; }
+html:not([data-look="avionics"]) .subnav a { padding: 7px 14px; border-radius: 99px; font-weight: 600; font-size: 14px; color: var(--ds-ink-2); text-decoration: none; white-space: nowrap; }
+html:not([data-look="avionics"]) .subnav a.on { background: var(--ds-card-2); color: var(--ds-ink); }
+
+/* flight messages: small cards under the top bar, on the right, out of the way */
+html[data-look="avionics"]:not(#av) .gs-stack { top: 72px !important; right: 16px !important; left: auto !important; bottom: auto !important; transform: none !important; width: min(330px, calc(100vw - 32px)) !important; align-items: stretch !important; }
+html[data-look="avionics"]:not(#av) .gs-stack > * { background: var(--av-panel-2) !important; border: 1px solid var(--av-line-2) !important; border-left: 3px solid var(--av-cyan) !important; border-radius: 10px !important; box-shadow: 0 10px 30px -12px rgba(0,0,0,.7) !important; }
+html[data-look="avionics"]:not(#av) .gs-from { color: var(--av-cyan) !important; }
+@media (max-width: 700px) { html[data-look="avionics"]:not(#av) .gs-stack { top: auto !important; bottom: calc(84px + env(safe-area-inset-bottom)) !important; right: 12px !important; left: 12px !important; width: auto !important; } }
+
+/* rail labels always show (older rules hid them at iPad widths) */
+html[data-look="avionics"]:not(#av) nav.side .nav-a .nav-l { display: block !important; visibility: visible !important; width: auto !important; height: auto !important; }
+/* account and brand: flat */
+html[data-look="avionics"]:not(#av) .v2-acct { width: 40px !important; padding: 0 !important; display: grid !important; place-items: center; overflow: hidden; }
+html[data-look="avionics"]:not(#av) .v2-acct > * { box-shadow: none !important; }
+html[data-look="avionics"]:not(#av) nav.side .brand svg, html[data-look="avionics"]:not(#av) nav.side .brand img { width: 34px !important; height: 34px !important; filter: none !important; }
+
+/* Overview: trip on the left, a big map beside it */
+@media (min-width: 901px) {
+  html[data-look="avionics"]:not(#av) .cc.cc-lean { grid-template-columns: minmax(280px, 330px) minmax(0, 1fr) !important; height: calc(100dvh - 160px) !important; min-height: 520px; }
+}
+
+/* instrument tiles without their own map (the Overview's map is beside the trip card) */
+html[data-look="avionics"]:not(#av) .bento:not(:has(.b-map)) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; grid-auto-rows: minmax(110px, auto) !important; grid-template-areas: "t1 t2 t3" "t4 nx wx" "fd fd fd" !important; margin-top: 14px; }
+html[data-look="avionics"]:not(#av) .bento:not(:has(.b-map)):not(:has(.b-next)) { grid-template-areas: "t1 t2 t3" "t4 wx wx" "fd fd fd" !important; }
+@media (max-width: 700px) {
+  html[data-look="avionics"]:not(#av) .bento:not(:has(.b-map)) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; grid-template-areas: "t1 t2" "t3 t4" "nx wx" "fd fd" !important; }
+  html[data-look="avionics"]:not(#av) .bento:not(:has(.b-map)):not(:has(.b-next)) { grid-template-areas: "t1 t2" "t3 t4" "wx wx" "fd fd" !important; }
+}
+
+/* icons: one quiet style, no rainbow tiles */
+html[data-look="avionics"]:not(#av) .more-ic, html[data-look="avionics"]:not(#av) .efb-app > span:first-child, html[data-look="avionics"]:not(#av) [class*="launch-ic"] {
+  background: var(--av-raise) !important; background-image: none !important; color: var(--av-cyan) !important; box-shadow: inset 0 0 0 1px var(--av-line-2) !important; border-radius: 8px !important;
+}
+html[data-look="avionics"]:not(#av) .more-ic svg, html[data-look="avionics"]:not(#av) .efb-app > span:first-child svg { color: var(--av-cyan) !important; stroke: currentColor; }
+/* Settings: the grid of screen shortcuts repeats the tabs, so it goes */
+html[data-look="avionics"]:not(#av) nav.more-grid { display: none !important; }

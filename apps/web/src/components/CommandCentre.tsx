@@ -1,3 +1,4 @@
+import { useLook } from "./Look";
 import { useEffect, useMemo, useState } from "react";
 import { MapView } from "./MapView";
 import { SimbriefImport } from "./RouteOverview";
@@ -48,9 +49,10 @@ export function stageOf(phase: string, completed: boolean): Stage {
 export function CommandCentre() {
   const L = useLive();
   const mode = useApp((s) => s.mode);
+  const lean = useLook() === "avionics";
   if (mode === "none") return null;
   return (
-    <section className="cc" data-stage={stageOf(L.phase, L.completed)} aria-label="Command Centre">
+    <section className={`cc${lean ? " cc-lean" : ""}`} data-stage={stageOf(L.phase, L.completed)} aria-label="Command Centre">
       <div className="cc-col cc-left">
         <LiveFlightPanel />
         {/* At the gate: the weather where you are. After that: where you're going. */}
@@ -60,7 +62,8 @@ export function CommandCentre() {
         <RecentFlights />
       </div>
       <MapPanel />
-      <EfbPanel />
+      {/* Glass cockpit keeps the Overview to the trip and the map; the EFB is in More. */}
+      {lean ? null : <EfbPanel />}
     </section>
   );
 }

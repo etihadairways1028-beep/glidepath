@@ -9,6 +9,7 @@
     "demo-data": "tsx scripts/build-demo-data.ts"
   },
   "dependencies": {
+    "@fontsource/b612-mono": "5.3.1",
     "@glidepath/aviation-data": "workspace:*",
     "@glidepath/flight-engine": "workspace:*",
     "@glidepath/protocol": "workspace:*",

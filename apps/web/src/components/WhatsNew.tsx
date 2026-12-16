@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 import { Icon } from "./ui";
 
-export const APP_VERSION = "1.25.0";
+export const APP_VERSION = "1.26.0";
 /** What people call this release. The number above is the build that updates follow. */
 export const LAUNCH_NAME = "1.0";
 export const versionLabel = (v: string) => (v === "1.7.0" ? `${LAUNCH_NAME} · launch` : v);
@@ -15,6 +15,7 @@ const KEY = "glidepath.seenVersion";
 export type WnIcon = "map" | "flight" | "remote" | "book" | "gear" | "spark" | "download" | "search" | "tower" | "cloud" | "layers" | "target" | "headset";
 export interface WnItem { v: string; ic: WnIcon; t: string; d: string }
 export const WHATS_NEW: WnItem[] = [
+  { v: "1.26.0", ic: "spark", t: "A clean new Glidepath", d: "Glidepath has a calmer glass-cockpit look: dark panels, avionics colours and big clear numbers. Everything is now in five tabs that follow your flight: Plan, Fly, Map, Logbook and More, with the screens of each tab in a strip along the top, and each tab remembers where you were. Home shows just your trip, the map and your instruments. Nothing was removed: the other tools live in More, and the old liquid-glass look is one tap away in More, under Look." },
   { v: "1.25.0", ic: "flight", t: "Swipe to delete, and procedures that replace the old ones", d: "In your logbook, swipe a flight left to delete it: a short swipe shows Delete, a long swipe deletes straight away, and you have a few seconds to undo. And when you choose a different SID or STAR (in your aircraft's MCDU or in Flight Setup), the old one now comes out of your flight plan and the new one's waypoints go in, so the map, nav log, distances and top of descent follow the procedure you'll actually fly." },
   { v: "1.24.0", ic: "spark", t: "Every tap counts", d: "On iPad, buttons often needed pressing several times. Pressing a button used to shrink it under your finger and a release animation could even shift it away, so a tap near the edge landed beside it, and menu labels popping up on \"hover\" made Safari swallow the first tap. Buttons now stay put under your finger and light up instead, so one tap is enough. Glidepath is also much lighter on laptops and PCs: the heavy glass lens now stays on the floating bars, and nothing in the background animates forever." },
   { v: "1.23.1", ic: "spark", t: "Smooth on iPad, for real this time", d: "Glidepath was doing far too much work in the background on iPad: the sky behind every screen kept animating, every live number ran its own animation non-stop, live updates redrew the whole app instead of just the live parts, and maps redrew at full speed and full resolution. All of that is fixed, so scrolling, taps and screen changes stay smooth while you fly." },
