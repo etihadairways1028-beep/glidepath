@@ -7,7 +7,7 @@ from kokoro import KPipeline
 jobs = json.load(open(sys.argv[1]))
 out = sys.argv[2]
 pipes = {}
-manifest = {"engine": "Kokoro-82M (Apache-2.0)", "voices": {}}
+manifest = {"engine": "Kokoro-82M (Apache-2.0)", "rev": os.environ.get("GITHUB_RUN_NUMBER", "1"), "voices": {}}
 for job in jobs:
     v = job["voice"]
     lang = v["lang"]
