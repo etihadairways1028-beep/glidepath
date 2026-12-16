@@ -16,11 +16,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&family=B612+Mono:wght@400;700&display=swap" rel="stylesheet">
-  <script type="module" crossorigin src="./assets/index-DD9POO4t.js"></script>
+  <script type="module" crossorigin src="./assets/index-JcKE5DmJ.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/react-C_JW_Gx2.js">
   <link rel="modulepreload" crossorigin href="./assets/maplibre-BwftUsds.js">
   <link rel="stylesheet" crossorigin href="./assets/maplibre-B-YMMjus.css">
-  <link rel="stylesheet" crossorigin href="./assets/index-WsYR4tQb.css">
+  <link rel="stylesheet" crossorigin href="./assets/index-CZrmXC_O.css">
 </head>
 <body>
   <div id="root"></div>
@@ -56,8 +56,15 @@
       setTimeout(function () { rescue(); }, 8000);
     })();
   </script>
-  <script src="./liquid.js" defer></script>
-  <script src="./press.js" defer></script>
-    <script src="./hoverpop.js" defer></script>
+  <script>
+    // Glass cockpit (the default look) is flat and calm: the liquid-glass effects load only for the older looks.
+    (function () {
+      var look = "avionics";
+      try { var v = localStorage.getItem("glidepath.look"); look = !v || (v === "command" && !localStorage.getItem("glidepath.look.v2")) ? "avionics" : v; } catch (e) {}
+      if (look !== "glass") document.documentElement.dataset.look = look;
+      if (look === "avionics") return;
+      ["./liquid.js", "./press.js", "./hoverpop.js"].forEach(function (src) { var s = document.createElement("script"); s.src = src; s.defer = true; document.head.appendChild(s); });
+    })();
+  </script>
 </body>
 </html>
