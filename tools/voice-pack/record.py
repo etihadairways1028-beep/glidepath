@@ -21,12 +21,15 @@ for job in jobs:
         chunks = [a for _, _, a in pipe(line["say"], voice=v["kokoro"], speed=v["speed"])]
         if not chunks:
             print("nothing for", line["text"]); continue
-        audio = np.concatenate([c.numpy() if hasattr(c, "numpy") else c for c in chunks])
+        audio = np.concatenate([c.numpy() if hasattr(c, "numpy") else c for c in chunks]).astype(np.float32)
+        # Same loudness for every line: RMS to about -18 dBFS, peaks kept under -1 dBFS.
+        rms = float(np.sqrt(np.mean(audio ** 2))) or 1e-6
+        audio = audio * min(0.126 / rms, 0.89 / (float(np.max(np.abs(audio))) or 1e-6))
         with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f:
             sf.write(f.name, audio, 24000)
             wav = f.name
         mp3 = os.path.join(d, line["id"] + ".mp3")
-        trim = "silenceremove=start_periods=1:start_threshold=-50dB,areverse,silenceremove=start_periods=1:start_threshold=-50dB,areverse,apad=pad_dur=0.04,loudnorm=I=-16:TP=-1.5:LRA=7"
+        trim = "silenceremove=start_periods=1:start_threshold=-50dB,areverse,silenceremove=start_periods=1:start_threshold=-50dB,areverse,apad=pad_dur=0.04"
         subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", wav, "-af", trim, "-ac", "1", "-ar", "24000", "-b:a", "40k", mp3], check=True)
         os.unlink(wav)
         have[line["id"]] = line["text"]

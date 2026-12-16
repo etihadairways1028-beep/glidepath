@@ -83,6 +83,10 @@ export interface Settings {
   foHandsFree?: boolean;
   /** Like a real FO: he also does standard duties by himself (gear up on positive rate, landing lights at 10,000 ft, after-landing items). */
   foDuties?: boolean;
+  /** The copilot's voice: a recorded first officer (see data/voicePack) or "device" for this device's own voice. */
+  copilotVoice?: string;
+  /** Interphone sound: his voice comes through the headset, band-limited with a soft hiss and key clicks. */
+  interphone?: boolean;
   reduceTransparency: boolean;
   /** How much Liquid Glass: 0 (frosted, solid) to 100 (crystal clear). */
   glassLevel: number;

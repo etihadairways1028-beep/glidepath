@@ -25,7 +25,7 @@ self.addEventListener("fetch", (e) => {
     return out;
   });
   // Built files have their content in the name, so a saved copy is always right: use it straight away.
-  if (/\/assets\/[^/]+-[\w-]{6,}\.\w+$/.test(url.pathname)) {
+  if (/\/assets\/[^/]+-[\w-]{6,}\.\w+$/.test(url.pathname) || (/\/voice\/[\w-]+\/[\w]+\.mp3$/.test(url.pathname) && url.searchParams.has("r"))) {
     e.respondWith(caches.match(e.request).then((hit) => hit || fromNet()).catch(fromCache));
     return;
   }
