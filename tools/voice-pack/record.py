@@ -1,0 +1,35 @@
+"""Records the copilot's lines with Kokoro (Apache-2.0) and writes small MP3s plus a manifest.
+Usage: python record.py lines.json out_dir"""
+import json, os, subprocess, sys, tempfile
+import numpy as np, soundfile as sf
+from kokoro import KPipeline
+
+jobs = json.load(open(sys.argv[1]))
+out = sys.argv[2]
+pipes = {}
+manifest = {"engine": "Kokoro-82M (Apache-2.0)", "voices": {}}
+for job in jobs:
+    v = job["voice"]
+    lang = v["lang"]
+    if lang not in pipes:
+        pipes[lang] = KPipeline(lang_code=lang)
+    pipe = pipes[lang]
+    d = os.path.join(out, v["id"])
+    os.makedirs(d, exist_ok=True)
+    have = {}
+    for line in job["lines"]:
+        chunks = [a for _, _, a in pipe(line["say"], voice=v["kokoro"], speed=v["speed"])]
+        if not chunks:
+            print("nothing for", line["text"]); continue
+        audio = np.concatenate([c.numpy() if hasattr(c, "numpy") else c for c in chunks])
+        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f:
+            sf.write(f.name, audio, 24000)
+            wav = f.name
+        mp3 = os.path.join(d, line["id"] + ".mp3")
+        trim = "silenceremove=start_periods=1:start_threshold=-50dB,areverse,silenceremove=start_periods=1:start_threshold=-50dB,areverse,apad=pad_dur=0.04,loudnorm=I=-16:TP=-1.5:LRA=7"
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", wav, "-af", trim, "-ac", "1", "-ar", "24000", "-b:a", "40k", mp3], check=True)
+        os.unlink(wav)
+        have[line["id"]] = line["text"]
+    manifest["voices"][v["id"]] = sorted(have.keys())
+    print(v["id"], len(have), "lines")
+json.dump(manifest, open(os.path.join(out, "manifest.json"), "w"))

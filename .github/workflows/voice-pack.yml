@@ -1,0 +1,41 @@
+# Records the copilot's voice lines with Kokoro (an open, Apache-2.0 neural voice) and commits the
+# small MP3s into the app, so the copilot sounds real at no cost, without an account, even offline.
+name: Record the copilot's voice
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [apps/web/src/data/voicePack.ts, apps/web/src/data/checklists.ts, tools/voice-pack/**, .github/workflows/voice-pack.yml]
+permissions:
+  contents: write
+concurrency: { group: voice-pack, cancel-in-progress: true }
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: Install Kokoro
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq espeak-ng ffmpeg
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q "kokoro>=0.9.4" soundfile "misaki[en]"
+      - name: Record
+        run: |
+          npx tsx tools/voice-pack/lines.ts /tmp/lines.json
+          rm -rf apps/web/public/voice && mkdir -p apps/web/public/voice
+          python tools/voice-pack/record.py /tmp/lines.json apps/web/public/voice
+          du -sh apps/web/public/voice; ls apps/web/public/voice
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/web/public/voice
+          git diff --cached --quiet && { echo "No change"; exit 0; }
+          git commit -qm "Copilot voice recordings"
+          for i in 1 2 3; do git pull -q --rebase && git push -q && break; sleep 5; done
