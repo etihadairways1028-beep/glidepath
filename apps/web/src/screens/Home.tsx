@@ -1,4 +1,3 @@
-import { useLook } from "../components/Look";
 import { pendingUnload, queueUnload, unloadOnBridge } from "../data/unload";
 import { useEffect, useState } from "react";
 import { ClockPill } from "../components/Clock";
@@ -27,7 +26,7 @@ import { altText, dur, fmt, fuel, useLive } from "../data/derive";
 import { useApp, useSettings } from "../data/store";
 
 export function Home() {
-  const lean = useLook() === "avionics";
+  const lean = true; // the clean layout in every look
   const mode = useApp((s) => s.mode);
   const flight = useApp((s) => s.lastFlight ?? s.flight);
   const sim = useApp((s) => s.status?.simState);

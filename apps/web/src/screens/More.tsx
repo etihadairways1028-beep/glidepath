@@ -48,8 +48,8 @@ export function MoreScreen() {
           <div className="more-row static">
             <span className="more-t"><b>App look</b><small>{LOOKS.find((l) => l.id === look)?.note}</small></span>
             <div className="seg" role="radiogroup" aria-label="App look">
+              <button role="radio" aria-checked={look !== "avionics"} className={look !== "avionics" ? "on" : ""} onClick={() => { if (look === "avionics") pick("command"); }}>Liquid glass</button>
               <button role="radio" aria-checked={look === "avionics"} className={look === "avionics" ? "on" : ""} onClick={() => pick("avionics")}>Glass cockpit</button>
-              <button role="radio" aria-checked={look !== "avionics"} className={look !== "avionics" ? "on" : ""} onClick={() => { if (look === "avionics") pick("command"); }}>Classic</button>
             </div>
           </div>
           <a className="more-row" href="#/settings"><span className="more-t"><b>All looks</b><small>Flight deck, Liquid glass, Sunset and more, in Settings</small></span><span className="more-go" aria-hidden="true">›</span></a>
